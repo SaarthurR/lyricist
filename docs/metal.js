@@ -1,4 +1,4 @@
-/* Liquid metal from Paper Shaders 0.0.84 (github.com/paper-design/shaders), Apache-2.0: licenses/PaperShaders.txt */
+/* Liquid metal from Paper Shaders 0.0.84 (github.com/paper-design/shaders), Apache-2.0: licenses/PaperShaders.txt. Changed: u_touch bends the metal where the pointer passed. */
 var Metal=(()=>{var W=Object.defineProperty;var oe=Object.getOwnPropertyDescriptor;var re=Object.getOwnPropertyNames;var se=Object.prototype.hasOwnProperty;var ae=(i,e)=>{for(var t in e)W(i,t,{get:e[t],enumerable:!0})},ne=(i,e,t,o)=>{if(e&&typeof e=="object"||typeof e=="function")for(let s of re(e))!se.call(i,s)&&s!==t&&W(i,s,{get:()=>e[s],enumerable:!(o=oe(e,s))||o.enumerable});return i};var le=i=>ne(W({},"__esModule",{value:!0}),i);var ge={};ae(ge,{mount:()=>fe});var j=`#version 300 es
 precision mediump float;
 
@@ -221,6 +221,7 @@ uniform float u_shiftBlue;
 uniform float u_distortion;
 uniform float u_contour;
 uniform float u_angle;
+uniform vec3 u_touch;
 
 uniform float u_shape;
 uniform bool u_isImage;
@@ -474,6 +475,7 @@ void main() {
 
   direction *= (.5 + .5 * pow(uv.y, 2.));
   direction *= cycleWidth;
+  direction += u_touch.z * exp(-7. * dot(uv - u_touch.xy, uv - u_touch.xy));
   direction -= t;
 
 

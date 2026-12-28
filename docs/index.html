@@ -7,7 +7,7 @@ h1{position:absolute;top:0;left:0;width:100%;text-align:center;line-height:1.2;l
 h1 i{position:absolute;pointer-events:none}
 .app{position:absolute;top:0;left:50%;display:flex;flex-direction:column;align-items:center;gap:24px;will-change:transform}
 </style>
-<main><h1>Lyricist</h1>
+<main><h1 aria-label=Lyricist>Lyricist</h1>
 <div class=app><div class=stage role=group aria-label="Lyricist playing War Hero by Don Toliver"></div>
 <div class=foot><a class=get href="https://github.com/SaarthurR/lyricist/releases/latest/download/Lyricist.dmg">Download now</a>
 <a class=code href="https://github.com/SaarthurR/lyricist" aria-label="Lyricist on GitHub" data-tip=GitHub><svg viewBox="0 0 24 24" aria-hidden=true><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
@@ -19,7 +19,7 @@ const live=Lyricist(stage,{still,onSettings:()=>go(1),onToggle:()=>size(true)});
 // Two resting places: 0 = the name, 1 = the app. A pull moves with the fingers, then gets heavier; far enough, it lets go to the other one.
 const FAR=420,QUIET=160; // px of scroll that commits; ms without scroll that counts as letting go
 const SLOW=.4; // the name's speed next to the app's
-let D,C,N,rest=0,pull=0,y,vel=0,then=0,running=false,idle,locked=false,lastD=0,lastT=0,since=0;
+let D,C,N,rest=0,pull=0,y,vel=0,then=0,running=false,looping=false,rocking=false,idle,locked=false,lastD=0,lastT=0,since=0;
 // The name's blur starts with the first pull and runs on its own slower clock, so a fast snap can't flash it away.
 let haze=0;const FADE=.24,BACK=.12; // seconds, going and coming back; about three times this from sharp to gone
 const hazeAt=()=>{const k=Math.max(0,Math.min(1,(1-y/D-.1)/.75));return k*k*(3-2*k)};
@@ -32,14 +32,19 @@ const paint=()=>{app.style.transform=`translateY(${C+y}px)`;const p=1-y/D;h.styl
   h.style.opacity=1-haze;h.style.filter=haze>.003&&haze<.997?`blur(${(haze*22).toFixed(2)}px)`:"";h.style.visibility=haze>=.997?"hidden":""};
 // While things move, and while the name is covered, the drops hold still and the glow draws half as often.
 function calm(){const moving=running;live.calm(moving);drops.forEach(d=>d.metal?.setSpeed(still||moving||rest?0:.45))}
-function run(){if(!running){running=true;calm();then=performance.now();requestAnimationFrame(tick)}}
+function run(){if(!running){running=true;calm();loop()}}
+function loop(){if(!looping){looping=true;then=performance.now();requestAnimationFrame(tick)}}
 function tick(now){
-  let t=Math.max(0,Math.min(now-then,50))/1000;then=now;const k0=hazeAt();haze=still?k0:haze+(k0-haze)*(1-Math.exp(-t/(k0>haze?FADE:BACK)));
+  const t=Math.max(0,Math.min(now-then,50))/1000;then=now;if(running)slide(t);if(rocking)rock(t);
+  looping=running||rocking;if(looping)requestAnimationFrame(tick);
+}
+function slide(t){
+  const k0=hazeAt();haze=still?k0:haze+(k0-haze)*(1-Math.exp(-t/(k0>haze?FADE:BACK)));
   const goal=home()-stretch(pull),[k,c]=pull?[1100,62]:[95,14.5];
   if(still){y=home();vel=0}
   else for(;t>0;t-=.004){const s=Math.min(t,.004);vel+=(k*(goal-y)-c*vel)*s;y+=vel*s}
   if(!pull&&Math.abs(goal-y)<.2&&Math.abs(vel)<4&&Math.abs(hazeAt()-haze)<.003){y=goal;haze=hazeAt();vel=0;running=false;calm()}
-  paint();if(running)requestAnimationFrame(tick);
+  paint();
 }
 function go(to){rest=to;pull=0;run()}
 function size(glide){
@@ -90,8 +95,30 @@ function beads(){
     el.style.cssText=`width:${w}px;height:${w}px;left:${b.left-box.left+cx-w/2}px;top:${b.top-box.top+cy-w/2}px`;
     if(!first)return;
     const q=pen(440,440);q.arc(220,220,200,0,7);q.fill();
-    Metal.mount(el,{mask:q.canvas.toDataURL(),frame:1200+i*2600,speed:still?0:.45,uniforms:{u_scale:1,u_colorBack:[0,0,0,0],u_colorTint:[1,1,1,1],u_shiftRed:0,u_shiftBlue:.04,u_contour:.6,u_softness:.25,u_distortion:.12,u_repetition:1.6}}).then(m=>{el.metal=m;calm()}).catch(()=>el.remove());
+    Metal.mount(el,{mask:q.canvas.toDataURL(),frame:1200+i*2600,speed:still?0:.45,uniforms:{u_scale:1,u_colorBack:[0,0,0,0],u_colorTint:[1,1,1,1],u_shiftRed:0,u_shiftBlue:.04,u_contour:.6,u_softness:.25,u_distortion:.12,u_repetition:1.6,u_touch:[.5,.5,0]}}).then(m=>{el.metal=m;text.replaceData(n,1,"\u0131");calm()}).catch(()=>el.remove());
   });
+}
+const soft=new WeakMap;let mouse=null;  // the drops are soft: a pointer that passes takes them along, then they wobble back
+addEventListener("pointermove",e=>{
+  const from=mouse??e;mouse={clientX:e.clientX,clientY:e.clientY};if(still||rest||running||e.pointerType==="touch")return;
+  const dx=e.clientX-from.clientX,dy=e.clientY-from.clientY,far=dx*dx+dy*dy;if(!far)return;const box=h.getBoundingClientRect();
+  for(const d of drops){
+    if(!d.metal)continue;const w=d.offsetWidth,cx=box.left+d.offsetLeft+w/2-from.clientX,cy=box.top+d.offsetTop+w/2-from.clientY;
+    const t=Math.max(0,Math.min(1,(cx*dx+cy*dy)/far)),x=(dx*t-cx)/w,y=(dy*t-cy)/w,hit=Math.exp(-3*(x*x+y*y));if(hit<.03)continue;
+    const s=soft.get(d)??{x:0,y:0,vx:0,vy:0},len=Math.sqrt(far);s.vx+=dx/w*hit*5;s.vy+=dy/w*hit*5;const fast=Math.hypot(s.vx,s.vy)/4;if(fast>1){s.vx/=fast;s.vy/=fast}
+    Object.assign(s,{ux:dx/len,uy:dy/len,at:[x+.5,y+.5].map(v=>Math.max(0,Math.min(1,v)))});soft.set(d,s);
+  }
+  if(drops.some(d=>soft.has(d))){rocking=true;loop()}
+});
+function rock(dt){
+  rocking=false;
+  for(const d of drops){
+    const s=soft.get(d);if(!s)continue;
+    for(let t=dt;t>0;t-=.004){const k=Math.min(t,.004);s.vx+=(-190*s.x-7*s.vx)*k;s.vy+=(-190*s.y-7*s.vy)*k;s.x+=s.vx*k;s.y+=s.vy*k}
+    const r=Math.hypot(s.x,s.y);if(r<.002&&Math.hypot(s.vx,s.vy)<.03){soft.delete(d);d.style.transform="";d.metal.setUniforms({u_touch:[.5,.5,0]});continue}
+    const c=s.x/(r||1),n=s.y/(r||1),q=Math.min(.24,r*.9),a=q*(c*c-n*n),b=2*q*c*n;
+    d.style.transform=`matrix(${1+a},${b},${b},${1-a},${s.x*d.offsetWidth},${s.y*d.offsetWidth})`;d.metal.setUniforms({u_touch:[...s.at,2.4*(s.x*s.ux+s.y*s.uy)]});rocking=true;
+  }
 }
 addEventListener("resize",()=>size());size();
 </script></html>
