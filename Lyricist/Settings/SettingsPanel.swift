@@ -5,6 +5,7 @@ struct SettingsPanel: View {
     let albumColors: [Color]
     let close: () -> Void
     private let look = Look()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var playing: WordStyle?  // the tile under the pointer
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
 
@@ -70,25 +71,30 @@ struct SettingsPanel: View {
 
     private var glow: some View {
         section("Glow", isOn: look.$glowOn, beside: {
-            Picker("Glow", selection: look.$glowAmbient) { Text("Edge").tag(false); Text("Ambient").tag(true) }
-                .pickerStyle(.segmented).labelsHidden().fixedSize().padding(.trailing, 8)
+            Segments(name: "Glow", pick: look.$glowAmbient, options: [("Edge", false), ("Ambient", true)]).frame(width: 136).padding(.trailing, 8)
         }) {
-            if !look.glowAmbient {
-                LazyVGrid(columns: columns, spacing: 10) {
-                    ForEach(GlowStyle.edges, id: \.self) { style in
-                        Tile(name: style.name, isPicked: look.glowStyle == style) { look.glowStyle = style } picture: {
-                            MusicGlowView(style: style, amount: 1, reach: 1, reaction: 0.4, isPreview: true, previewColors: glowColors)
-                                .background(LinearGradient(colors: Array(pictureColors.prefix(3)), startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.55))
-                                .background(.black)
-                        }
+            // Folded, not removed: six new Metal views would cost a hitch on the way back.
+            LazyVGrid(columns: columns, spacing: 10) {
+                ForEach(GlowStyle.edges, id: \.self) { style in
+                    Tile(name: style.name, isPicked: look.glowStyle == style) { look.glowStyle = style } picture: {
+                        MusicGlowView(style: style, amount: 1, reach: 1, reaction: 0.4, isPreview: true, isFolded: look.glowAmbient, previewColors: glowColors)
+                            .background(LinearGradient(colors: Array(pictureColors.prefix(3)), startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.55))
+                            .background(.black)
                     }
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(height: look.glowAmbient ? 0 : nil, alignment: .top)
+            .clipped()
+            .opacity(look.glowAmbient ? 0 : 1)
+            .padding(.bottom, look.glowAmbient ? -14 : 0)  // and its gap
+            .disabled(look.glowAmbient).accessibilityHidden(look.glowAmbient)
             slider("Brightness", look.$glowAmount, 0.05...1)
             slider("Depth", look.$glowReach, 0.1...1)
             slider("Beat", look.$glowReaction, 0...1)
             slider("Snap back", look.$glowSnap, 0...1)
         }
+        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9), value: look.glowAmbient)
     }
 
     private var pictureColors: [Color] { look.background == BackgroundColor.album ? albumColors : BackgroundColor.shades(of: look.background) }
@@ -124,8 +130,7 @@ struct SettingsPanel: View {
     private func choice(_ name: String, _ value: Binding<Double>, _ options: [(String, Double)]) -> some View {
         HStack {
             label(name)
-            Picker(name, selection: value) { ForEach(options, id: \.1) { Text($0.0).tag($0.1) } }
-                .pickerStyle(.segmented).labelsHidden()
+            Segments(name: name, pick: value, options: options)
         }
     }
 
@@ -167,6 +172,43 @@ struct SettingsPanel: View {
         .help(name)
         .accessibilityLabel(name)
         .accessibilityAddTraits(isPicked ? .isSelected : [])
+    }
+}
+
+/// One pill of glass that slides to the pick. The system's segmented control jumps.
+struct Segments<Value: Hashable>: View {
+    let name: String
+    @Binding var pick: Value
+    let options: [(String, Value)]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options, id: \.1) { title, value in
+                Button { pick = value } label: {
+                    Text(title).font(.system(size: 12, weight: pick == value ? .semibold : .regular)).lineLimit(1).fixedSize()
+                        .frame(maxWidth: .infinity).frame(height: 20).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(pick == value ? .isSelected : [])
+            }
+        }
+        .background {
+            GeometryReader { geo in
+                if let i = options.firstIndex(where: { $0.1 == pick }) {
+                    let width = geo.size.width / Double(options.count)
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(LinearGradient(colors: [.white.opacity(0.3), .white.opacity(0.18)], startPoint: .top, endPoint: .bottom))
+                        .strokeBorder(LinearGradient(colors: [.white.opacity(0.5), .white.opacity(0.12)], startPoint: .top, endPoint: .bottom), lineWidth: 0.5)
+                        .shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
+                        .frame(width: width).offset(x: width * Double(i))
+                }
+            }
+            .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85), value: pick)
+        }
+        .padding(2)
+        .background(.white.opacity(0.1), in: .rect(cornerRadius: 8))
+        .accessibilityElement(children: .contain).accessibilityLabel(name)
     }
 }
 

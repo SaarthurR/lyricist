@@ -37,6 +37,16 @@ check(slow[2] > 0.7 && fast[2] > 0.7, "the glow jumps on a kick")
 check(fast[15] < 0.25 && slow[15] > 0.6, "snap back decides how fast it lets go")
 check(spike[..<4].max()! > 1 && spike[7] < 0.3 && spike[12] < 0.05, "full snap back is a spike: past full on the kick, gone right after")
 
+// Glow styles crossfade: always one full glow in total, done in about a third of a second, also when the pick changes halfway.
+var shares = GlowMotion.only(0, of: 8)
+for frame in 0..<60 {
+    shares = GlowMotion.crossfade(shares, to: frame < 6 ? 6 : 2, elapsed: 1.0 / 60)
+    check(abs(shares.reduce(0, +) - 1) < 0.001, "the crossfade never dims or doubles the glow")
+    if frame == 5 { check(shares[0] > 0.2 && shares[6] > 0.2, "both glows show halfway") }
+    if frame == 27 { check(shares[2] > 0.9, "the new glow is in after a third of a second") }
+}
+check(shares == GlowMotion.only(2, of: 8), "only the picked glow is drawn in the end")
+
 // Hover lights a line only over its words, and never stays behind.
 let page = LyricsDocumentView(frame: NSRect(x: 0, y: 0, width: 900, height: 400))
 page.lyricViews = ["Short", "Another one"].map { text in

@@ -15,7 +15,7 @@ const SONG={
 };
 const FRAG=`#version 300 es
 precision highp float;precision highp int;
-uniform vec2 size;uniform float t,amount,reach,beat,react,on;uniform int style,tile;uniform vec2 at[8];uniform vec3 back[8],col[4];out vec4 o;
+uniform vec2 size;uniform float t,amount,reach,beat,react,on;uniform float share;uniform int style,tile;uniform vec2 at[8];uniform vec3 back[8],col[4];out vec4 o;
 vec3 grad(ivec3 c){uvec3 v=uvec3(c)*uvec3(1597334673u,3812015801u,2798796415u);uint h=(v.x^v.y^v.z)*1597334673u;uvec3 n=h*uvec3(1597334673u,3812015801u,2798796415u);return normalize(vec3(n>>8)/8388608.-1.+.0001);}
 float flow(vec2 p,float t){vec3 x=mat3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64)*vec3(p,t);vec3 c=floor(x),f=x-c;ivec3 i=ivec3(c);vec3 w=f*f*f*(f*(f*6.-15.)+10.);float v[8];
  for(int k=0;k<8;++k){ivec3 q=ivec3(k&1,(k>>1)&1,k>>2);v[k]=dot(grad(i+q),f-vec3(q));}
@@ -41,7 +41,7 @@ vec4 glow(vec2 px){vec2 z=size/size.y,p=px/size.y;float R=max(reach,.05);vec2 e=
  c=style==5?lights:c/s;c/=max(.3,max(c.r,max(c.g,c.b)));return vec4(c*a,a);}
 void main(){vec2 px=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);vec3 b;
  if(tile==1){float k=(px.x/size.x+px.y/size.y);b=.55*(k<1.?mix(back[0],back[1],k):mix(back[1],back[2],k-1.));}else b=room(px);
- vec4 g=glow(px);o=vec4(b*(1.-g.a)+g.rgb,1);}`;
+ vec4 g=glow(px);o=vec4((b*(1.-g.a)+g.rgb)*share,share);}`;
 
 const rgb=n=>[n>>16&255,n>>8&255,n&255].map(v=>v/255);
 const hsv=([r,g,b])=>{const M=Math.max(r,g,b),d=M-Math.min(r,g,b);const h=!d?0:M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;return[h/6,M?d/M:0,M]};
@@ -59,15 +59,21 @@ function painter(canvas){
     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));gl.attachShader(p,s);
   }
   gl.bindAttribLocation(p,0,"a");gl.linkProgram(p);gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
   const where={},u=n=>where[n]??=gl.getUniformLocation(p,n);
   return v=>{
     gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(u("size"),canvas.width,canvas.height);
     for(const k of["t","amount","reach","beat","react","on"])gl.uniform1f(u(k),v[k]);
-    gl.uniform1i(u("style"),v.style);gl.uniform1i(u("tile"),v.tile|0);
-    gl.uniform2fv(u("at"),v.at.flat());gl.uniform3fv(u("back"),v.back.flat());gl.uniform3fv(u("col"),v.col.flat());gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.uniform1i(u("tile"),v.tile|0);
+    gl.uniform2fv(u("at"),v.at.flat());gl.uniform3fv(u("back"),v.back.flat());gl.uniform3fv(u("col"),v.col.flat());
+    // One pass per glow, added up by its share: one of them, or two or three while they crossfade.
+    gl.clear(gl.COLOR_BUFFER_BIT);v.share.forEach((s,i)=>{if(!s)return;gl.uniform1f(u("share"),s);gl.uniform1i(u("style"),i);gl.drawArrays(gl.TRIANGLES,0,3)});
   };
 }
+
+/** GlowMotion.swift: how much of each glow is drawn. A new pick fades in over the old one, also halfway through another fade. */
+const only=i=>Array.from({length:7},(_,k)=>+(k===i));
+const crossfade=(share,to,dt)=>{const k=1-Math.exp(-dt/.12),s=share.map((v,i)=>v+((i===to)-v)*k);return s[to]>.995?only(to):s};
 
 /** GlowMotion.swift: rises right on the kick, lets go as fast as Snap back says. */
 function follower(){
@@ -165,14 +171,14 @@ function Lyricist(stage,{still,onSettings}){
   // MARK: settings, the same ones as the app
   const panel=make(`<div class="panel shut" role=dialog aria-label=Settings></div>`,stage);
   const row=(name,inner)=>`<div class=row><span>${name}</span>${inner}</div>`;
-  const seg=(key,opts,cls="")=>`<div class="seg ${cls}" role=group>${opts.map(([n,v])=>`<button data-k=${key} data-v=${v}>${n}</button>`).join("")}</div>`;
+  const seg=(key,opts,cls="")=>`<div class="seg ${cls}" role=group style="--n:${opts.length}"><i></i>${opts.map(([n,v])=>`<button data-k=${key} data-v=${v}>${n}</button>`).join("")}</div>`;
   const toggle=(key,name)=>`<button class=switch role=switch aria-label="${name}" data-t=${key}></button>`;
-  const slide=(name,key,min)=>row(name,`<input type=range min=${min} max=1 step=.01 data-r=${key} aria-label="${name}">`);
+  const slide=(name,key,min)=>row(name,`<div class=slide><input type=range min=${min} max=1 step=.005 data-r=${key} aria-label="${name}"><i></i></div>`);
   const pic=c=>`<em class=pic data-w=${c}><span class=two>${["Sing it to","me again"].map(l=>`<span>${l.split(" ").map(w=>`<b>${w}</b>`).join(" ")}</span>`).join("")}</span></em>`;
   panel.innerHTML=`<div class=row><strong>Settings</strong><button class=quiet data-a=reset>Reset to defaults</button><button class="quiet x" data-a=close aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div>
 <section data-s=lyrics><div class=row><b>Lyrics</b>${toggle("lyrics","Lyrics")}</div><div class=body><div class=tiles>${[["Line","line"],["Smooth","smooth"],["Word","word"]].map(([n,v])=>`<button class=tile data-k=words data-v=${v}>${pic(v)}${n}</button>`).join("")}</div>${row("Size",seg("size",[["Small",.8],["Medium",1],["Large",1.25]]))}</div></section>
 <section><div class=row><b>Background</b></div><div class=body><div class=dots>${[["Album colors",-1],...PRESETS].map(([n,v])=>{const c=(v<0?SONG.colors.map(rgb):shades(v)).slice(0,3).map(css);return`<button class=dot data-k=back data-v=${v} aria-label="${n}" title="${n}"><i style="background:linear-gradient(135deg,${c})"></i></button>`}).join("")}<label class=dot title="Your own color" style="position:relative;box-sizing:border-box"><i style="background:#ffffff1f">+</i><input type=color aria-label="Your own color" value="#7a3cff"></label></div>${row("Movement",seg("drift",[["Still",0],["Slow",40],["Medium",20],["Fast",8]]))}</div></section>
-<section data-s=glow><div class=row><b>Glow</b>${seg("ambient",[["Edge",false],["Ambient",true]],"small")}${toggle("glow","Glow")}</div><div class=body><div class=tiles data-edges>${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class=tile data-k=style data-v=${i}><canvas width=134 height=50></canvas>${n}</button>`).join("")}</div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}${slide("Beat","react",0)}${slide("Snap back","snap",0)}</div></section>`;
+<section data-s=glow><div class=row><b>Glow</b>${seg("ambient",[["Edge",false],["Ambient",true]],"small")}${toggle("glow","Glow")}</div><div class=body><div class=fold><div><div class=tiles>${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class=tile data-k=style data-v=${i}><canvas width=134 height=50></canvas>${n}</button>`).join("")}</div></div></div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}${slide("Beat","react",0)}${slide("Snap back","snap",0)}</div></section>`;
   // Two lines, both lit until the pointer is on them. Then they are sung in a loop, and the other two dim.
   let sung=null,sungAt=0;const pics=[...panel.querySelectorAll(".pic")].map(el=>({el,tile:el.parentElement,style:el.dataset.w,rows:[...el.querySelectorAll(".two>span")].map(r=>[...r.children])}));
   for(const p of pics){
@@ -183,17 +189,20 @@ function Lyricist(stage,{still,onSettings}){
     if(!sung||still)return;const t=(n-sungAt)/1000%3.6;
     sung.rows.forEach((row,i)=>{const at=i*1.8;t>=at&&t<at+1.8?light(row,row.map((_,k)=>at+.15+k*.45),t,sung.style):plain(row,.32)});
   }
+  const fold=panel.querySelector(".fold"),sliders=[...panel.querySelectorAll("[data-r]")];
   let W=1200,H=750,narrow=false,open=false;
   function apply(){
-    for(const b of panel.querySelectorAll("[data-k]"))b.setAttribute("aria-pressed",String(look[b.dataset.k])===b.dataset.v);
+    for(const b of panel.querySelectorAll("[data-k]")){const on=String(look[b.dataset.k])===b.dataset.v;b.setAttribute("aria-pressed",on);if(on&&b.parentElement.matches(".seg"))b.parentElement.style.setProperty("--i",[...b.parentElement.children].indexOf(b)-1)}
     for(const b of panel.querySelectorAll("[data-t]")){b.setAttribute("aria-checked",look[b.dataset.t]);b.closest("section").classList.toggle("off",!look[b.dataset.t])}
-    for(const r of panel.querySelectorAll("[data-r]")){r.value=look[r.dataset.r];r.style.setProperty("--v",(r.value-r.min)/(1-r.min)*100+"%")}
+    for(const r of sliders)r.value=look[r.dataset.r];
     panel.querySelector("label.dot").setAttribute("aria-pressed",look.back>=0&&!PRESETS.some(p=>p[1]===look.back));
-    panel.querySelector("[data-edges]").style.display=look.ambient?"none":"";
+    fold.classList.toggle("shut",look.ambient);fold.inert=look.ambient;
     stage.classList.toggle("nolyrics",!look.lyrics);layout();
   }
   function layout(){
-    const u=W/1200,z=narrow?1:Math.min(1,(H-32)/(panel.scrollHeight||700)),docked=open&&!narrow;
+    // Sized as if the glow tiles were always there, so the panel keeps its scale when they fold away.
+    const full=panel.scrollHeight-fold.offsetHeight+fold.querySelector(".tiles").offsetHeight;
+    const u=W/1200,z=narrow?1:Math.min(1,(H-32)/(full||700)),docked=open&&!narrow;
     const sw=docked?1200-(332*z+16)/u:1200,column=look.lyrics?sw/2:sw;
     const set=(k,v)=>stage.style.setProperty(k,v);
     set("--u",u+"px");set("--z",z);set("--sw",sw);set("--side",Math.max(160,Math.min(look.lyrics?550:700,column*.78,narrow?500:420)));
@@ -210,23 +219,35 @@ function Lyricist(stage,{still,onSettings}){
   // Three seconds without the pointer and the controls leave, but not before the sound has been found.
   let moved=0;for(const n of["pointermove","pointerdown","focusin"])stage.addEventListener(n,()=>{moved=performance.now()});
 
+  // The sliders and the glow show the same eased values: close behind a drag, a glide after a click or a reset.
+  let dragged=false;const eased={amount:look.amount,reach:look.reach,react:look.react,snap:look.snap};
+  panel.addEventListener("pointermove",e=>{dragged=e.buttons>0&&e.target.matches("[data-r]")});
+  panel.addEventListener("pointerdown",()=>{dragged=false});panel.addEventListener("click",()=>{dragged=false});
+  function glide(dt){
+    const k=still?1:1-Math.exp(-dt/(dragged?.025:.07));
+    for(const r of sliders){
+      const key=r.dataset.r,d=look[key]-eased[key];eased[key]=Math.abs(d)<.0005?look[key]:eased[key]+d*k;
+      r.parentElement.style.setProperty("--v",((eased[key]-r.min)/(1-r.min)).toFixed(4));
+    }
+  }
+
   // MARK: every frame
   const hear=follower(),hearTile=follower(),mini=document.createElement("canvas");mini.width=134;mini.height=50;const drawMini=painter(mini);
   const pictures=[...panel.querySelectorAll("canvas")].map(c=>c.getContext("2d"));
-  let last=performance.now(),on=0,frame=0,calm=false,turn=0;
+  let last=performance.now(),on=0,frame=0,calm=false,turn=0,share=only(look.style);
   function tick(n){
     requestAnimationFrame(tick);
-    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;const t=time(),b=Math.min(SONG.beat.length/2-1,Math.floor(t*30));
-    const beat=playing?hear(SONG.beat[b*2]/255,SONG.beat[b*2+1]/255,look.react,look.snap,dt):hear(0,0,look.react,look.snap,dt);
+    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);share=crossfade(share,look.ambient?6:look.style,dt);const t=time(),b=Math.min(SONG.beat.length/2-1,Math.floor(t*30));
+    const beat=playing?hear(SONG.beat[b*2]/255,SONG.beat[b*2+1]/255,eased.react,eased.snap,dt):hear(0,0,eased.react,eased.snap,dt);
     const want=look.glow&&playing?1:0;on+=(want-on)*(1-Math.exp(-dt/(want>on?.65:1.15)));
     if(look.drift&&!still){spotT+=dt/look.drift;if(spotT>=1){spotT=0;spotsA=spotsB;spotsB=spotsA.map(random)}const k=spotT*spotT*(3-2*spotT);spots=ease(spotsA,spotsB,k)}
     const goal=target(),k=1-Math.exp(-dt/.25);shown={back:ease(shown.back,goal.back,k),col:ease(shown.col,goal.col,k)};
     const v={t:n/1000+20,at:spots,...shown};
-    if(!calm||turn++%2)draw({...v,amount:look.amount,reach:look.reach,beat,react:look.react,on:still?1:on,style:look.ambient?6:look.style});
+    if(!calm||turn++%2)draw({...v,...eased,beat,on:still?1:on,share});
     sing(t);showTime(t);singPicture(n);stage.classList.toggle("rest",playing&&!open&&(heard>0||gone)&&n-moved>3000);
     if(open&&!look.ambient&&frame++%2===0&&drawMini){
       const beat=hearTile(Math.exp(-3.2*(n/1000*1.2%1)),0,.4,.15,dt*2);
-      pictures.forEach((c,i)=>{drawMini({...v,tile:1,amount:1,reach:1,beat,react:.4,on:1,style:i});c.drawImage(mini,0,0)});
+      pictures.forEach((c,i)=>{drawMini({...v,tile:1,amount:1,reach:1,beat,react:.4,on:1,share:only(i)});c.drawImage(mini,0,0)});
     }
   }
   buttons();apply();if(playing)audio.play().catch(()=>{});requestAnimationFrame(tick);

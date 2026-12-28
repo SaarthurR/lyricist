@@ -29,8 +29,11 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
     var playing = false
     var features = AudioFeatures.silence
     var sensitivity: Float = 1.45
-    var amount: Float = 0.18, reach: Float = 0.48, reaction: Float = 0.5, snap: Float = 0.15
+    /// Amount, reach, reaction, snap. What is drawn glides to what was picked, so a jump of a slider never shows as one.
+    var picked = SIMD4<Float>(0.18, 0.48, 0.5, 0.15)
+    private var eased: SIMD4<Float>?
     var style = GlowStyle.wave
+    private var shares: [Float]?
     /// A made-up steady beat, for the pictures in settings and the demo song.
     var pretendsToHear = false, hearsDemo = false
     private var motion = GlowMotion()
@@ -46,6 +49,9 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
         descriptor.vertexFunction = library.makeFunction(name: "musicGlowVertex")
         descriptor.fragmentFunction = library.makeFunction(name: "musicGlowFragment")
         descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+        descriptor.colorAttachments[0].isBlendingEnabled = true  // styles add up while they crossfade
+        descriptor.colorAttachments[0].destinationRGBBlendFactor = .one
+        descriptor.colorAttachments[0].destinationAlphaBlendFactor = .one
         guard let pipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
         self.device = device; commandQueue = queue; self.pipeline = pipeline
         super.init()
@@ -57,6 +63,11 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
         let target: Float = playing ? 1 : 0
         opacity += (target - opacity) * (1 - exp(-dt / (target > opacity ? 0.65 : 1.15)))
         if target == 0 && opacity < 0.002 { opacity = 0; view.isPaused = true }
+        let look = eased.map { $0 + (picked - $0) * (1 - exp(-dt / 0.07)) } ?? picked
+        eased = look
+        let (amount, reach, reaction, snap) = (look.x, look.y, look.z, look.w)
+        let shares = shares.map { GlowMotion.crossfade($0, to: style.rawValue, elapsed: dt) } ?? GlowMotion.only(style.rawValue, of: GlowStyle.allCases.count)
+        self.shares = shares
         let demo = hearsDemo ? Demo.hear(elapsed: dt) : nil
         if let demo { features = demo }
         let source = motion.update(features, elapsed: dt)
@@ -67,7 +78,7 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
         for i in 0..<64 { peaks[i] = max(bands[i], peaks[i] * exp(-dt / 0.44)) }
         let colors = palette.value(at: now).colors
         uniforms[0] = SIMD4(Float(now - epoch), opacity, Float(view.bounds.width), Float(view.bounds.height))
-        uniforms[1] = SIMD4(source.loudness, source.onset, sensitivity, Float(style.rawValue))
+        uniforms[1] = SIMD4(source.loudness, source.onset, sensitivity, 0)  // the style goes in below
         uniforms[55] = SIMD4(amount, reach, beat, reaction)
         uniforms[2] = SIMD4(source.bass, source.mids, source.treble, source.rms)
         for i in 0..<4 { uniforms[i + 3] = SIMD4(colors[i], 1) }
@@ -79,8 +90,12 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
         guard let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor,
               let command = commandQueue.makeCommandBuffer(), let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
         encoder.setRenderPipelineState(pipeline)
-        uniforms.withUnsafeBytes { encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 0) }
-        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        for (i, share) in shares.enumerated() where share > 0 {
+            uniforms[0].y = opacity * share
+            uniforms[1].w = Float(i)
+            uniforms.withUnsafeBytes { encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 0) }
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        }
         encoder.endEncoding(); command.present(drawable); command.commit()
     }
 
@@ -105,6 +120,7 @@ struct MusicGlowView: NSViewRepresentable {
     var background = BackgroundColor.album  // a picked background color also colors the glow
     /// A small picture of the style: runs by itself and never listens to audio.
     var isPreview = false
+    var isFolded = false  // a picture nobody can see stops drawing
     private var isPretending: Bool { isPreview || Demo.coverPath != nil }
     var previewColors: GlowPalette?
 
@@ -137,13 +153,10 @@ struct MusicGlowView: NSViewRepresentable {
         renderer.style = style
         renderer.pretendsToHear = isPretending
         renderer.hearsDemo = !isPreview
-        renderer.amount = Float(amount)
-        renderer.reach = Float(reach)
-        renderer.reaction = Float(reaction)
-        renderer.snap = Float(snap)
+        renderer.picked = SIMD4(Float(amount), Float(reach), Float(reaction), Float(snap))
         if !isPretending { c.capture.reconcile(bundleID: bundleID) }
         renderer.playing = isPreview || bundleID != nil
-        if renderer.playing { renderer.wake(view) }
+        if isFolded { view.isPaused = true } else if renderer.playing { renderer.wake(view) }
         if let previewColors { renderer.palette.set(previewColors, at: CACurrentMediaTime(), over: c.colored ? 1 : 0); c.colored = true; return }
         // No artwork (the gap between songs) keeps the last album's colors instead of flashing the blue fallback.
         let picked = background != c.background

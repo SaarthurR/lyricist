@@ -42,6 +42,14 @@ public struct GlowMotion {
         return follow(min(1,onset+(0.35-0.25*sharp)*frame.bass),reaction: reaction,snap: snap,elapsed: elapsed)
     }
 
+    /// How much of each glow style is drawn. A new pick fades in over the old one, also halfway through another fade.
+    public static func crossfade(_ shares: [Float], to pick: Int, elapsed: Float) -> [Float] {
+        let k = 1-exp(-elapsed/0.12)
+        let next = shares.indices.map { shares[$0]+(($0 == pick ? 1 : 0)-shares[$0])*k }
+        return next[pick] > 0.995 ? only(pick, of: shares.count) : next
+    }
+    public static func only(_ pick: Int, of count: Int) -> [Float] { (0..<count).map { $0 == pick ? 1 : 0 } }
+
     /// Below this, snap only shortens the release. From here to 1 the glow turns into a spike.
     public static let spikesFrom: Float = 0.75
 
