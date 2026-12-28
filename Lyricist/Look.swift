@@ -23,5 +23,5 @@ struct Look: DynamicProperty {
     @AppStorage("glowStyle") var glowStyle = GlowStyle.wave
     @AppStorage("glowAmount") var glowAmount = 0.38
     @AppStorage("glowReach") var glowReach = 0.2
-    @AppStorage("glowReaction") var glowReaction = 1.0
+    @AppStorage("glowReaction") var glowReaction = 0.7
 }
