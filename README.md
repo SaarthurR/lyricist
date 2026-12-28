@@ -1,0 +1,49 @@
+<p align="center"><img src="Lyricist/Support/Assets.xcassets/AppIcon.appiconset/icon-256.png" width="112" alt=""></p>
+<h1 align="center">Lyricist</h1>
+<p align="center">Full screen lyrics for Spotify on your Mac.</p>
+
+![A song in Lyricist: the cover on the left, the lyrics on the right, a ribbon of light around the edge](docs/stage.webp)
+
+Press play in Spotify. The words light up as they are sung, the colors come from the cover, and the edges move with the beat.
+
+There is no account to make and nothing to log in to.
+
+## Make it yours
+
+![Settings open beside the song](docs/settings.webp)
+
+Pick how the words light up, the background, and one of six edge glows. Every change shows on the song that is playing.
+
+## Install
+
+You need a Mac with Apple silicon, macOS 15 or later, the Spotify app, and Xcode 26.
+
+```sh
+git clone https://github.com/SaarthurR/lyricist.git
+cd lyricist
+./install.sh
+```
+
+macOS asks two things the first time: to let Lyricist see what Spotify is playing, and to let the glow hear it. The sound is never recorded or saved.
+
+## Shortcuts
+
+| Key | Does |
+|---|---|
+| Space | Play or pause |
+| ← → | Previous, next song |
+| L | Hide or show the lyrics |
+| ⌘ , | Settings |
+
+Click a line to jump to it.
+
+## Good to know
+
+- Lyrics come from LRCLIB, NetEase, Kugou and QQ Music. The song's title, artist and album are sent to them to find a match.
+- Songs without word timing get an estimate from the length of each word.
+
+## Credits
+
+Lyricist grew out of [Lyric Fever](https://github.com/aviwadhwa2003/LyricFever) by Avi Wadhwa. If you want lyrics in your menu bar, Apple Music or translations, use that. Everyone else whose work is in here is listed in [licenses](licenses/README.md).
+
+MIT licensed, except the files marked MPL 2.0. The song in the pictures is made up. Not affiliated with Spotify.
