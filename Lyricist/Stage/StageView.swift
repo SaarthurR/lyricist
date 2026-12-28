@@ -34,6 +34,7 @@ struct StageView: View {
             .animation(.easeInOut(duration: 1), value: isWelcoming)
         }
         .contentShape(.rect)
+        .simultaneousGesture(TapGesture().onEnded { settingsOpen = false }, isEnabled: settingsOpen)  // a click beside the settings closes them
         .contextMenu {
             Button(look.showLyrics ? "Hide Lyrics" : "Show Lyrics") { look.showLyrics.toggle() }
             Button("Settings…") { settingsOpen = true }

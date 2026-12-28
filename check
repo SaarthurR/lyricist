@@ -32,9 +32,15 @@ lyrics() {   # needs the packages the app build made
     Lyricist/Lyrics/{LyricLine,LyricsParser,LyricsHeader,ParserExtensions,LRCLIBExtensions,LRCLIBLyrics,LRCLIBLyricsfile,KugouKrcDecoder,NetEaseYrcParser,QQMusicDES,QQMusicQrcDecoder,TextSimilarity}.swift &&
     "$out/lyrics"
 }
+clickout() {   # the settings close on a click beside them, in the real stage
+  local made=build/Build/Products/Debug
+  swiftc -swift-version 5 -parse-as-library -enable-bare-slash-regex -I "$made" -I build/SourcePackages/checkouts/Yams/Sources/CYaml/include -F "$made" -framework Sparkle \
+    -Xlinker -rpath -Xlinker "$PWD/$made" -o "$out/clickout" tests/clickout.swift $(find Lyricist -name '*.swift' ! -name LyricistApp.swift) \
+    "$made"/{ColorKit,CryptoSwift,StringMetric,Yams,CYaml}.o && "$out/clickout" -demo docs/demo-cover.png -glowAsked YES -glowOn NO
+}
 
 step "words, glow and hover" stage &
-{ step "the app builds, no warnings" app; step "reading lyrics from every site" lyrics; } &
+{ step "the app builds, no warnings" app; step "reading lyrics from every site" lyrics & step "a click beside the settings closes them" clickout & wait; } &
 step "updates, permissions, settings, web page" python3 tests/test_release.py &
 step "bans" python3 scripts/bans.py &
 for f in check *.sh installer/*.sh scripts/*.sh; do step "shell syntax $f" bash -n "$f" & done
