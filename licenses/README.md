@@ -15,3 +15,4 @@
 | [StringMetric.swift](https://github.com/autozimu/StringMetric.swift) | `StringMetric.txt` | package |
 | [Yams](https://github.com/jpsim/Yams) | `Yams.txt` | package |
 | [Sparkle](https://github.com/sparkle-project/Sparkle) | MIT, `Sparkle.txt` | package: updates |
+| [Paper Shaders](https://github.com/paper-design/shaders) | Apache-2.0, `PaperShaders.txt` | web page: the liquid metal dots (`docs/metal.js`) |
