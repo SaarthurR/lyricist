@@ -22,7 +22,8 @@ let D,C,N,rest=0,pull=0,y,vel=0,then=0,running=false,idle,locked=false,lastD=0,l
 let haze=0;const FADE=.24,BACK=.12; // seconds, going and coming back; about three times this from sharp to gone
 const hazeAt=()=>{const k=Math.max(0,Math.min(1,(1-y/D-.1)/.75));return k*k*(3-2*k)};
 const home=()=>rest?0:D;
-const stretch=a=>{const L=D*.8;return Math.sign(a)*L*(1-1/(Math.abs(a)/L+1))};
+// Toward the other place there is room to pull; the other way is the end of the page, so it only gives a little.
+const stretch=a=>{const L=(rest?a<0:a>0)?D*.8:48;return Math.sign(a)*L*(1-1/(Math.abs(a)/L+1))};
 // The name moves at SLOW of the app's speed, so the app catches up and slides over it while it blurs away.
 const paint=()=>{app.style.transform=`translateY(${C+y}px)`;const p=1-y/D;h.style.transform=`translateY(${N-SLOW*D*p}px)`;
   h.style.opacity=1-haze;h.style.filter=haze>.003&&haze<.997?`blur(${(haze*22).toFixed(2)}px)`:"";h.style.visibility=haze>=.997?"hidden":""};

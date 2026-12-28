@@ -39,7 +39,7 @@ P
 git add $project docs/appcast.xml && git commit -qm "Lyricist $version"
 # The download goes up and is checked before the feed names it, so no app is ever sent to a missing or broken file.
 git push -q origin "HEAD:refs/tags/v$version"
-gh release create "v$version" $zip --title "Lyricist $version" --notes "$notes"
+gh release create "v$version" $zip --latest --title "Lyricist $version" --notes "$notes"
 curl -fsSL --retry 5 --retry-all-errors -o build/published.zip "$url"
 cmp $zip build/published.zip
 git push -q origin main
