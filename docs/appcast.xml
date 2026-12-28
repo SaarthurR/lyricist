@@ -3,13 +3,13 @@
   <channel>
     <title>Lyricist</title>
     <item>
-      <title>1.3</title>
-      <pubDate>Mon, 28 Dec 2026 08:35:37 -0000</pubDate>
-      <sparkle:version>5</sparkle:version>
-      <sparkle:shortVersionString>1.3</sparkle:shortVersionString>
+      <title>0.1</title>
+      <pubDate>Mon, 28 Dec 2026 08:40:57 -0000</pubDate>
+      <sparkle:version>6</sparkle:version>
+      <sparkle:shortVersionString>0.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <description>Smoother settings: glows fade into each other, and everything slides instead of jumping.</description>
-      <enclosure url="https://github.com/SaarthurR/lyricist/releases/download/v1.3/Lyricist.zip" type="application/octet-stream" sparkle:edSignature="8KAOpVDYDGprzS+Q+v9IkgHPBZDnSO31bCErkxsnKYGfXjvzWDjn2lzzufSKXCn0neesUPnTzvBSPOl1PRLiDw==" length="2980281"/>
+      <description>Full screen lyrics for Spotify on your Mac.</description>
+      <enclosure url="https://github.com/SaarthurR/lyricist/releases/download/v0.1/Lyricist.zip" type="application/octet-stream" sparkle:edSignature="IXvNiHcsZVN776W4zix3sQ5zRPZJqKYFFYkk4Y1P03np5j0HTmMWa3bVb9Pfn/OrKajZlVA4fB+rtJjEDb0SCA==" length="2980277"/>
     </item>
   </channel>
 </rss>
