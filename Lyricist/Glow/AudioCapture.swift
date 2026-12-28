@@ -60,6 +60,16 @@ final class AudioCapture {
     private var bundleID: String?
     private var generation = 0
 
+    /// Brings up macOS's question about the sound now. With nothing playing it would only come with the first song.
+    /// Listens to any app (every name starts with ""), because a quiet Spotify has nothing to listen to, and stops at once.
+    static func askPermission() {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let session = AudioTapSession()
+            do { try session.start(bundlePrefix: "") { _ in } } catch { NSLog("Lyricist glow: \(error.localizedDescription)") }
+            session.stop()
+        }
+    }
+
     /// Start tapping `bundleID` (nil stops). No-op if already tapping it.
     func reconcile(bundleID newID: String?) {
         guard newID != bundleID else { return }

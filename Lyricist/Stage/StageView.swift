@@ -11,7 +11,7 @@ struct StageView: View {
     @State private var albumColors = StageView.restingColors
     @State private var spots: ColorSpots = []
     @State private var controlsVisible = true
-    @State private var isFinishing = !Look().glowAsked  // first run: until the welcome screen's last line has been read
+    @State private var isFinishing = !Look().glowAsked  // first run: until the button on the welcome screen's last line
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Dusk: shown until the first cover loads.
@@ -62,15 +62,6 @@ struct StageView: View {
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
         .task { await hideControlsWhenIdle() }
-        .onChange(of: look.glowAsked) { _, asked in
-            guard asked else { return }
-            Task {  // the line waits until macOS's question about the sound is out of the way
-                try? await Task.sleep(for: .seconds(0.8))
-                while !NSApp.isActive, Demo.coverPath == nil { try? await Task.sleep(for: .seconds(0.2)) }
-                try? await Task.sleep(for: .seconds(2.6))
-                isFinishing = false
-            }
-        }
         .onChange(of: now.isPlaying) { withAnimation(.easeOut(duration: 0.25)) { controlsVisible = true } }
         .task(id: now.artwork) {
             // Off the main thread: 80 to 220 ms, a visible hitch on every skip.
@@ -83,9 +74,9 @@ struct StageView: View {
     }
 
     private func welcome(in size: CGSize) -> some View {
-        WelcomeView(size: size, colors: colors) { scroll in  // the background moves on with it
+        WelcomeView(size: size, colors: colors, onScroll: { scroll in  // the background moves on with it
             withAnimation(scroll) { spots = spots.map { .random(withColor: $0.color) } }
-        }
+        }, onDone: isFinishing ? { isFinishing = false } : nil)
     }
 
     private func song(in size: CGSize) -> some View {
@@ -112,7 +103,7 @@ struct StageView: View {
     }
 
     @ViewBuilder private var corner: some View {
-        if controlsVisible, !settingsOpen {
+        if controlsVisible, !settingsOpen, !isFinishing {
             HStack(spacing: 4) {
                 if let restart = updater.restart {
                     Button("Update", action: restart)

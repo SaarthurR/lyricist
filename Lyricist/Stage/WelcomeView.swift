@@ -8,6 +8,7 @@ struct WelcomeView: View {
     let size: CGSize
     let colors: [Color]
     let onScroll: (Animation) -> Void
+    let onDone: (() -> Void)?  // first run only
     private let look = Look()
 
     @State private var hasLeft = Look().glowAsked  // the name is for the first run only
@@ -118,11 +119,15 @@ struct WelcomeView: View {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!)
                 }
             case .ready where !look.glowAsked:
-                action("Let the glow hear the music") { look.glowOn = true; look.glowAsked = true }
+                action("Let the glow hear the music") {
+                    if !now.isPlaying, Demo.coverPath == nil { AudioCapture.askPermission() }  // playing: the glow asks as it starts
+                    look.glowOn = true; look.glowAsked = true
+                }
                 Button("Not now") { look.glowAsked = true }.buttonStyle(.plain).opacity(0.7)
-            case .ready where now.song != nil: EmptyView()  // the last line, held for a moment by StageView
+            case .ready where now.song != nil:
+                if let onDone { action("Start listening", onDone) }
             case .ready:
-                action("Play") { now.togglePlayback() }
+                action("Play") { now.togglePlayback(); onDone?() }
             }
         }
         .font(.system(size: 15, weight: .semibold))
