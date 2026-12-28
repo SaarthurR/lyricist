@@ -3,13 +3,13 @@
   <channel>
     <title>Lyricist</title>
     <item>
-      <title>1.1</title>
-      <pubDate>Mon, 28 Dec 2026 07:57:06 -0000</pubDate>
-      <sparkle:version>2</sparkle:version>
-      <sparkle:shortVersionString>1.1</sparkle:shortVersionString>
+      <title>1.1.1</title>
+      <pubDate>Mon, 28 Dec 2026 08:02:35 -0000</pubDate>
+      <sparkle:version>3</sparkle:version>
+      <sparkle:shortVersionString>1.1.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <description>The glow follows the bass, comes as Edge or Ambient, and has a Snap back setting. Lines light up only under the pointer. Lyricist now updates itself.</description>
-      <enclosure url="https://github.com/SaarthurR/lyricist/releases/download/v1.1/Lyricist.zip" type="application/octet-stream" sparkle:edSignature="+LpfJJHzE9lbYhdERfu0a5i+4deV7mP5TFl7AMLGJpJqe9XxQjN4xCGa6S3UbNwDG7RnUG+4EdXPClsPV700CA==" length="3098799"/>
+      <description>Small cleanup of the download.</description>
+      <enclosure url="https://github.com/SaarthurR/lyricist/releases/download/v1.1.1/Lyricist.zip" type="application/octet-stream" sparkle:edSignature="8etDimAfXn8tNCxShO/nFIGfNyp24Z5m1SsUZ0NT8uYfZVmy7zyZCXL7CuwWp9OPMYedEpFZjUbbaOB+kXV6Aw==" length="2972928"/>
     </item>
   </channel>
 </rss>
