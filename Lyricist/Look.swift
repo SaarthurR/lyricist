@@ -25,7 +25,7 @@ struct Look: DynamicProperty {
     @AppStorage("glowAmount") var glowAmount = 0.42
     @AppStorage("glowReach") var glowReach = 0.34
     @AppStorage("glowReaction") var glowReaction = 0.45
-    @AppStorage("glowSnap") var glowSnap = 0.88  // how fast the glow lets go after a hit; past this it turns into a spike (GlowMotion.spikesFrom)
+    @AppStorage("glowSnap") var glowSnap = 0.825  // how fast the glow lets go after a hit; past this it turns into a spike (GlowMotion.spikesFrom)
 
     /// Back to the values above. The glow stays on or off: that is a permission, not a taste.
     func reset() {
