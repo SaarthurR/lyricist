@@ -1,4 +1,4 @@
-/* Liquid metal from Paper Shaders 0.0.84 (github.com/paper-design/shaders), Apache-2.0: licenses/PaperShaders.txt. Changed: u_touch bends the metal where the pointer passed. */
+/* Liquid metal from Paper Shaders 0.0.84 (github.com/paper-design/shaders), Apache-2.0: licenses/PaperShaders.txt. Changed: u_swirl, how far the pointer stirred the metal. */
 var Metal=(()=>{var W=Object.defineProperty;var oe=Object.getOwnPropertyDescriptor;var re=Object.getOwnPropertyNames;var se=Object.prototype.hasOwnProperty;var ae=(i,e)=>{for(var t in e)W(i,t,{get:e[t],enumerable:!0})},ne=(i,e,t,o)=>{if(e&&typeof e=="object"||typeof e=="function")for(let s of re(e))!se.call(i,s)&&s!==t&&W(i,s,{get:()=>e[s],enumerable:!(o=oe(e,s))||o.enumerable});return i};var le=i=>ne(W({},"__esModule",{value:!0}),i);var ge={};ae(ge,{mount:()=>fe});var j=`#version 300 es
 precision mediump float;
 
@@ -221,7 +221,7 @@ uniform float u_shiftBlue;
 uniform float u_distortion;
 uniform float u_contour;
 uniform float u_angle;
-uniform vec3 u_touch;
+uniform vec2 u_swirl[144];
 
 uniform float u_shape;
 uniform bool u_isImage;
@@ -295,6 +295,16 @@ float blurEdge3x3(sampler2D tex, vec2 uv, vec2 dudx, vec2 dudy, float radius, fl
   return sum / norm;
 }
 
+vec2 swirl(vec2 uv) {
+  vec2 p = clamp(uv, 0., 1.) * 12. - .5, c = floor(p + .5), f = p - c, s = vec2(0.);
+  vec2 w[3] = vec2[3](.5 * (.5 - f) * (.5 - f), .75 - f * f, .5 * (.5 + f) * (.5 + f));
+  for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) {
+    ivec2 q = clamp(ivec2(c) + ivec2(i - 1, j - 1), ivec2(0), ivec2(11));
+    s += w[i].x * w[j].y * u_swirl[q.y * 12 + q.x];
+  }
+  return s;
+}
+
 float lst(float edge0, float edge1, float x) {
   return clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
 }
@@ -318,7 +328,8 @@ void main() {
   float edge = 0.;
   float contOffset = 1.;
 
-  vec2 rotatedUV = uv - vec2(.5);
+  vec2 stirred = swirl(uv);
+  vec2 rotatedUV = uv + stirred - vec2(.5);
   float angle = (-u_angle + 70.) * PI / 180.;
   float cosA = cos(angle);
   float sinA = sin(angle);
@@ -437,6 +448,7 @@ void main() {
   vec3 color1 = vec3(.98, 0.98, 1.);
   vec3 color2 = vec3(.1, .1, .1 + .1 * smoothstep(.7, 1.3, diagTLtoBR));
 
+  uv = clamp(uv + stirred, .002, 1.2);
   vec2 grad_uv = uv - .5;
 
   float dist = length(grad_uv + vec2(0., .2 * diagBLtoTR));
@@ -475,7 +487,6 @@ void main() {
 
   direction *= (.5 + .5 * pow(uv.y, 2.));
   direction *= cycleWidth;
-  direction += u_touch.z * exp(-7. * dot(uv - u_touch.xy, uv - u_touch.xy));
   direction -= t;
 
 

@@ -12,6 +12,7 @@
 | [vanilla-tilt.js](https://github.com/micku7zu/vanilla-tilt.js), Șandor Sergiu | MIT, `vanilla-tilt.txt` | the math of the tilting cover |
 | [RSPlayPauseButton](https://github.com/raphaelschaad/RSPlayPauseButton), Raphael Schaad | public domain | play and pause as two halves: `PlayPauseIcon.swift` and `docs/live.js` |
 | [gooey-react](https://github.com/luukdv/gooey-react), Luuk de Vlieger | MIT, `gooey-react.txt` | how those halves melt together, in the same two files |
+| [WebGL-Fluid-Simulation](https://github.com/PavelDoGreat/WebGL-Fluid-Simulation), Pavel Dobryakov | MIT, `WebGL-Fluid-Simulation.txt` | how the metal dots of the web page swirl: `fluid` in `docs/index.html` |
 | [ColorKit](https://github.com/aviwad/ColorKit-macOS) | `ColorKit-macOS.txt` | package: colors from the cover |
 | [CryptoSwift](https://github.com/krzyzanowskim/CryptoSwift) | `CryptoSwift.txt` | package |
 | [StringMetric.swift](https://github.com/autozimu/StringMetric.swift) | `StringMetric.txt` | package |
