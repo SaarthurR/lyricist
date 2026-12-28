@@ -1,0 +1,175 @@
+import ColorKit
+import SwiftUI
+
+/// The whole window: background, cover and controls on the left, lyrics on the right, glow on top.
+struct StageView: View {
+    @Environment(NowPlaying.self) private var now
+    @Binding var settingsOpen: Bool
+    private let look = Look()
+
+    @State private var albumColors = StageView.restingColors
+    @State private var spots: ColorSpots = []
+    @State private var controlsVisible = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Dusk: shown until the first cover loads.
+    static let restingColors = [0x20304F, 0x8E3B2E, 0xC77B3B, 0x2B1B33, 0x3C5C86].map(Color.init(rgb:))
+    private static let settingsWidth: CGFloat = 348
+
+    private var colors: [Color] { look.background == BackgroundColor.album ? albumColors : BackgroundColor.shades(of: look.background) }
+    private var isWelcoming: Bool { now.link != .ready || !look.glowAsked || now.song == nil }
+
+    var body: some View {
+        GeometryReader { geo in
+            let docked = settingsOpen && geo.size.width > 980
+            let size = CGSize(width: geo.size.width - (docked ? Self.settingsWidth : 0), height: geo.size.height)
+            ZStack {
+                if isWelcoming { WelcomeView(size: size, colors: colors).transition(.opacity) }
+                else { song(in: size).transition(.opacity) }
+            }
+            .frame(width: size.width, height: size.height)
+            .overlay(alignment: .topTrailing) { corner }
+            .overlay(alignment: .topTrailing) {
+                if settingsOpen {
+                    SettingsPanel(albumColors: albumColors) { settingsOpen = false }
+                        .frame(width: Self.settingsWidth - 16)
+                        .padding(16)
+                        .offset(x: docked ? Self.settingsWidth : 0)
+                        .transition(.opacity.combined(with: .offset(x: 24)))
+                }
+            }
+            .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.9), value: settingsOpen)
+            .animation(.easeInOut(duration: 0.6), value: isWelcoming)
+        }
+        .contentShape(.rect)
+        .contextMenu {
+            Button(look.showLyrics ? "Hide Lyrics" : "Show Lyrics") { look.showLyrics.toggle() }
+            Button("Settings…") { settingsOpen = true }
+        }
+        .overlay {
+            if look.glowOn {
+                MusicGlowView(bundleID: now.isPlaying ? SpotifyPlayer.bundleID : nil, artwork: now.artwork, style: look.glowStyle,
+                              amount: look.glowAmount, reach: look.glowReach, reaction: look.glowReaction, background: look.background,
+                              isPreview: now.player is Demo)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.4), value: look.glowOn)
+        .background { BackgroundView(colors: colors, duration: reduceMotion ? 0 : look.drift, pick: look.background, points: $spots) }
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
+        .task { await hideControlsWhenIdle() }
+        .onChange(of: now.isPlaying) { withAnimation(.easeOut(duration: 0.25)) { controlsVisible = true } }
+        .task(id: now.artwork) {
+            // Off the main thread: 80 to 220 ms, a visible hitch on every skip.
+            guard let artwork = now.artwork else { return }
+            let found = await Task.detached(priority: .userInitiated) {
+                try? artwork.dominantColors(with: .best, algorithm: .kMeansClustering)
+            }.value
+            if let found, !found.isEmpty, !Task.isCancelled { albumColors = found.map(Self.deepened) }
+        }
+    }
+
+    private func song(in size: CGSize) -> some View {
+        let showsLyrics = look.showLyrics && now.hasLyrics
+        return HStack(spacing: 0) {
+            CoverView(size: size, sharesRoom: showsLyrics, controlsVisible: controlsVisible)
+                .frame(width: showsLyrics ? size.width / 2 : size.width)
+            if showsLyrics {
+                lyrics(in: size).frame(width: size.width / 2).transition(.opacity)
+            }
+        }
+        .animation(.spring(response: 0.6, dampingFraction: 0.85), value: showsLyrics)
+    }
+
+    private func lyrics(in size: CGSize) -> some View {
+        LyricsView(lyrics: now.lines, currentIndex: now.lineIndex, padding: size.height / 2,
+                   scale: min(1, max(0.5, size.width / 1470)) * look.lyricSize,
+                   wordFill: look.wordStyle != .line, wordAtATime: look.wordStyle == .word,
+                   songTimeMS: { now.lyricTimeMS() }, onSeek: now.seek(toLine:))
+            .opacity(now.lines.isEmpty ? 0 : 1)  // the last song's lyrics fade out before the next ones come in
+            .allowsHitTesting(!now.lines.isEmpty)
+            .mask(LinearGradient(colors: [.clear, .black, .clear], startPoint: .top, endPoint: .bottom))
+            .animation(.easeInOut(duration: 0.5), value: now.lines.isEmpty)
+    }
+
+    @ViewBuilder private var corner: some View {
+        if controlsVisible, !settingsOpen {
+            HStack(spacing: 4) {
+                IconButton("Full Screen", symbol: "arrow.up.left.and.arrow.down.right", size: 14) { Self.window?.toggleFullScreen(nil) }
+                IconButton("Settings", symbol: "slider.horizontal.3", size: 15) { settingsOpen = true }
+            }
+            .padding(14)
+            .transition(.opacity)
+        }
+    }
+
+    private static var window: NSWindow? { NSApp.windows.first { ($0.identifier?.rawValue ?? "").hasPrefix("stage") } }
+
+    /// Three seconds without the pointer and the controls, the traffic lights and the cursor go.
+    /// Polled, because the cover and the lyrics each eat their own hover events.
+    private func hideControlsWhenIdle() async {
+        var last = NSEvent.mouseLocation, movedAt = Date.now
+        while (try? await Task.sleep(for: .milliseconds(250))) != nil {
+            guard let window = Self.window else { continue }
+            let pointer = NSEvent.mouseLocation
+            let isOver = window.isKeyWindow && window.frame.contains(pointer)  // working on another screen doesn't count
+            if pointer != last, isOver { (last, movedAt) = (pointer, .now) }
+            let rests = now.isPlaying && !settingsOpen && !isWelcoming && Date.now.timeIntervalSince(movedAt) > 3
+            guard rests == controlsVisible else { continue }
+            withAnimation(rests ? .easeInOut(duration: 0.9) : .spring(response: 0.55, dampingFraction: 0.9)) { controlsVisible = !rests }
+            if !window.styleMask.contains(.fullScreen) {
+                window.standardWindowButton(.closeButton)?.superview?.animator().alphaValue = rests ? 0 : 1
+            }
+            if rests, isOver { NSCursor.setHiddenUntilMouseMoves(true) }
+        }
+    }
+
+    /// Cover colors, darker and richer, so white lyrics stay readable on them.
+    private static func deepened(_ color: NSColor) -> Color {
+        guard let c = color.usingColorSpace(.sRGB) else { return .black }
+        let s = c.saturationComponent
+        return Color(nsColor: NSColor(hue: c.hueComponent, saturation: s < 0.9 ? min(1, max(0.1, s * 3)) : s,
+                                      brightness: max(c.brightnessComponent - 0.2, 0.1), alpha: 1))
+    }
+}
+
+extension Color {
+    init(rgb: Int) {
+        self.init(.sRGB, red: Double(rgb >> 16 & 255) / 255, green: Double(rgb >> 8 & 255) / 255, blue: Double(rgb & 255) / 255)
+    }
+}
+
+struct IconButton: View {
+    let name: String, symbol: String, size: CGFloat, action: () -> Void
+    @State private var isHovering = false
+
+    init(_ name: String, symbol: String, size: CGFloat, action: @escaping () -> Void) {
+        (self.name, self.symbol, self.size, self.action) = (name, symbol, size, action)
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size, weight: .semibold))
+                .frame(width: 40, height: 40)
+                .background(.white.opacity(isHovering ? 0.16 : 0), in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(Press())
+        .onHover { isHovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: isHovering)
+        .help(name)
+        .accessibilityLabel(name)
+    }
+}
+
+struct Press: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}

@@ -1,0 +1,42 @@
+{
+  "originHash" : "26569302cd53737a7b8eeca95ad6414544ba7320233b25c420f0173aac8f9806",
+  "pins" : [
+    {
+      "identity" : "colorkit-macos",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/aviwad/ColorKit-macOS",
+      "state" : {
+        "branch" : "master",
+        "revision" : "1a6ce0b0af44bf10b4b3d71b25649f0abc57aeb4"
+      }
+    },
+    {
+      "identity" : "cryptoswift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/krzyzanowskim/CryptoSwift",
+      "state" : {
+        "revision" : "f2a627b84c1ff96f21ac2fcb623ab36142dd5512",
+        "version" : "1.10.0"
+      }
+    },
+    {
+      "identity" : "stringmetric.swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/autozimu/StringMetric.swift",
+      "state" : {
+        "revision" : "ac08419f609e53636bd2d5d140d95d1d14960d6a",
+        "version" : "0.3.2"
+      }
+    },
+    {
+      "identity" : "yams",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/jpsim/Yams",
+      "state" : {
+        "revision" : "ec58c1dfc0eed69642d2a68458449e72edcdcabf",
+        "version" : "6.4.1"
+      }
+    }
+  ],
+  "version" : 3
+}

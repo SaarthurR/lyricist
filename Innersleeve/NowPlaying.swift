@@ -1,0 +1,174 @@
+import AppKit
+import SwiftUI
+
+/// The song, its lyrics and the clock that moves them.
+@MainActor @Observable
+final class NowPlaying {
+    enum Link { case notInstalled, notRunning, unasked, denied, ready }
+
+    /// Lines and words are shown this much ahead of the player, so they land with the voice.
+    static let leadMS = 400.0
+
+    let player: Player
+    private(set) var link = Link.notRunning
+    private(set) var song: Song?
+    private(set) var artwork: NSImage?
+    private(set) var lines: [LyricLine] = []
+    private(set) var lineIndex: Int?
+    /// Stays as it was until the next song's lyrics are known, so the layout doesn't jump on a skip.
+    private(set) var hasLyrics = false
+    private(set) var isPlaying = false {
+        didSet {
+            guard oldValue != isPlaying else { return }
+            clock = Clock(ms: oldValue ? clock.running(at: .now) : clock.ms)
+        }
+    }
+
+    private struct Clock {
+        var ms = 0.0, at = Date.now
+        func running(at date: Date) -> Double { ms + date.timeIntervalSince(at) * 1000 }
+    }
+    private var clock = Clock()
+
+    @ObservationIgnored private let library = LyricsLibrary()
+    @ObservationIgnored private let isDemo: Bool
+    @ObservationIgnored private var loading: Task<Void, Never>?
+    @ObservationIgnored private var following: Task<Void, Never>?
+    @ObservationIgnored private var settling: Task<Void, Never>?
+    @ObservationIgnored private var observers: [Any] = []
+
+    init(player: Player = SpotifyPlayer(), isDemo: Bool = false) {
+        self.player = player
+        self.isDemo = isDemo
+        guard !isDemo else { link = .ready; return }
+        let refresh: @Sendable (Notification) -> Void = { [weak self] _ in Task { @MainActor in self?.refreshLink() } }
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main, using: refresh))
+        }
+        // Coming back from System Settings.
+        observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main, using: refresh))
+        observers.append(DistributedNotificationCenter.default().addObserver(
+            forName: .init("com.spotify.client.PlaybackStateChanged"), object: nil, queue: .main) { [weak self] note in
+                let stopped = note.userInfo?["Player State"] as? String == "Stopped"
+                Task { @MainActor in stopped ? self?.clear() : self?.refresh() }
+            })
+        refreshLink()
+    }
+
+    // MARK: Connection
+
+    func refreshLink() {
+        guard !isDemo else { return }
+        let before = link
+        if !SpotifyPlayer.isInstalled { link = .notInstalled }
+        else if !SpotifyPlayer.isRunning { link = .notRunning }
+        else {
+            switch SpotifyPlayer.permission(ask: false) {
+            case noErr: link = .ready
+            case OSStatus(errAEEventNotPermitted): link = .denied
+            case OSStatus(procNotFound): link = .notRunning
+            default: link = .unasked
+            }
+        }
+        if link != .ready { clear() } else if before != .ready { refresh() }
+    }
+
+    func connect() {
+        Task {
+            _ = await Task.detached { SpotifyPlayer.permission(ask: true) }.value
+            refreshLink()
+        }
+    }
+
+    // MARK: Song
+
+    /// Reads the player: which song, playing or not, and where in it.
+    func refresh() {
+        guard link == .ready else { return }
+        isPlaying = player.isPlaying
+        if let position = player.positionMS { clock = Clock(ms: position + Self.leadMS) }
+        let now = player.song
+        if now != song, let now { load(now) } else if now == nil { clear() } else { follow() }
+    }
+
+    private func clear() {
+        loading?.cancel(); following?.cancel(); settling?.cancel()
+        isPlaying = false
+        (song, artwork, lines, lineIndex, hasLyrics) = (nil, nil, [], nil, false)
+    }
+
+    private func load(_ next: Song) {
+        song = next
+        (lines, lineIndex) = ([], nil)
+        loading?.cancel(); following?.cancel(); settling?.cancel()
+        settling = Task {
+            guard (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+            player.settleClock()
+        }
+        loading = Task { [weak self] in
+            guard let self else { return }
+            async let cover = player.artwork()
+            async let found = isDemo ? Demo.lines : library.lyrics(for: next, onWordTiming: { [weak self] timed in
+                if self?.song == next { self?.lines = timed }
+            })
+            let image = await cover
+            guard !Task.isCancelled else { return }
+            artwork = image
+            let lyrics = await found
+            guard !Task.isCancelled else { return }
+            lines = lyrics
+            hasLyrics = !lyrics.isEmpty
+            follow()
+        }
+    }
+
+    // MARK: Following the song
+
+    /// Where the lyrics are right now, frozen while paused.
+    func lyricTimeMS(at date: Date = .now) -> Double { isPlaying ? clock.running(at: date) : clock.ms }
+
+    private func follow() {
+        following?.cancel()
+        let time = lyricTimeMS()
+        lineIndex = lines.lastIndex { $0.startTimeMS <= time }
+        guard isPlaying, !lines.isEmpty else { return }
+        following = Task {
+            while !Task.isCancelled {
+                guard let position = player.positionMS else { return }
+                let time = position + Self.leadMS
+                clock = Clock(ms: time)
+                let index = lines.lastIndex { $0.startTimeMS <= time }
+                if index != lineIndex { lineIndex = index }
+                // Wake for the next line, or within a second: that is how a seek made in Spotify is noticed.
+                let next = (index ?? -1) + 1
+                let wait = next < lines.count ? min(1000, max(1, lines[next].startTimeMS - time)) : 500
+                guard (try? await Task.sleep(for: .milliseconds(wait))) != nil else { return }
+            }
+        }
+    }
+
+    // MARK: Controls
+
+    func togglePlayback() {
+        player.togglePlayback()
+        if isDemo { refresh() }
+    }
+
+    func seek(toMS ms: Double) {
+        following?.cancel()
+        let target = max(0, ms)
+        player.seek(toMS: target)
+        clock = Clock(ms: target + Self.leadMS)
+        lineIndex = lines.lastIndex { $0.startTimeMS <= target + Self.leadMS }
+        guard isPlaying else { return }
+        following = Task {
+            guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }  // the player needs a moment to land
+            follow()
+        }
+    }
+
+    func seek(toLine index: Int) {
+        guard lines.indices.contains(index) else { return }
+        seek(toMS: lines[index].startTimeMS - Self.leadMS + 1)
+    }
+}

@@ -1,0 +1,74 @@
+import AppKit
+import ScriptingBridge
+
+/// What the stage needs from a music player.
+protocol Player: AnyObject {
+    var song: Song? { get }
+    var durationMS: Double { get }
+    var positionMS: Double? { get }
+    var isPlaying: Bool { get }
+    func artwork() async -> NSImage?
+    func togglePlayback()
+    func previous()
+    func next()
+    func seek(toMS ms: Double)
+    func open(_ song: Song?)
+    /// Spotify reports a position that drifts right after a song starts; telling it to play again corrects it.
+    func settleClock()
+}
+
+final class SpotifyPlayer: Player {
+    static let bundleID = "com.spotify.client"
+    private let app: SpotifyApplication? = SBApplication(bundleIdentifier: SpotifyPlayer.bundleID)
+
+    static var isInstalled: Bool { NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil }
+    static var isRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty }
+
+    static func launch() {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
+        let quietly = NSWorkspace.OpenConfiguration()
+        quietly.activates = false
+        NSWorkspace.shared.openApplication(at: url, configuration: quietly)
+    }
+
+    /// macOS's Automation permission. `ask` shows the system prompt and blocks until it is answered.
+    nonisolated static func permission(ask: Bool) -> OSStatus {
+        let target = NSAppleEventDescriptor(bundleIdentifier: bundleID)
+        return AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, ask)
+    }
+
+    var song: Song? {
+        guard Self.isRunning, let track = app?.currentTrack, let title = track.name, !title.isEmpty,
+              let id = track.spotifyUrl?.spotifyProcessedUrl(), !id.isEmpty else { return nil }
+        return Song(id: id, title: title, artist: track.artist ?? "", album: track.album ?? "")
+    }
+    var durationMS: Double { Double(app?.currentTrack?.duration ?? 0) }
+    var positionMS: Double? { Self.isRunning ? app?.playerPosition.map { $0 * 1000 } : nil }
+    var isPlaying: Bool { Self.isRunning && app?.playerState == .playing }
+
+    func artwork() async -> NSImage? {
+        guard let address = app?.currentTrack?.artworkUrl, let url = URL(string: address),
+              let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
+        return NSImage(data: data)
+    }
+
+    // Each call is a blocking round trip to Spotify, so it stays off the main thread.
+    private func send(_ command: @escaping (SpotifyApplication) -> Void) {
+        guard Self.isRunning, let app else { return }
+        DispatchQueue.global(qos: .userInitiated).async { command(app) }
+    }
+    func togglePlayback() { send { $0.playpause?() } }
+    func previous() { send { $0.previousTrack?() } }
+    func next() { send { $0.nextTrack?() } }
+    func settleClock() { if isPlaying { app?.play?() } }
+    /// Not in the background: the next position read has to see the new spot.
+    func seek(toMS ms: Double) { app?.setPlayerPosition?(ms / 1000) }
+
+    func open(_ song: Song?) {
+        if let song, song.id.count == 22, let url = URL(string: "spotify:track:\(song.id)") {
+            NSWorkspace.shared.open(url)
+        } else {
+            app?.activate()
+        }
+    }
+}

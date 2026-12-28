@@ -1,0 +1,170 @@
+// Renderer ported from AppleIntelligenceGlowEffect's MusicGlow GlowRenderer (github.com/jacobamobin/AppleIntelligenceGlowEffect,
+// MIT, Jacob Mobin; licenses/AppleIntelligenceGlowEffect.txt). Changed: no cursor/preview/benchmark, default Metal
+// library, hosted in SwiftUI over the fullscreen window, palette from the artwork.
+import SwiftUI
+import MetalKit
+
+enum GlowStyle: Int, CaseIterable {
+    case wave, liquid, swells, ribbon, smoke, lights
+    var name: String {
+        switch self {
+        case .wave: "Wave"
+        case .liquid: "Liquid"
+        case .swells: "Swells"
+        case .ribbon: "Ribbon"
+        case .smoke: "Smoke"
+        case .lights: "Lights"
+        }
+    }
+}
+
+final class MusicGlowRenderer: NSObject, MTKViewDelegate {
+    let device: MTLDevice
+    private let commandQueue: MTLCommandQueue
+    private let pipeline: MTLRenderPipelineState
+    var palette = PaletteTransition()
+    var playing = false
+    var features = AudioFeatures.silence
+    var sensitivity: Float = 1.45
+    var amount: Float = 0.18, reach: Float = 0.48, reaction: Float = 0.5
+    var style = GlowStyle.wave
+    /// A made-up steady beat, for the pictures in settings.
+    var pretendsToHear = false
+    private var motion = GlowMotion()
+    private var peaks = [Float](repeating: 0, count: 64)
+    private var uniforms = [SIMD4<Float>](repeating: .zero, count: 56)
+    private var opacity: Float = 0
+    private var beat: Float = 0
+    private var lastTime = CACurrentMediaTime()
+    private let epoch = CACurrentMediaTime()
+
+    init?(device: MTLDevice?) {
+        guard let device, let queue = device.makeCommandQueue(), let library = device.makeDefaultLibrary() else { return nil }
+        let descriptor = MTLRenderPipelineDescriptor()
+        descriptor.vertexFunction = library.makeFunction(name: "musicGlowVertex")
+        descriptor.fragmentFunction = library.makeFunction(name: "musicGlowFragment")
+        descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+        guard let pipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
+        self.device = device; commandQueue = queue; self.pipeline = pipeline
+        super.init()
+    }
+
+    func draw(in view: MTKView) {
+        let now = CACurrentMediaTime(), dt = Float(min(0.1, max(0, now - lastTime)))
+        lastTime = now
+        let target: Float = playing ? 1 : 0
+        opacity += (target - opacity) * (1 - exp(-dt / (target > opacity ? 0.65 : 1.15)))
+        if target == 0 && opacity < 0.002 { opacity = 0; view.isPaused = true }
+        let source = motion.update(features, elapsed: dt)
+        let bands = source.bands
+        // Low reaction: swells and settles slowly. High: follows each hit.
+        let hit = pretendsToHear ? Float(exp(-3.2 * (now * 1.2).truncatingRemainder(dividingBy: 1))) : min(1, source.onset + 0.35 * source.bass)
+        beat += (hit - beat) * (1 - exp(-dt / (hit > beat ? 0.14 - 0.09 * reaction : 0.7 - 0.4 * reaction)))
+        for i in 0..<64 { peaks[i] = max(bands[i], peaks[i] * exp(-dt / 0.44)) }
+        let colors = palette.value(at: now).colors
+        uniforms[0] = SIMD4(Float(now - epoch), opacity, Float(view.bounds.width), Float(view.bounds.height))
+        uniforms[1] = SIMD4(source.loudness, source.onset, sensitivity, Float(style.rawValue))
+        uniforms[55] = SIMD4(amount, reach, beat, reaction)
+        uniforms[2] = SIMD4(source.bass, source.mids, source.treble, source.rms)
+        for i in 0..<4 { uniforms[i + 3] = SIMD4(colors[i], 1) }
+        for i in 0..<16 {
+            uniforms[i + 7] = SIMD4(bands[i*4], bands[i*4+1], bands[i*4+2], bands[i*4+3])
+            uniforms[i + 23] = SIMD4(peaks[i*4], peaks[i*4+1], peaks[i*4+2], peaks[i*4+3])
+            uniforms[i + 39] = SIMD4(source.waveform[i*4], source.waveform[i*4+1], source.waveform[i*4+2], source.waveform[i*4+3])
+        }
+        guard let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor,
+              let command = commandQueue.makeCommandBuffer(), let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
+        encoder.setRenderPipelineState(pipeline)
+        uniforms.withUnsafeBytes { encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 0) }
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        encoder.endEncoding(); command.present(drawable); command.commit()
+    }
+
+    func wake(_ view: MTKView) { if view.isPaused { lastTime = CACurrentMediaTime(); view.isPaused = false } }
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) { }
+}
+
+/// Draws at logical (1x) size: the glow is soft, so Retina resolution would only cost GPU time (same call as the original).
+private final class LogicalMTKView: MTKView {
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        drawableSize = newSize
+    }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }  // clicks pass through to the lyrics
+}
+
+struct MusicGlowView: NSViewRepresentable {
+    var bundleID: String?  // nil = not playing → fade out and stop listening
+    var artwork: NSImage?
+    var style = GlowStyle.wave
+    var amount = 0.18, reach = 0.48, reaction = 0.5
+    var background = BackgroundColor.album  // a picked background color also colors the glow
+    /// A small picture of the style: runs by itself and never listens to audio.
+    var isPreview = false
+    var previewColors: GlowPalette?
+
+    final class Coordinator {
+        let renderer = MusicGlowRenderer(device: MTLCreateSystemDefaultDevice())
+        let capture = AudioCapture()
+        var artwork: NSImage?
+        var background = BackgroundColor.album
+        var colored = false
+        init() { capture.onFeatures = { [weak renderer] in renderer?.features = $0 } }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> MTKView {
+        let view = LogicalMTKView(frame: .zero, device: context.coordinator.renderer?.device)
+        view.colorPixelFormat = .bgra8Unorm
+        view.clearColor = MTLClearColorMake(0, 0, 0, 0)
+        view.layer?.isOpaque = false
+        view.framebufferOnly = true
+        view.autoResizeDrawable = false
+        view.preferredFramesPerSecond = isPreview ? 30 : 60
+        view.delegate = context.coordinator.renderer
+        return view
+    }
+
+    func updateNSView(_ view: MTKView, context: Context) {
+        let c = context.coordinator
+        guard let renderer = c.renderer else { return }
+        renderer.style = style
+        renderer.pretendsToHear = isPreview
+        renderer.amount = Float(amount)
+        renderer.reach = Float(reach)
+        renderer.reaction = Float(reaction)
+        if !isPreview { c.capture.reconcile(bundleID: bundleID) }
+        renderer.playing = isPreview || bundleID != nil
+        if renderer.playing { renderer.wake(view) }
+        if let previewColors { renderer.palette.set(previewColors, at: CACurrentMediaTime(), over: c.colored ? 1 : 0); c.colored = true; return }
+        // No artwork (the gap between songs) keeps the last album's colors instead of flashing the blue fallback.
+        let picked = background != c.background
+        guard picked || (artwork != nil && artwork !== c.artwork) else { return }
+        c.background = background
+        c.artwork = artwork ?? c.artwork
+        let palette = background != BackgroundColor.album ? BackgroundColor.glow(of: background)
+            : c.artwork.flatMap(Self.rgba).map { GlowPalette.extract(rgba: $0) } ?? .fallback
+        renderer.palette.set(palette, at: CACurrentMediaTime(), over: !c.colored ? 0 : picked ? 1 : 5)
+        // Just turned on: start in the right color (it faded in from the blue fallback). After that, the background's lengths.
+        c.colored = true
+    }
+
+    static func dismantleNSView(_ view: MTKView, coordinator: Coordinator) {
+        coordinator.capture.stop()
+        view.isPaused = true
+    }
+
+    /// Artwork downscaled to 48×48 RGBA for the palette extractor.
+    private static func rgba(_ image: NSImage) -> [UInt8]? {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        var pixels = [UInt8](repeating: 0, count: 48 * 48 * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: 48, height: 48, bitsPerComponent: 8, bytesPerRow: 48 * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 48, height: 48))
+            return true
+        }
+        return drawn ? pixels : nil
+    }
+}
