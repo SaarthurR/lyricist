@@ -105,6 +105,9 @@ fragment float4 musicGlowFragment(GlowVertex in [[stage_in]], constant GlowUnifo
         }
         lights /= max(tints, 0.001);
         alpha = 0.95 * (1.0 - exp(-1.5 * total));
+    } else if (style == 6) {   // Ambient: an even halo, no shapes. Sides add up instead of meeting, so the corners have no crease
+        float2 fall = exp(-pow(inset / ((0.05 + 0.40 * reach) * (1.0 + 0.45 * push)), 1.3));
+        alpha = 0.85 * (1.0 - (1.0 - fall.x) * (1.0 - fall.y));
     } else {                   // Wave: soft swells along the border
         // Swells drift along the border in two directions at unrelated speeds, so no moment repeats.
         float2 bend = 0.10 * float2(flow(p * 1.7 + 3.0, t * 0.11), flow(p * 1.7 + 17.0, t * 0.13));

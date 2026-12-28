@@ -4,6 +4,7 @@ import SwiftUI
 /// The whole window: background, cover and controls on the left, lyrics on the right, glow on top.
 struct StageView: View {
     @Environment(NowPlaying.self) private var now
+    @Environment(Updater.self) private var updater
     @Binding var settingsOpen: Bool
     private let look = Look()
 
@@ -38,9 +39,9 @@ struct StageView: View {
         }
         .overlay {
             if look.glowOn {
-                MusicGlowView(bundleID: now.isPlaying ? SpotifyPlayer.bundleID : nil, artwork: now.artwork, style: look.glowStyle,
-                              amount: look.glowAmount, reach: look.glowReach, reaction: look.glowReaction, background: look.background,
-                              isPreview: now.player is Demo)
+                MusicGlowView(bundleID: now.isPlaying ? SpotifyPlayer.bundleID : nil, artwork: now.artwork, style: look.glowAmbient ? .ambient : look.glowStyle,
+                              amount: look.glowAmount, reach: look.glowReach, reaction: look.glowReaction, snap: look.glowSnap,
+                              background: look.background)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                     .transition(.opacity)
@@ -97,6 +98,11 @@ struct StageView: View {
     @ViewBuilder private var corner: some View {
         if controlsVisible, !settingsOpen {
             HStack(spacing: 4) {
+                if let restart = updater.restart {
+                    Button("Update", action: restart)
+                        .buttonStyle(Press()).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 12).frame(height: 28)
+                        .background(.white.opacity(0.16), in: .capsule).help("Restart into the new version")
+                }
                 IconButton("Full Screen", symbol: "arrow.up.left.and.arrow.down.right", size: 14) { Self.window?.toggleFullScreen(nil) }
                 IconButton("Settings", symbol: "slider.horizontal.3", size: 15) { settingsOpen = true }
             }

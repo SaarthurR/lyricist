@@ -1,8 +1,8 @@
 #!/bin/sh
-# Tests the lyric timing and the beat. The app itself: ./install.sh
+# Tests the lyric timing, the beat and the hover. The app itself: ./install.sh
 set -e
 cd "$(dirname "$0")"
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
-swiftc -o "$out/check" tests/main.swift Lyricist/Lyrics/LyricLine.swift Lyricist/Lyrics/LineFill.swift Lyricist/Lyrics/WordTiming.swift \
+swiftc -o "$out/check" tests/main.swift Lyricist/Lyrics/LyricLine.swift Lyricist/Lyrics/LineFill.swift Lyricist/Lyrics/WordTiming.swift Lyricist/Stage/LyricsView.swift \
   Lyricist/Glow/AudioFeatures.swift Lyricist/Glow/GlowMotion.swift Lyricist/Glow/Spectrum.swift Lyricist/Glow/LogFrequencyMap.swift
 "$out/check"

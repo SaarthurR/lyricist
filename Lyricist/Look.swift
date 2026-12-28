@@ -15,13 +15,22 @@ enum WordStyle: String, CaseIterable {
 struct Look: DynamicProperty {
     @AppStorage("showLyrics") var showLyrics = true
     @AppStorage("wordStyle") var wordStyle = WordStyle.smooth
-    @AppStorage("lyricSize") var lyricSize = 1.0
+    @AppStorage("lyricSize") var lyricSize = 0.8
     @AppStorage("background") var background = BackgroundColor.album  // 0xRRGGBB, or the album's colors
-    @AppStorage("drift") var drift = 20.0  // seconds per drift, 0 = still
+    @AppStorage("drift") var drift = 40.0  // seconds per drift, 0 = still
     @AppStorage("glowOn") var glowOn = false  // off until the welcome screen asked, because it needs a permission
     @AppStorage("glowAsked") var glowAsked = false
+    @AppStorage("glowAmbient") var glowAmbient = false  // an even halo instead of the picked edge style
     @AppStorage("glowStyle") var glowStyle = GlowStyle.wave
     @AppStorage("glowAmount") var glowAmount = 0.38
-    @AppStorage("glowReach") var glowReach = 0.2
-    @AppStorage("glowReaction") var glowReaction = 0.7
+    @AppStorage("glowReach") var glowReach = 0.22
+    @AppStorage("glowReaction") var glowReaction = 0.35
+    @AppStorage("glowSnap") var glowSnap = 0.2  // how fast the glow lets go after a hit
+
+    /// Back to the values above. The glow stays on or off: that is a permission, not a taste.
+    func reset() {
+        for key in ["showLyrics", "wordStyle", "lyricSize", "background", "drift", "glowAmbient", "glowStyle", "glowAmount", "glowReach", "glowReaction", "glowSnap"] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
 }

@@ -9,18 +9,21 @@ struct LyricistApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var now = Demo.coverPath == nil ? NowPlaying() : NowPlaying(player: Demo(), isDemo: true)
     @State private var settingsOpen = UserDefaults.standard.bool(forKey: "settings")  // `-settings YES`
+    @State private var updater = Updater()
     private let look = Look()
 
     var body: some Scene {
         Window("Lyricist", id: "stage") {
             StageView(settingsOpen: $settingsOpen)
                 .environment(now)
+                .environment(updater)
                 .frame(minWidth: 720, minHeight: 520)
                 .task { now.refresh() }
         }
         .defaultSize(width: 1280, height: 800)
         .windowStyle(.hiddenTitleBar)
         .commands {
+            CommandGroup(after: .appInfo) { Button("Check for Updates…") { updater.check() } }
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") { settingsOpen.toggle() }.keyboardShortcut(",")
             }

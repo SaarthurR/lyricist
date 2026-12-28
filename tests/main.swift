@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 func check(_ ok: Bool, _ what: String) { guard ok else { print("FAILED: \(what)"); exit(1) } }
 
@@ -23,12 +23,36 @@ for wordAtATime in [true, false] {
 let untimed = LineFill(text: "No timing", line: LyricLine(startTime: 0, words: "No timing"), nextStartMS: 200, wordAtATime: false)
 check(untimed.lit(at: 200, count: 9).allSatisfy { $0 == 255 }, "a short line without timing still fills")
 
-// With the beat all the way up, the glow is most of the way there 50 ms after a kick and has let go before the next one.
-var motion = GlowMotion(), kick = AudioFeatures.silence, glow: [Float] = []
-for frame in 0..<30 {
-    kick.onset = exp(-Float(frame) / 60 / 0.13)
-    _ = motion.update(kick, elapsed: 1.0 / 60)
-    glow.append(motion.beat(kick, reaction: 1, elapsed: 1.0 / 60))
+// With the beat all the way up, the glow is most of the way there 50 ms after a kick. Snap back decides how fast it lets go.
+func glow(snap: Float) -> [Float] {
+    var motion = GlowMotion(), kick = AudioFeatures.silence
+    return (0..<30).map { frame in
+        kick.onset = exp(-Float(frame) / 60 / 0.13)
+        _ = motion.update(kick, elapsed: 1.0 / 60)
+        return motion.beat(kick, reaction: 1, snap: snap, elapsed: 1.0 / 60)
+    }
 }
-check(glow[2] > 0.7 && glow[29] < 0.25, "the glow jumps on a kick and lets go")
+let slow = glow(snap: 0), fast = glow(snap: 1)
+check(slow[2] > 0.7 && fast[2] > 0.7, "the glow jumps on a kick")
+check(fast[15] < 0.25 && slow[15] > 0.6, "snap back decides how fast it lets go")
+
+// Hover lights a line only over its words, and never stays behind.
+let page = LyricsDocumentView(frame: NSRect(x: 0, y: 0, width: 900, height: 400))
+page.lyricViews = ["Short", "Another one"].map { text in
+    let cell = LyricCellView()
+    page.addSubview(cell)
+    cell.configure(primaryText: text, isCurrentLine: false, blurRadius: 0, skipAnimations: true)
+    return cell
+}
+page.layout()
+let first = page.lyricViews[0]
+func settle() { RunLoop.main.run(until: .now + 0.6) }
+page.hover(at: NSPoint(x: 700, y: first.frame.midY)); settle()
+check(first.alphaValue < 0.4, "to the right of the words nothing lights up")
+page.hover(at: NSPoint(x: 50, y: first.frame.midY)); settle()
+check(first.alphaValue > 0.7, "over the words the line lights up")
+first.configure(primaryText: "Short", isCurrentLine: true, blurRadius: 0)
+first.configure(primaryText: "Short", isCurrentLine: false, blurRadius: 0, animationDelay: 0.2)
+page.hover(at: nil); settle()
+check(first.alphaValue < 0.4, "a line lets go when the lyrics move on")
 print("ok")

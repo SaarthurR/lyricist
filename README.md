@@ -12,11 +12,19 @@ There is no account to make and nothing to log in to.
 
 ![Settings open beside the song](docs/settings.webp)
 
-Pick how the words light up, the background, and one of six edge glows. Every change shows on the song that is playing.
+Pick how the words light up, the background, and the glow: six kinds along the edge, or a soft one all around. Set how hard it hits and how fast it snaps back. Every change shows on the song that is playing.
 
 ## Install
 
-You need a Mac with Apple silicon, macOS 15 or later, the Spotify app, and Xcode 26.
+You need a Mac with Apple silicon, macOS 15 or later, and the Spotify app.
+
+1. [Download Lyricist](https://github.com/SaarthurR/lyricist/releases/latest/download/Lyricist.zip), unzip it, and drag it to Applications.
+2. Open it. macOS stops it the first time, because it isn't notarized by Apple.
+3. Go to System Settings > Privacy & Security, scroll down, and click **Open Anyway**.
+
+After that it updates itself.
+
+Or build it yourself with Xcode 26:
 
 ```sh
 git clone https://github.com/SaarthurR/lyricist.git
@@ -41,9 +49,10 @@ Click a line to jump to it.
 
 - Lyrics come from LRCLIB, NetEase, Kugou and QQ Music. The song's title, artist and album are sent to them to find a match.
 - Songs without word timing get an estimate from the length of each word.
+- It looks for a new version on this project's web page every six hours. Nothing about you is sent.
 
 ## Credits
 
 Lyricist grew out of [Lyric Fever](https://github.com/aviwadhwa2003/LyricFever) by Avi Wadhwa. If you want lyrics in your menu bar, Apple Music or translations, use that. Everyone else whose work is in here is listed in [licenses](licenses/README.md).
 
-MIT licensed, except the files marked MPL 2.0. "War Hero" and its cover, shown in the pictures and on the web page, belong to Don Toliver and his label. Not affiliated with Spotify.
+MIT licensed, except the files marked MPL 2.0. "Do It Right" and its cover, shown in the pictures and on the web page, belong to Don Toliver and his label. Not affiliated with Spotify.

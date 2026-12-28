@@ -5,6 +5,7 @@ struct SettingsPanel: View {
     let albumColors: [Color]
     let close: () -> Void
     private let look = Look()
+    @State private var playing: WordStyle?  // the tile under the pointer
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
 
     var body: some View {
@@ -13,6 +14,11 @@ struct SettingsPanel: View {
                 HStack {
                     Text("Settings").font(.system(size: 20, weight: .bold))
                     Spacer()
+                    Button { look.reset() } label: {
+                        Text("Reset to defaults").font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28)
+                            .background(.white.opacity(0.12), in: .capsule).contentShape(.capsule)
+                    }
+                    .buttonStyle(Press())
                     Button(action: close) {
                         Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).frame(width: 28, height: 28)
                             .background(.white.opacity(0.12), in: .circle).contentShape(.circle)
@@ -40,10 +46,13 @@ struct SettingsPanel: View {
             LazyVGrid(columns: columns, spacing: 10) {
                 ForEach(WordStyle.allCases, id: \.self) { style in
                     Tile(name: style.name, isPicked: look.wordStyle == style) { look.wordStyle = style } picture: {
-                        WordStylePicture(style: style)
+                        WordStylePicture(style: style, isPlaying: playing == style)
                     }
+                    .opacity(playing == nil || playing == style ? 1 : 0.4)
+                    .onHover { inside in if inside { playing = style } else if playing == style { playing = nil } }
                 }
             }
+            .animation(.easeOut(duration: 0.2), value: playing)
             choice("Size", look.$lyricSize, [("Small", 0.8), ("Medium", 1), ("Large", 1.25)])
         }
     }
@@ -60,19 +69,25 @@ struct SettingsPanel: View {
     }
 
     private var glow: some View {
-        section("Edge glow", isOn: look.$glowOn) {
-            LazyVGrid(columns: columns, spacing: 10) {
-                ForEach(GlowStyle.allCases, id: \.self) { style in
-                    Tile(name: style.name, isPicked: look.glowStyle == style) { look.glowStyle = style } picture: {
-                        MusicGlowView(style: style, amount: 1, reach: 1, reaction: 0.4, isPreview: true, previewColors: glowColors)
-                            .background(LinearGradient(colors: Array(pictureColors.prefix(3)), startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.55))
-                            .background(.black)
+        section("Glow", isOn: look.$glowOn, beside: {
+            Picker("Glow", selection: look.$glowAmbient) { Text("Edge").tag(false); Text("Ambient").tag(true) }
+                .pickerStyle(.segmented).labelsHidden().fixedSize().padding(.trailing, 8)
+        }) {
+            if !look.glowAmbient {
+                LazyVGrid(columns: columns, spacing: 10) {
+                    ForEach(GlowStyle.edges, id: \.self) { style in
+                        Tile(name: style.name, isPicked: look.glowStyle == style) { look.glowStyle = style } picture: {
+                            MusicGlowView(style: style, amount: 1, reach: 1, reaction: 0.4, isPreview: true, previewColors: glowColors)
+                                .background(LinearGradient(colors: Array(pictureColors.prefix(3)), startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.55))
+                                .background(.black)
+                        }
                     }
                 }
             }
             slider("Brightness", look.$glowAmount, 0.05...1)
             slider("Depth", look.$glowReach, 0.1...1)
             slider("Beat", look.$glowReaction, 0...1)
+            slider("Snap back", look.$glowSnap, 0...1)
         }
     }
 
@@ -88,16 +103,18 @@ struct SettingsPanel: View {
 
     // MARK: Parts
 
-    private func section(_ name: String, isOn: Binding<Bool>? = nil, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+    private func section(_ name: String, isOn: Binding<Bool>? = nil, @ViewBuilder beside: () -> some View = { EmptyView() },
+                         @ViewBuilder content: () -> some View) -> some View {
+        let isOff = isOn?.wrappedValue == false
+        return VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text(name).font(.system(size: 14, weight: .semibold))
                 Spacer()
+                beside().opacity(isOff ? 0.35 : 1).disabled(isOff)
                 if let isOn {
                     Toggle(name, isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.small).tint(.green)
                 }
             }
-            let isOff = isOn?.wrappedValue == false
             VStack(alignment: .leading, spacing: 14) { content() }
                 .opacity(isOff ? 0.35 : 1)
                 .disabled(isOff)
@@ -164,7 +181,7 @@ struct Tile<Picture: View>: View {
         Button(action: pick) {
             VStack(spacing: 7) {
                 picture
-                    .frame(maxWidth: .infinity).frame(height: 54)
+                    .frame(maxWidth: .infinity).frame(height: 50)
                     .clipShape(.rect(cornerRadius: 9))
                     .padding(3)
                     .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2).opacity(isPicked ? 1 : 0) }
@@ -178,15 +195,17 @@ struct Tile<Picture: View>: View {
     }
 }
 
-/// Two lines sung in a loop, lit by the same code as the real lyrics.
+/// Two lines, both lit until the pointer is on them. Then they are sung in a loop, lit by the same code as the real lyrics.
 struct WordStylePicture: View {
     let style: WordStyle
+    let isPlaying: Bool
+    @State private var startedAt = Date.now
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private static let lines = ["Sing it to", "me again"]
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-            let t = reduceMotion ? 700 : (context.date.timeIntervalSinceReferenceDate * 1000).truncatingRemainder(dividingBy: 3600)
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying || reduceMotion)) { context in
+            let t = reduceMotion ? 700 : (max(0, context.date.timeIntervalSince(startedAt)) * 1000).truncatingRemainder(dividingBy: 3600)
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(0..<2) { i in Text(text(i, at: t)) }
             }
@@ -194,11 +213,13 @@ struct WordStylePicture: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(.black.opacity(0.35))
+        .onChange(of: isPlaying) { startedAt = .now }
     }
 
     private func text(_ i: Int, at t: Double) -> AttributedString {
         let start = Double(i) * 1800, words = Self.lines[i], isCurrent = t >= start && t < start + 1800
         var out = AttributedString(words)
+        guard isPlaying else { out.foregroundColor = .white; return out }
         guard isCurrent, style != .line else {
             out.foregroundColor = .white.opacity(isCurrent ? 1 : 0.32)
             return out

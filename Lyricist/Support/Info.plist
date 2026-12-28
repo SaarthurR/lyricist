@@ -2,6 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>SUFeedURL</key>
+	<string>https://saarthurr.github.io/lyricist/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>+nC6yv7rrhQRV7Bq+kQL8plpoElRkaRdmxsWQNR6ll0=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUAutomaticallyUpdate</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>21600</integer>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Lyricist asks Spotify which song is playing and where in it you are.</string>
 	<key>NSAudioCaptureUsageDescription</key>

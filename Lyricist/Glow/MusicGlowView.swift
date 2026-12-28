@@ -5,7 +5,9 @@ import SwiftUI
 import MetalKit
 
 enum GlowStyle: Int, CaseIterable {
-    case wave, liquid, swells, ribbon, smoke, lights
+    case wave, liquid, swells, ribbon, smoke, lights, ambient
+    /// The ones that draw a shape along the edge.
+    static let edges = allCases.filter { $0 != .ambient }
     var name: String {
         switch self {
         case .wave: "Wave"
@@ -14,6 +16,7 @@ enum GlowStyle: Int, CaseIterable {
         case .ribbon: "Ribbon"
         case .smoke: "Smoke"
         case .lights: "Lights"
+        case .ambient: "Ambient"
         }
     }
 }
@@ -26,10 +29,10 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
     var playing = false
     var features = AudioFeatures.silence
     var sensitivity: Float = 1.45
-    var amount: Float = 0.18, reach: Float = 0.48, reaction: Float = 0.5
+    var amount: Float = 0.18, reach: Float = 0.48, reaction: Float = 0.5, snap: Float = 0.2
     var style = GlowStyle.wave
     /// A made-up steady beat, for the pictures in settings and the demo song.
-    var pretendsToHear = false
+    var pretendsToHear = false, hearsDemo = false
     private var motion = GlowMotion()
     private var peaks = [Float](repeating: 0, count: 64)
     private var uniforms = [SIMD4<Float>](repeating: .zero, count: 56)
@@ -54,11 +57,13 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
         let target: Float = playing ? 1 : 0
         opacity += (target - opacity) * (1 - exp(-dt / (target > opacity ? 0.65 : 1.15)))
         if target == 0 && opacity < 0.002 { opacity = 0; view.isPaused = true }
+        let demo = hearsDemo ? Demo.hear(elapsed: dt) : nil
+        if let demo { features = demo }
         let source = motion.update(features, elapsed: dt)
         let bands = source.bands
-        let beat = pretendsToHear
-            ? motion.follow(Float(exp(-3.2 * (now * 1.2).truncatingRemainder(dividingBy: 1))), reaction: reaction, elapsed: dt)
-            : motion.beat(features, reaction: reaction, elapsed: dt)
+        let beat = pretendsToHear && demo == nil
+            ? motion.follow(Float(exp(-3.2 * (now * 1.2).truncatingRemainder(dividingBy: 1))), reaction: reaction, snap: snap, elapsed: dt)
+            : motion.beat(features, reaction: reaction, snap: snap, elapsed: dt)
         for i in 0..<64 { peaks[i] = max(bands[i], peaks[i] * exp(-dt / 0.44)) }
         let colors = palette.value(at: now).colors
         uniforms[0] = SIMD4(Float(now - epoch), opacity, Float(view.bounds.width), Float(view.bounds.height))
@@ -96,7 +101,7 @@ struct MusicGlowView: NSViewRepresentable {
     var bundleID: String?  // nil = not playing → fade out and stop listening
     var artwork: NSImage?
     var style = GlowStyle.wave
-    var amount = 0.18, reach = 0.48, reaction = 0.5
+    var amount = 0.18, reach = 0.48, reaction = 0.5, snap = 0.2
     var background = BackgroundColor.album  // a picked background color also colors the glow
     /// A small picture of the style: runs by itself and never listens to audio.
     var isPreview = false
@@ -131,9 +136,11 @@ struct MusicGlowView: NSViewRepresentable {
         guard let renderer = c.renderer else { return }
         renderer.style = style
         renderer.pretendsToHear = isPretending
+        renderer.hearsDemo = !isPreview
         renderer.amount = Float(amount)
         renderer.reach = Float(reach)
         renderer.reaction = Float(reaction)
+        renderer.snap = Float(snap)
         if !isPretending { c.capture.reconcile(bundleID: bundleID) }
         renderer.playing = isPreview || bundleID != nil
         if renderer.playing { renderer.wake(view) }

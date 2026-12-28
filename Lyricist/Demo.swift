@@ -1,7 +1,9 @@
+import AVFoundation
 import AppKit
 
 /// `-demo cover.png`: an invented song that needs no Spotify, for screenshots and for checking changes.
 /// `-demoSong song.json` plays another one: title, artist, startMS, durationMS and lines.
+/// `-demoSound song.m4a` is what the glow hears, silently, from startMS on. Without it the glow gets a steady made-up beat.
 final class Demo: Player {
     /// Read as a default: AppKit takes a loose argument for a file to open, and then shows no window.
     static var coverPath: String? { UserDefaults.standard.string(forKey: "demo") }
@@ -17,7 +19,8 @@ final class Demo: Player {
         "We left the porch light burning", "and it hasn't gone out yet",
     ].enumerated().map { LyricLine(startTime: 2000 + Double($0) * 3200, words: $1) }
 
-    private var startedAt = Date.now - (Demo.script?.startMS ?? 0) / 1000, heldMS: Double? = nil
+    private static let launched = Date.now
+    private var startedAt = Demo.launched - (Demo.script?.startMS ?? 0) / 1000, heldMS: Double? = nil
     let song: Song? = Song(id: "demo", title: script?.title ?? "Porch Light", artist: script?.artist ?? "The Folded Paper", album: "Demo")
     let durationMS = script?.durationMS ?? 52_000
     var isPlaying: Bool { heldMS == nil }
@@ -32,4 +35,22 @@ final class Demo: Player {
     func seek(toMS ms: Double) { if heldMS != nil { heldMS = ms } else { startedAt = .now - ms / 1000 } }
     func open(_ song: Song?) {}
     func settleClock() {}
+
+    private static let sound = UserDefaults.standard.string(forKey: "demoSound").flatMap { path -> AVAudioPCMBuffer? in
+        guard let file = try? AVAudioFile(forReading: URL(filePath: path)),
+              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: buffer)) != nil else { return nil }
+        return buffer
+    }
+    private static let analyzer = AudioFeatureAnalyzer()
+
+    /// What the glow hears now, or nil without a sound file.
+    /// shortcut: ignores pause and seek, follow positionMS if the demo is ever used for more than filming.
+    static func hear(elapsed: Float) -> AudioFeatures? {
+        guard let sound, let channels = sound.floatChannelData else { return nil }
+        let rate = sound.format.sampleRate, end = Int(Date.now.timeIntervalSince(launched) * rate)
+        guard end >= 2048, end <= Int(sound.frameLength) else { return .silence }
+        let sides = [0, Int(sound.format.channelCount) - 1].map { Array(UnsafeBufferPointer(start: channels[$0] + end - 2048, count: 2048)) }
+        return analyzer.analyze(left: sides[0], right: sides[1], sampleRate: rate, elapsed: elapsed)
+    }
 }

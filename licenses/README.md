@@ -14,3 +14,5 @@
 | [CryptoSwift](https://github.com/krzyzanowskim/CryptoSwift) | `CryptoSwift.txt` | package |
 | [StringMetric.swift](https://github.com/autozimu/StringMetric.swift) | `StringMetric.txt` | package |
 | [Yams](https://github.com/jpsim/Yams) | `Yams.txt` | package |
+| [Sparkle](https://github.com/sparkle-project/Sparkle) | MIT, `Sparkle.txt` | package: updates |
+| [Paper Shaders](https://github.com/paper-design/shaders) | `paper-shaders.txt` | `docs/grain.js`, the moving light on the web page |

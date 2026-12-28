@@ -13,22 +13,22 @@ private var primaryFont:     NSFont { NSFont.boldSystemFont(ofSize: 40 * lyricSc
 private var cellPad:    CGFloat { 20 * lyricScale }
 private var trailInset: CGFloat { 100 * lyricScale }
 
-/// Height of a single wrapped text block at a given width.
-private func textHeight(_ text: String, font: NSFont, width: CGFloat) -> CGFloat {
-    guard width > 0 else { return ceil(font.pointSize * 1.4) }
+/// Size of a single wrapped text block at a given width.
+private func textSize(_ text: String, font: NSFont, width: CGFloat) -> NSSize {
+    guard width > 0 else { return NSSize(width: 0, height: ceil(font.pointSize * 1.4)) }
     let attrs: [NSAttributedString.Key: Any] = [.font: font]
     let rect = (text as NSString).boundingRect(
         with: NSSize(width: width, height: .greatestFiniteMagnitude),
         options: [.usesLineFragmentOrigin, .usesFontLeading],
         attributes: attrs)
-    return max(ceil(rect.height), ceil(font.pointSize * 1.2))
+    return NSSize(width: ceil(rect.width), height: max(ceil(rect.height), ceil(font.pointSize * 1.2)))
 }
 
 /// Total height for one lyric cell at the given cell width.
 private func rowHeight(_ text: String, cellWidth: CGFloat) -> CGFloat {
     let textW = cellWidth - 2 * cellPad
     guard textW > 0 else { return cellPad * 2 + 50 }
-    return max(textHeight(text, font: primaryFont, width: textW) + 2 * cellPad, 50)
+    return max(textSize(text, font: primaryFont, width: textW).height + 2 * cellPad, 50)
 }
 
 // MARK: - Lyric cell view (fully frame-based — NO Auto Layout on labels)
@@ -44,27 +44,22 @@ class LyricCellView: NSView {
     private var lastTargetAlpha:   CGFloat = 0.0
     private var baseBlurRadius:    CGFloat = 0.0
 
-    // Spotify-style: hovering a line lights it up, clicking seeks to it.
+    // Spotify-style: hovering a line lights it up, clicking seeks to it. The document view says which line is hovered.
+    /// Where the words are. The cell itself is as wide as the column.
+    private(set) var textRect = NSRect.zero
     var onClick: (() -> Void)?
     private var isHovered = false
     private let hoverAlpha: CGFloat = 0.8
 
     override func hitTest(_ point: NSPoint) -> NSView? {
-        // Labels must not swallow the click; the whole cell is the target.
-        super.hitTest(point) != nil ? self : nil
+        // Labels must not swallow the click; the words are the target.
+        textRect.contains(convert(point, from: superview)) ? self : nil
     }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
-    }
-    override func mouseEntered(with event: NSEvent) { setHovered(true) }
-    override func mouseExited(with event: NSEvent) { setHovered(false) }
     override func mouseDown(with event: NSEvent) {}
     override func mouseUp(with event: NSEvent) {
-        if bounds.contains(convert(event.locationInWindow, from: nil)) { onClick?() }
+        if textRect.contains(convert(event.locationInWindow, from: nil)) { onClick?() }
     }
 
     // MARK: Word-by-word fill
@@ -121,17 +116,19 @@ class LyricCellView: NSView {
         primaryLabel.attributedStringValue = out
     }
 
-    private func setHovered(_ hovered: Bool) {
+    func setHovered(_ hovered: Bool) {
         guard hovered != isHovered else { return }
         isHovered = hovered
         if lastIsCurrentLine { return }
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.15
-            self.animator().alphaValue = hovered ? max(lastTargetAlpha, hoverAlpha) : lastTargetAlpha
+            self.animator().alphaValue = shownAlpha
         }
         lastBlurRadius = hovered ? 0 : baseBlurRadius
         applyBlur(radius: lastBlurRadius)
     }
+
+    private var shownAlpha: CGFloat { isHovered && !lastIsCurrentLine ? max(lastTargetAlpha, hoverAlpha) : lastTargetAlpha }
 
     override var isFlipped: Bool { true }
 
@@ -164,8 +161,9 @@ class LyricCellView: NSView {
     func layoutLabels() {
         let textW = bounds.width - 2 * cellPad
         guard textW > 0 else { return }
-        let height = textHeight(primaryLabel.stringValue, font: primaryFont, width: textW)
-        primaryLabel.frame = NSRect(x: cellPad, y: cellPad, width: textW, height: height)
+        let size = textSize(primaryLabel.stringValue, font: primaryFont, width: textW)
+        primaryLabel.frame = NSRect(x: cellPad, y: cellPad, width: textW, height: size.height)
+        textRect = NSRect(x: cellPad, y: cellPad, width: size.width, height: size.height).insetBy(dx: -8 * lyricScale, dy: -6 * lyricScale)
     }
 
     func configure(primaryText: String, isCurrentLine: Bool,
@@ -186,10 +184,10 @@ class LyricCellView: NSView {
         let baseAlpha: CGFloat = isCurrentLine ? 1.0 : 0.35
         lastTargetAlpha = baseAlpha
         baseBlurRadius = blurRadius
-        let targetAlpha = isHovered && !isCurrentLine ? max(baseAlpha, hoverAlpha) : baseAlpha
         let blurRadius = isHovered && !isCurrentLine ? 0 : blurRadius
         let focusChanged = isCurrentLine != lastIsCurrentLine
         lastIsCurrentLine = isCurrentLine
+        let targetAlpha = shownAlpha
 
         let fromRadius = lastBlurRadius
         lastBlurRadius = blurRadius
@@ -211,8 +209,9 @@ class LyricCellView: NSView {
                 NSAnimationContext.runAnimationGroup { ctx in
                     ctx.duration = animDuration
                     ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-                    self.animator().alphaValue = targetAlpha
+                    self.animator().alphaValue = self.shownAlpha  // as it is now: the pointer may have left during the delay
                 }
+                guard self.lastBlurRadius == blurRadius else { return }
                 // Only animate blur if there's an actual blur change.
                 if fromRadius != blurRadius {
                     self.animateBlur(from: fromRadius, to: blurRadius, duration: animDuration)
@@ -233,6 +232,7 @@ class LyricCellView: NSView {
     }
 
     private func applyBlur(radius: CGFloat) {
+        layer?.removeAnimation(forKey: "blurAnim")
         if radius > 0, let f = CIFilter(name: "CIGaussianBlur") {
             f.setValue(radius, forKey: kCIInputRadiusKey)
             layer?.filters = [f]
@@ -262,8 +262,8 @@ class LyricCellView: NSView {
 
         // Once animation completes, clean up and apply final state.
         DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
-            self?.layer?.removeAnimation(forKey: "blurAnim")
-            self?.applyBlur(radius: toRadius)
+            guard let self, self.lastBlurRadius == toRadius else { return }
+            self.applyBlur(radius: toRadius)
         }
     }
 }
@@ -276,6 +276,24 @@ class LyricsDocumentView: NSView {
     var lyricViews:   [LyricCellView] = []
     var topPadding:    CGFloat = 0
     var bottomPadding: CGFloat = 0
+
+    // One tracker for all lines. Lines that tracked themselves stayed lit when the lyrics scrolled away under a still pointer.
+    private weak var hovered: LyricCellView?
+
+    func hover(at point: NSPoint?) {
+        let cell = point.flatMap { p in lyricViews.first { $0.textRect.contains(convert(p, to: $0)) } }
+        guard cell !== hovered else { return }
+        hovered?.setHovered(false)
+        cell?.setHovered(true)
+        hovered = cell
+    }
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+    }
+    override func mouseMoved(with event: NSEvent) { hover(at: convert(event.locationInWindow, from: nil)) }
+    override func mouseExited(with event: NSEvent) { hover(at: nil) }
 
     /// Position every cell vertically within the current bounds width.
     override func layout() {
@@ -440,6 +458,7 @@ struct LyricsView: NSViewRepresentable {
         let indexJustChanged = currentIndex != c.prevIndex && currentIndex != nil
 
         if needsRefresh {
+            c.documentView.hover(at: nil)  // the lines move away from the pointer; it lights one again when it moves
             c.prevIndex             = currentIndex
             c.prevIndexWasNil       = currentIndex == nil
             c.prevWordFill          = wordFill

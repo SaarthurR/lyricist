@@ -33,15 +33,17 @@ public struct GlowMotion {
         return frame
     }
 
-    /// 0...1, call after `update`. Low reaction swells and settles slowly. High reaction takes the hit before it is
-    /// smoothed, so it lands on the kick, and drops in between, so the next one shows.
-    public mutating func beat(_ input: AudioFeatures, reaction: Float, elapsed: Float) -> Float {
-        let onset = frame.onset+(input.onset-frame.onset)*reaction
-        return follow(min(1,onset+(0.35-0.25*reaction)*frame.bass),reaction: reaction,elapsed: elapsed)
+    /// 0...1, call after `update`. High reaction rises right on the kick, high snap lets go right after it.
+    /// Either one takes the hit before it is smoothed.
+    public mutating func beat(_ input: AudioFeatures, reaction: Float, snap: Float, elapsed: Float) -> Float {
+        let sharp = max(reaction,snap)
+        let onset = frame.onset+(input.onset-frame.onset)*sharp
+        return follow(min(1,onset+(0.35-0.25*sharp)*frame.bass),reaction: reaction,snap: snap,elapsed: elapsed)
     }
 
-    public mutating func follow(_ hit: Float, reaction: Float, elapsed: Float) -> Float {
-        beat += (hit-beat)*(1-exp(-elapsed/(hit > beat ? 0.14-0.125*reaction : 0.7-0.54*reaction)))
+    public mutating func follow(_ hit: Float, reaction: Float, snap: Float, elapsed: Float) -> Float {
+        let release = 0.9*pow(0.055,snap)  // 0.9 s ... 0.05 s
+        beat += (hit-beat)*(1-exp(-elapsed/(hit > beat ? 0.14-0.125*reaction : release)))
         return beat
     }
 }

@@ -1,5 +1,5 @@
 {
-  "originHash" : "26569302cd53737a7b8eeca95ad6414544ba7320233b25c420f0173aac8f9806",
+  "originHash" : "a405f58e0622ce4c39f50b453942e9a0a1f877df5e42769f7db3b21fe3b71f60",
   "pins" : [
     {
       "identity" : "colorkit-macos",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "f2a627b84c1ff96f21ac2fcb623ab36142dd5512",
         "version" : "1.10.0"
+      }
+    },
+    {
+      "identity" : "sparkle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sparkle-project/Sparkle",
+      "state" : {
+        "revision" : "7653e0fd5fedeac1951de8059ca891396f8b808c",
+        "version" : "2.11.1"
       }
     },
     {
