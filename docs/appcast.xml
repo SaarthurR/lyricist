@@ -3,13 +3,13 @@
   <channel>
     <title>Lyricist</title>
     <item>
-      <title>1.2</title>
-      <pubDate>Mon, 28 Dec 2026 08:15:02 -0000</pubDate>
-      <sparkle:version>4</sparkle:version>
-      <sparkle:shortVersionString>1.2</sparkle:shortVersionString>
+      <title>1.3</title>
+      <pubDate>Mon, 28 Dec 2026 08:35:37 -0000</pubDate>
+      <sparkle:version>5</sparkle:version>
+      <sparkle:shortVersionString>1.3</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <description>Snap back is stronger: all the way up, the edge spikes on each kick and is gone. The old maximum is now the default, three quarters up.</description>
-      <enclosure url="https://github.com/SaarthurR/lyricist/releases/download/v1.2/Lyricist.zip" type="application/octet-stream" sparkle:edSignature="UsOpNO8W9BV8u7XbGWGf6PGJQKaK7D2lQrlMMt9/lxQLxr3s9xD0M3+ktlSGJJQsUhqmJD70VsOJu0s+HZVGDw==" length="2973136"/>
+      <description>Smoother settings: glows fade into each other, and everything slides instead of jumping.</description>
+      <enclosure url="https://github.com/SaarthurR/lyricist/releases/download/v1.3/Lyricist.zip" type="application/octet-stream" sparkle:edSignature="8KAOpVDYDGprzS+Q+v9IkgHPBZDnSO31bCErkxsnKYGfXjvzWDjn2lzzufSKXCn0neesUPnTzvBSPOl1PRLiDw==" length="2980281"/>
     </item>
   </channel>
 </rss>
