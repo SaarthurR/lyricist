@@ -5,6 +5,7 @@ import Foundation
 public struct GlowMotion {
     private var frame = AudioFeatures.silence
     private var bassReference: Float = 0.55
+    private var beat: Float = 0
     public init() { }
 
     public mutating func update(_ input: AudioFeatures, elapsed: Float) -> AudioFeatures {
@@ -30,5 +31,17 @@ public struct GlowMotion {
         frame.treble = blend(frame.treble,input.treble,attack:0.08,release:0.28)
         frame.onset = blend(frame.onset,input.onset,attack:0.055,release:0.22)
         return frame
+    }
+
+    /// 0...1, call after `update`. Low reaction swells and settles slowly. High reaction takes the hit before it is
+    /// smoothed, so it lands on the kick, and drops in between, so the next one shows.
+    public mutating func beat(_ input: AudioFeatures, reaction: Float, elapsed: Float) -> Float {
+        let onset = frame.onset+(input.onset-frame.onset)*reaction
+        return follow(min(1,onset+(0.35-0.25*reaction)*frame.bass),reaction: reaction,elapsed: elapsed)
+    }
+
+    public mutating func follow(_ hit: Float, reaction: Float, elapsed: Float) -> Float {
+        beat += (hit-beat)*(1-exp(-elapsed/(hit > beat ? 0.14-0.125*reaction : 0.7-0.54*reaction)))
+        return beat
     }
 }

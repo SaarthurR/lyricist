@@ -28,13 +28,12 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
     var sensitivity: Float = 1.45
     var amount: Float = 0.18, reach: Float = 0.48, reaction: Float = 0.5
     var style = GlowStyle.wave
-    /// A made-up steady beat, for the pictures in settings.
+    /// A made-up steady beat, for the pictures in settings and the demo song.
     var pretendsToHear = false
     private var motion = GlowMotion()
     private var peaks = [Float](repeating: 0, count: 64)
     private var uniforms = [SIMD4<Float>](repeating: .zero, count: 56)
     private var opacity: Float = 0
-    private var beat: Float = 0
     private var lastTime = CACurrentMediaTime()
     private let epoch = CACurrentMediaTime()
 
@@ -57,9 +56,9 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
         if target == 0 && opacity < 0.002 { opacity = 0; view.isPaused = true }
         let source = motion.update(features, elapsed: dt)
         let bands = source.bands
-        // Low reaction: swells and settles slowly. High: follows each hit.
-        let hit = pretendsToHear ? Float(exp(-3.2 * (now * 1.2).truncatingRemainder(dividingBy: 1))) : min(1, source.onset + 0.35 * source.bass)
-        beat += (hit - beat) * (1 - exp(-dt / (hit > beat ? 0.14 - 0.09 * reaction : 0.7 - 0.4 * reaction)))
+        let beat = pretendsToHear
+            ? motion.follow(Float(exp(-3.2 * (now * 1.2).truncatingRemainder(dividingBy: 1))), reaction: reaction, elapsed: dt)
+            : motion.beat(features, reaction: reaction, elapsed: dt)
         for i in 0..<64 { peaks[i] = max(bands[i], peaks[i] * exp(-dt / 0.44)) }
         let colors = palette.value(at: now).colors
         uniforms[0] = SIMD4(Float(now - epoch), opacity, Float(view.bounds.width), Float(view.bounds.height))
@@ -101,6 +100,7 @@ struct MusicGlowView: NSViewRepresentable {
     var background = BackgroundColor.album  // a picked background color also colors the glow
     /// A small picture of the style: runs by itself and never listens to audio.
     var isPreview = false
+    private var isPretending: Bool { isPreview || Demo.coverPath != nil }
     var previewColors: GlowPalette?
 
     final class Coordinator {
@@ -130,11 +130,11 @@ struct MusicGlowView: NSViewRepresentable {
         let c = context.coordinator
         guard let renderer = c.renderer else { return }
         renderer.style = style
-        renderer.pretendsToHear = isPreview
+        renderer.pretendsToHear = isPretending
         renderer.amount = Float(amount)
         renderer.reach = Float(reach)
         renderer.reaction = Float(reaction)
-        if !isPreview { c.capture.reconcile(bundleID: bundleID) }
+        if !isPretending { c.capture.reconcile(bundleID: bundleID) }
         renderer.playing = isPreview || bundleID != nil
         if renderer.playing { renderer.wake(view) }
         if let previewColors { renderer.palette.set(previewColors, at: CACurrentMediaTime(), over: c.colored ? 1 : 0); c.colored = true; return }

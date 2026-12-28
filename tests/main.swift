@@ -22,4 +22,13 @@ for wordAtATime in [true, false] {
 }
 let untimed = LineFill(text: "No timing", line: LyricLine(startTime: 0, words: "No timing"), nextStartMS: 200, wordAtATime: false)
 check(untimed.lit(at: 200, count: 9).allSatisfy { $0 == 255 }, "a short line without timing still fills")
+
+// With the beat all the way up, the glow is most of the way there 50 ms after a kick and has let go before the next one.
+var motion = GlowMotion(), kick = AudioFeatures.silence, glow: [Float] = []
+for frame in 0..<30 {
+    kick.onset = exp(-Float(frame) / 60 / 0.13)
+    _ = motion.update(kick, elapsed: 1.0 / 60)
+    glow.append(motion.beat(kick, reaction: 1, elapsed: 1.0 / 60))
+}
+check(glow[2] > 0.7 && glow[29] < 0.25, "the glow jumps on a kick and lets go")
 print("ok")

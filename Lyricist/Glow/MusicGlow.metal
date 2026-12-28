@@ -114,12 +114,13 @@ fragment float4 musicGlowFragment(GlowVertex in [[stage_in]], constant GlowUnifo
         float height = 0.02 + (0.085 + 0.09 * beat) * swell + 0.03 * (0.5 + 0.5 * fine);
         // Peaks and dips are pulled halfway to a middle depth: full height reads as spikes, none as a flat gradient.
         float keep = 0.55, middle = 0.078 + 0.045 * beat;
-        height = (middle + (height - middle) * keep) * (1.0 + 0.60 * react * beat);
+        height = (middle + (height - middle) * keep) * (1.0 + 1.1 * react * beat);
         swell = mix(0.5, swell, keep);
         alpha = (0.40 + 0.60 * swell) * exp(-pow(d / height, 1.7)) + 0.28 * swell * exp(-pow(d / (height * 1.8), 2.0));
     }
-    alpha *= mix(1.0, 0.75 + 1.2 * beat, react);   // the whole border brightens together, so no spot sticks out
-    alpha = min(alpha, 0.92) * amount * u.info.y;
+    // The whole border brightens together, so no spot sticks out. A hit may go past the picked brightness:
+    // capped at it, the edge was already full between beats and had no room to jump.
+    alpha = min(alpha, 0.92) * min(amount * mix(1.0, 0.45 + 1.9 * beat, react), 1.0) * u.info.y;
     if (alpha < 0.002) return 0;
 
     // The four palette colors drift around the border.
