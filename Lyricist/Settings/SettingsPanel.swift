@@ -52,6 +52,7 @@ struct SettingsPanel: View {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: playing)
+            .modifier(PickRing(pick: look.wordStyle))
             choice("Size", look.$lyricSize, [("Small", 0.8), ("Medium", 1), ("Large", 1.25)], tip: "How big the words are")
         }
     }
@@ -76,6 +77,7 @@ struct SettingsPanel: View {
                             .tip(move.tip)
                     }
                 }
+                .modifier(PickRing(pick: look.glowMove))
             }
             group("Shape") {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
@@ -83,6 +85,7 @@ struct SettingsPanel: View {
                         Tile(name: style.name, isPicked: look.glowStyle == style, isNamedInside: true) { look.glowStyle = style } picture: { glowPicture(style, look.glowMove) }
                     }
                 }
+                .modifier(PickRing(pick: look.glowStyle))
             }
             slider("Brightness", look.$glowAmount, 0.05...1, tip: "How strong it shines")
             slider("Depth", look.$glowReach, 0.1...1, tip: "How far it reaches in")
@@ -93,7 +96,7 @@ struct SettingsPanel: View {
                         .modifier(Fold(isFolded: look.glowFollows != .beat))
                 }
                 .modifier(Fold(isFolded: look.glowAmbient))
-                choice("Movement", look.$glowDrift, [("Still", 0), ("Slow", 0.6), ("Medium", 1.2), ("Fast", 2.4)], tip: "How fast it moves by itself")
+                choice("Speed", look.$glowDrift, [("Still", 0), ("Slow", 0.6), ("Medium", 1.2), ("Fast", 2.4)], tip: "How fast it moves by itself")
                     .modifier(Fold(isFolded: !look.glowAmbient))
             }
         }
@@ -246,6 +249,30 @@ struct Segments<Value: Hashable>: View {
     }
 }
 
+struct PickRing<Pick: Equatable>: ViewModifier {
+    let pick: Pick
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.overlayPreferenceValue(PickRingKey.self) { picked in
+            GeometryReader { geo in
+                if let picked {
+                    let tile = geo[picked]
+                    RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2)
+                        .frame(width: tile.width, height: tile.height).offset(x: tile.minX, y: tile.minY)
+                }
+            }
+            .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85), value: pick)
+            .allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+}
+
+struct PickRingKey: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+}
+
 /// A picture of what the choice looks like, with its name under it, or in its dark middle.
 struct Tile<Picture: View>: View {
     let name: String
@@ -263,7 +290,8 @@ struct Tile<Picture: View>: View {
                     .overlay { if isNamedInside { label.shadow(color: .black.opacity(0.8), radius: 2.5) } }
                     .clipShape(.rect(cornerRadius: 9))
                     .padding(3)
-                    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2).opacity(isPicked ? 1 : isHovering ? 0.35 : 0) }
+                    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2).opacity(isHovering && !isPicked ? 0.35 : 0) }
+                    .anchorPreference(key: PickRingKey.self, value: .bounds) { isPicked ? $0 : nil }
                 if !isNamedInside { label.opacity(isPicked || isHovering ? 1 : 0.7) }
             }
             .contentShape(.rect)
