@@ -1,12 +1,18 @@
 <p align="center"><img src="Lyricist/Support/Assets.xcassets/AppIcon.appiconset/icon-256.png" width="112" alt=""></p>
 <h1 align="center">Lyricist</h1>
-<p align="center">Full screen lyrics for Spotify on your Mac.</p>
+<p align="center">Your Spotify song, full screen on your Mac: the lyrics, the album, and a glow that moves with the beat.</p>
 
 ![A song in Lyricist: the cover on the left, the lyrics on the right, a ribbon of light around the edge](docs/stage.webp)
 
 Press play in Spotify. The words light up as they are sung, the colors come from the cover, and the edges move with the beat.
 
 There is no account to make and nothing to log in to.
+
+## Just the album
+
+![The album cover alone in the middle, with the glow around the edge](docs/album.webp)
+
+Press L to hide the lyrics. The cover moves to the middle and the edges keep moving with the beat.
 
 ## Make it yours
 
