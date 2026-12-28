@@ -99,7 +99,7 @@ function Lyricist(stage,{still,onSettings}){
   const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden=true>${d}</svg>`;
   const LOUD=icon('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),MUTE=icon('<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>');
   const PLAY=icon('<path d="M7 4.5v15l12-7.5z"/>'),PAUSE=icon('<path d="M7 5h3v14H7zM14 5h3v14h-3z"/>');
-  const song=make(`<div class=song><div class=side><a class=cover href="${SONG.page}" target=_blank rel=noopener aria-label="Open War Hero in Apple Music" title="Open in Apple Music"></a><div class=name>War Hero</div><div class=artist>Don Toliver</div><div class=controls><div><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><div class=times><span></span><span></span></div><button class="ctl play"></button></div></div></div><div class=words><div></div></div></div>`,stage);
+  const song=make(`<div class=song><div class=side><a class=cover href="${SONG.page}" target=_blank rel=noopener aria-label="Open War Hero in Apple Music" title="Open in Apple Music"></a><div class=name>War Hero</div><div class=artist>Don Toliver</div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><button class="ctl play"></button></div></div></div><div class=words><div></div></div></div>`,stage);
   const corner=make(`<div class=corner><button class=sound></button><button class=ctl aria-label=Settings title=Settings>${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>')}</button></div>`,stage);
   const[soundButton,gear]=corner.children,playButton=song.querySelector(".play"),list=song.querySelector(".words div"),bar=song.querySelector(".seek"),times=song.querySelectorAll(".times span");
 
@@ -123,7 +123,8 @@ function Lyricist(stage,{still,onSettings}){
   // The time bar: drag to look, let go to jump.
   let held=false;
   const clock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
-  function showTime(t){if(!held)bar.value=t;const v=+bar.value;bar.style.setProperty("--v",v/SONG.length*100+"%");times[0].textContent=clock(v);times[1].textContent="−"+clock(SONG.length-v);bar.setAttribute("aria-valuetext",clock(v))}
+  let seen=0;  // where the bar is drawn: it glides to a click, a jump and the start of the next round
+  function showTime(t,dt){if(!held)bar.value=t;const v=+bar.value;seen+=(v-seen)*(still?1:1-Math.exp(-dt/(held?.025:.07)));bar.parentElement.style.setProperty("--v",(seen/SONG.length).toFixed(5));times[0].textContent=clock(v);times[1].textContent="−"+clock(SONG.length-v);bar.setAttribute("aria-valuetext",clock(v))}
   bar.addEventListener("pointerdown",()=>{held=true});bar.onchange=()=>{held=false;seek(Math.min(+bar.value,SONG.length-.05))};
   for(const n of["pointerup","pointercancel"])addEventListener(n,()=>{held=false});
   playButton.onclick=()=>playing?stop():start();
@@ -190,7 +191,7 @@ function Lyricist(stage,{still,onSettings}){
     sung.rows.forEach((row,i)=>{const at=i*1.8;t>=at&&t<at+1.8?light(row,row.map((_,k)=>at+.15+k*.45),t,sung.style):plain(row,.32)});
   }
   const folds=[...panel.querySelectorAll(".fold")],sliders=[...panel.querySelectorAll("[data-r]")];
-  let W=1200,H=750,narrow=false,open=false;
+  let W=1200,H=750,narrow=false,open=false,l=0,toL=0;  // l: the size of the lyrics
   function apply(){
     for(const b of panel.querySelectorAll("[data-k]")){const on=String(look[b.dataset.k])===b.dataset.v;b.setAttribute("aria-pressed",on);if(on&&b.parentElement.matches(".seg"))b.parentElement.style.setProperty("--i",[...b.parentElement.children].indexOf(b)-1)}
     for(const b of panel.querySelectorAll("[data-t]")){b.setAttribute("aria-checked",look[b.dataset.t]);b.closest("section").classList.toggle("off",!look[b.dataset.t])}
@@ -206,9 +207,9 @@ function Lyricist(stage,{still,onSettings}){
     const sw=docked?1200-(332*z+16)/u:1200,column=look.lyrics?sw/2:sw;
     const set=(k,v)=>stage.style.setProperty(k,v);
     set("--u",u+"px");set("--z",z);set("--sw",sw);set("--side",Math.max(160,Math.min(look.lyrics?550:700,column*.78,narrow?500:420)));
-    set("--l",(Math.min(1,Math.max(.5,sw/1470))*look.size*u*(narrow?1.8:1))+"px");
+    toL=Math.min(1,Math.max(.5,sw/1470))*look.size*u*(narrow?1.8:1);
   }
-  function show(yes){open=yes;panel.classList.toggle("shut",!yes);corner.style.visibility=yes&&!narrow?"hidden":"";if(yes)onSettings?.();layout();yes?panel.querySelector("[data-a=close]").focus({preventScroll:true}):gear.focus({preventScroll:true})}
+  function show(yes){open=yes;panel.classList.toggle("shut",!yes);corner.classList.toggle("gone",yes&&!narrow);if(yes)onSettings?.();layout();yes?panel.querySelector("[data-a=close]").focus({preventScroll:true}):gear.focus({preventScroll:true})}
   gear.onclick=()=>show(!open);
   panel.onclick=e=>{const b=e.target.closest("button");if(!b)return;const{k,v,t,a}=b.dataset;
     if(k)look[k]=k==="words"?v:JSON.parse(v);else if(t)look[t]=!look[t];else if(a==="reset")Object.assign(look,FRESH,{lyrics:lines.length>0});else return show(false);
@@ -225,6 +226,10 @@ function Lyricist(stage,{still,onSettings}){
   panel.addEventListener("pointerdown",()=>{dragged=false});panel.addEventListener("click",()=>{dragged=false});
   function glide(dt){
     const k=still?1:1-Math.exp(-dt/(dragged?.025:.07));
+    if(l!==toL){ // the line being sung stays where it is while the words grow
+      l=!l||still||Math.abs(toL-l)<.002?toL:l+(toL-l)*(1-Math.exp(-dt/.09));
+      stage.style.setProperty("--l",l+"px");list.style.transition="none";place();
+    }else if(list.style.transition){list.offsetWidth;list.style.transition=""}
     for(const r of sliders){
       const key=r.dataset.r,d=look[key]-eased[key];eased[key]=Math.abs(d)<.0005?look[key]:eased[key]+d*k;
       r.parentElement.style.setProperty("--v",((eased[key]-r.min)/(1-r.min)).toFixed(4));
@@ -244,7 +249,7 @@ function Lyricist(stage,{still,onSettings}){
     const goal=target(),k=1-Math.exp(-dt/.25);shown={back:ease(shown.back,goal.back,k),col:ease(shown.col,goal.col,k)};
     const v={t:n/1000+20,at:spots,...shown};
     if(!calm||turn++%2)draw({...v,...eased,beat,on:still?1:on,share});
-    sing(t);showTime(t);singPicture(n);stage.classList.toggle("rest",playing&&!open&&(heard>0||gone)&&n-moved>3000);
+    sing(t);showTime(t,dt);singPicture(n);stage.classList.toggle("rest",playing&&!open&&(heard>0||gone)&&n-moved>3000);
     if(open&&!look.ambient&&frame++%2===0&&drawMini){
       const beat=hearTile(Math.exp(-3.2*(n/1000*1.2%1)),0,.4,.15,dt*2);
       pictures.forEach((c,i)=>{drawMini({...v,tile:1,amount:1,reach:1,beat,react:.4,on:1,share:only(i)});c.drawImage(mini,0,0)});
