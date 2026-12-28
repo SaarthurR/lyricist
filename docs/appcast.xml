@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Lyricist</title>
+    <item>
+      <title>1.1</title>
+      <pubDate>Mon, 28 Dec 2026 07:57:06 -0000</pubDate>
+      <sparkle:version>2</sparkle:version>
+      <sparkle:shortVersionString>1.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description>The glow follows the bass, comes as Edge or Ambient, and has a Snap back setting. Lines light up only under the pointer. Lyricist now updates itself.</description>
+      <enclosure url="https://github.com/SaarthurR/lyricist/releases/download/v1.1/Lyricist.zip" type="application/octet-stream" sparkle:edSignature="+LpfJJHzE9lbYhdERfu0a5i+4deV7mP5TFl7AMLGJpJqe9XxQjN4xCGa6S3UbNwDG7RnUG+4EdXPClsPV700CA==" length="3098799"/>
+    </item>
+  </channel>
+</rss>
