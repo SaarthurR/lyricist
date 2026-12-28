@@ -12,6 +12,7 @@ project=Lyricist.xcodeproj/project.pbxproj
 number=$(( $(sed -n 's/.*CURRENT_PROJECT_VERSION = \([0-9]*\);.*/\1/p' $project | head -1) + 1 ))
 sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $number;/; s/MARKETING_VERSION = [0-9.]*;/MARKETING_VERSION = $version;/" $project
 SIGN="${SIGN:-Atticus Local Signing}" ./build.sh
+./installer/dmg.sh  # for people; installed apps update from the zip
 zip=build/Lyricist.zip url=https://github.com/SaarthurR/lyricist/releases/download/v$version/Lyricist.zip
 rm -f $zip; ditto -c -k --sequesterRsrc --keepParent build/Build/Products/Release/Lyricist.app $zip
 sign=$(find build/SourcePackages/artifacts -path '*Sparkle/bin/sign_update' | head -1)
@@ -39,7 +40,7 @@ P
 git add $project docs/appcast.xml && git commit -qm "Lyricist $version"
 # The download goes up and is checked before the feed names it, so no app is ever sent to a missing or broken file.
 git push -q origin "HEAD:refs/tags/v$version"
-gh release create "v$version" $zip --latest --title "Lyricist $version" --notes "$notes"
+gh release create "v$version" $zip build/Lyricist.dmg --latest --title "Lyricist $version" --notes "$notes"
 curl -fsSL --retry 5 --retry-all-errors -o build/published.zip "$url"
 cmp $zip build/published.zip
 git push -q origin main
