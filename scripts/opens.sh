@@ -16,7 +16,7 @@ opens() {   # opens <name> <flags...>
   "$app" "$@" >"$RUNNER_TEMP/app.log" 2>&1 & pid=$!
   for _ in $(seq 60); do [ "$("$RUNNER_TEMP/window" $pid)" = window ] && break; sleep 0.5; done
   sleep 6
-  if kill -0 $pid 2>/dev/null && [ "$("$RUNNER_TEMP/window" $pid)" = window ]; then echo "ok    $name"; kill $pid; wait $pid 2>/dev/null
+  if kill -0 $pid 2>/dev/null && [ "$("$RUNNER_TEMP/window" $pid)" = window ]; then echo "ok    $name"; kill $pid; wait $pid 2>/dev/null; return 0
   else echo "FAIL  $name"; tail -30 "$RUNNER_TEMP/app.log"; kill $pid 2>/dev/null; exit 1; fi
 }
 demo="$PWD/docs/demo-cover.png"
