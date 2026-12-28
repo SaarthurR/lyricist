@@ -6,6 +6,7 @@ public struct GlowMotion {
     private var frame = AudioFeatures.silence
     private var bassReference: Float = 0.55
     private var beat: Float = 0
+    private var held: Float = 0
     public init() { }
 
     public mutating func update(_ input: AudioFeatures, elapsed: Float) -> AudioFeatures {
@@ -33,17 +34,24 @@ public struct GlowMotion {
         return frame
     }
 
-    /// 0...1, call after `update`. High reaction rises right on the kick, high snap lets go right after it.
-    /// Either one takes the hit before it is smoothed.
+    /// Call after `update`. High reaction rises right on the kick, high snap lets go right after it.
+    /// Either one takes the hit before it is smoothed. 0...1, and up to 1.5 when snap is past `spikesFrom`.
     public mutating func beat(_ input: AudioFeatures, reaction: Float, snap: Float, elapsed: Float) -> Float {
-        let sharp = max(reaction,snap)
+        let sharp = max(reaction,min(1,snap/Self.spikesFrom))
         let onset = frame.onset+(input.onset-frame.onset)*sharp
         return follow(min(1,onset+(0.35-0.25*sharp)*frame.bass),reaction: reaction,snap: snap,elapsed: elapsed)
     }
 
+    /// Below this, snap only shortens the release. From here to 1 the glow turns into a spike.
+    public static let spikesFrom: Float = 0.75
+
     public mutating func follow(_ hit: Float, reaction: Float, snap: Float, elapsed: Float) -> Float {
-        let release = 0.9*pow(0.055,snap)  // 0.9 s ... 0.05 s
-        beat += (hit-beat)*(1-exp(-elapsed/(hit > beat ? 0.14-0.125*reaction : release)))
+        let spike = max(0,(snap-Self.spikesFrom)/(1-Self.spikesFrom))
+        // A bass note rings on after its kick. What was already there is taken off, so only the kick is left.
+        held += (hit-held)*(1-exp(-elapsed/0.05))
+        let target = hit+(min(1.5,max(0,hit-held)*2.5)-hit)*spike
+        let attack = 0.14-0.125*reaction, release = 0.9*pow(0.055,min(1,snap/Self.spikesFrom))  // 0.9 s ... 0.05 s
+        beat += (target-beat)*(1-exp(-elapsed/(target > beat ? attack+(0.012-attack)*spike : release+(0.02-release)*spike)))
         return beat
     }
 }

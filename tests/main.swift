@@ -32,9 +32,10 @@ func glow(snap: Float) -> [Float] {
         return motion.beat(kick, reaction: 1, snap: snap, elapsed: 1.0 / 60)
     }
 }
-let slow = glow(snap: 0), fast = glow(snap: 1)
+let slow = glow(snap: 0), fast = glow(snap: GlowMotion.spikesFrom), spike = glow(snap: 1)
 check(slow[2] > 0.7 && fast[2] > 0.7, "the glow jumps on a kick")
 check(fast[15] < 0.25 && slow[15] > 0.6, "snap back decides how fast it lets go")
+check(spike[..<4].max()! > 1 && spike[7] < 0.3 && spike[12] < 0.05, "full snap back is a spike: past full on the kick, gone right after")
 
 // Hover lights a line only over its words, and never stays behind.
 let page = LyricsDocumentView(frame: NSRect(x: 0, y: 0, width: 900, height: 400))

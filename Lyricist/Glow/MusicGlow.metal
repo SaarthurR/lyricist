@@ -13,7 +13,7 @@ struct GlowUniforms {
     float4 spectrum[16];
     float4 peaks[16];
     float4 waveform[16];
-    float4 pointer;    // how much (0...1), how far in (0...1), beat (0...1), music reaction (0...1)
+    float4 pointer;    // how much (0...1), how far in (0...1), beat (0...1, a spike goes to 1.5), music reaction (0...1)
 };
 
 vertex GlowVertex musicGlowVertex(uint id [[vertex_id]]) {

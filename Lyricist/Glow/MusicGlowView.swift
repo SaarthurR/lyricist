@@ -29,7 +29,7 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
     var playing = false
     var features = AudioFeatures.silence
     var sensitivity: Float = 1.45
-    var amount: Float = 0.18, reach: Float = 0.48, reaction: Float = 0.5, snap: Float = 0.2
+    var amount: Float = 0.18, reach: Float = 0.48, reaction: Float = 0.5, snap: Float = 0.15
     var style = GlowStyle.wave
     /// A made-up steady beat, for the pictures in settings and the demo song.
     var pretendsToHear = false, hearsDemo = false
@@ -101,7 +101,7 @@ struct MusicGlowView: NSViewRepresentable {
     var bundleID: String?  // nil = not playing → fade out and stop listening
     var artwork: NSImage?
     var style = GlowStyle.wave
-    var amount = 0.18, reach = 0.48, reaction = 0.5, snap = 0.2
+    var amount = 0.18, reach = 0.48, reaction = 0.5, snap = 0.15
     var background = BackgroundColor.album  // a picked background color also colors the glow
     /// A small picture of the style: runs by itself and never listens to audio.
     var isPreview = false
