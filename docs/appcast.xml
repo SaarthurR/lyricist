@@ -8,7 +8,7 @@
       <sparkle:version>11</sparkle:version>
       <sparkle:shortVersionString>0.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <description>Full screen lyrics for Spotify on your Mac.</description>
+      <description>A beautiful, minimal music player for Spotify on your Mac.</description>
       <enclosure url="https://github.com/SaarthurR/lyricist/releases/download/v0.1/Lyricist.zip" type="application/octet-stream" sparkle:edSignature="1JYU2WGKIZAVEhH3ZHlVXJZymPIBwrvvPtGppVvFSanHVExooMwkko41HBC6CcWHNdmLympIDqVhBAE5EZfoBg==" length="3018691"/>
     </item>
   </channel>

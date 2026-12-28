@@ -1,6 +1,6 @@
 <p align="center"><img src="Lyricist/Support/Assets.xcassets/AppIcon.appiconset/icon-256.png" width="112" alt=""></p>
 <h1 align="center">Lyricist</h1>
-<p align="center">Your Spotify song, full screen on your Mac: the lyrics, the album, and a glow that moves with the beat.</p>
+<p align="center">A beautiful, minimal music player for Spotify on your Mac. Lyrics, album art, and a glow that moves with the beat.</p>
 
 ![A song in Lyricist: the cover on the left, the lyrics on the right, a ribbon of light around the edge](docs/stage.webp)
 

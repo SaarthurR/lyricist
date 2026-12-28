@@ -10,7 +10,7 @@ video,canvas{display:block}
 .code svg{width:22px;height:22px;fill:#18181a}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
 /* The app, live. Sizes come from the app itself (StageView, CoverView, SettingsPanel) at 1200 x 750; --u is one of its points. */
-.stage{position:relative;width:100%;aspect-ratio:1.6;border-radius:16px;overflow:hidden;background:#6f6b66;color:#fff;box-shadow:0 1px 2px #0002,0 56px 80px -36px #0007;user-select:none;-webkit-user-select:none}
+.stage{position:relative;width:100%;border-radius:16px;overflow:hidden;background:#6f6b66;color:#fff;box-shadow:0 1px 2px #0002,0 56px 80px -36px #0007;user-select:none;-webkit-user-select:none}
 .stage>canvas,.stage>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .stage button,.panel button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out,background .15s,opacity .2s}
 .stage button:active,.panel button:active{transform:scale(.94)}
@@ -106,6 +106,28 @@ video,canvas{display:block}
 .panel input[type=range]{position:relative;z-index:2;appearance:none;-webkit-appearance:none;width:100%;height:16px;margin:0;background:none;border-radius:8px;touch-action:none;cursor:pointer}
 .panel input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;opacity:0}
 .panel input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;opacity:0}
-@media(max-width:760px){.play,.times{display:none!important}.corner{top:4px;right:4px}.panel .seg button{height:28px;line-height:28px}.slide,.panel input[type=range]{height:28px}.time{margin-top:2px;height:20px}}
+.narrow .stage:not(.tall) .play,.narrow .stage:not(.tall) .times,.low .open .controls{display:none!important}
+.narrow .corner{top:6px;right:6px}
+.narrow .panel .seg button,.low .panel .seg button{height:28px;line-height:28px}
+.narrow .slide,.narrow .panel input[type=range],.low .panel .slide,.low .panel input[type=range]{height:28px}
+.narrow .time{margin-top:2px;height:20px}
+/* A phone held up: cover, name, then the words under them. */
+.narrow .stage{border-radius:24px;transition:height .5s cubic-bezier(.3,1,.4,1)}
+.tall .song{width:100%;flex-direction:column}
+.tall .side{flex:0 0 auto;padding-top:54px}
+.tall.nolyrics .side{flex-grow:1;padding-top:0}
+.tall .cover{border-radius:14px}
+.tall .name{font-size:22px;margin-top:18px}.tall .artist{font-size:16px;margin-top:2px}
+.tall .controls .time{margin-top:12px}
+.tall .words{margin:4px 5% 0}
+.tall.nolyrics .words{margin:0}
+.tall .words button{padding-right:calc(20*var(--l))}
+/* A phone on its side: the buttons move beside the app, the settings lie over it at full size. */
+.low .foot{position:absolute;left:calc(100% + 24px);top:50%;margin-top:-34px;white-space:nowrap}
+.low .code{left:50%;top:60px;margin-left:-22px}
+.low .corner{right:12px}
+.low>.panel{top:0;right:0;width:332px;max-height:var(--room);border-radius:16px}
+.low>.panel.shut{translate:24px 0}
+.low .open .words{display:none}
 @media(prefers-reduced-motion:reduce){.stage *,.panel *{transition:none!important;animation:none!important}}
 .app>.panel::-webkit-scrollbar{display:none}

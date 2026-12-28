@@ -25,7 +25,7 @@ float cloud(vec2 p,float t){return patch01(p,t)*.55+patch01(p*2.1+7.,t*2.1)*.28+
 vec2 hash(vec3 p){p=fract(p*vec3(443.897,441.423,.0973));p+=dot(p,p.yzx+19.19);return fract((p.xx+p.yz)*p.zy);}
 vec3 room(vec2 px){vec2 n=hash(vec3(px/size.x,0));vec2 uv=(px+sin(n*6.28318)*2.)/size.x;vec3 c=vec3(0);float s=0.;
  for(int i=0;i<8;i++){float k=1./(.002+pow(distance(uv,at[i]*vec2(1,size.y/size.x)),2.5));c+=back[i]*k;s+=k;}return c/s;}
-vec4 glow(vec2 px){vec2 z=size/size.y,p=px/size.y;float R=max(reach,.05);vec2 e=min(p,z-p);float bl=.05*R,h=clamp(.5+.5*(e.y-e.x)/bl,0.,1.);
+vec4 glow(vec2 px){float m1=min(size.x,size.y);vec2 z=size/m1,p=px/m1;float R=max(reach,.05);vec2 e=min(p,z-p);float bl=.05*R,h=clamp(.5+.5*(e.y-e.x)/bl,0.,1.);
  float d=max(mix(e.y,e.x,h)-bl*h*(1.-h),0.)/R,push=beat*(.4+1.2*react),a=0.;vec3 lights=vec3(0);
  if(style==1){for(int i=0;i<3;++i){float f=float(i);float c=.025+(.05+.09*push)*pow(patch01(p*(3.2+f)+vec2(t*.2,-t*.15)*(f+1.),t*.28+f*9.),1.6)*2.;a+=.3*(1.-smoothstep(c*.55,c,d))+.35*exp(-pow((d-c*.72)/(.008+.004*f),2.));}}
  else if(style==2){float b=smoothstep(.3,.75,patch01(p*2.6+4.,t*.25)),s=smoothstep(.45,.85,patch01(p*4.4+20.,t*.38));float q=.02+(.12+.09*push)*b+.05*s;a=(.3+.6*max(b,s))*exp(-pow(d/q,1.6))+.35*b*exp(-pow((d-q*.8)/.022,2.));}
@@ -88,7 +88,7 @@ function follower(){
   };
 }
 
-function Lyricist(stage,{still,onSettings}){
+function Lyricist(stage,{still,onSettings,onToggle}){
   const make=(html,to)=>{const t=document.createElement("template");t.innerHTML=html.trim();const el=t.content.firstChild;to?.append(el);return el};
   const canvas=make("<canvas aria-hidden=true>",stage),draw=painter(canvas);
   if(!draw){ // no WebGL 2: the film instead
@@ -191,7 +191,7 @@ function Lyricist(stage,{still,onSettings}){
     sung.rows.forEach((row,i)=>{const at=i*1.8;t>=at&&t<at+1.8?light(row,row.map((_,k)=>at+.15+k*.45),t,sung.style):plain(row,.32)});
   }
   const folds=[...panel.querySelectorAll(".fold")],sliders=[...panel.querySelectorAll("[data-r]")];
-  let W=1200,H=750,narrow=false,open=false,l=0,toL=0;  // l: the size of the lyrics
+  let W=1200,H=750,narrow=false,short=false,tall=false,open=false,l=0,toL=0;  // l: the size of the lyrics
   function apply(){
     for(const b of panel.querySelectorAll("[data-k]")){const on=String(look[b.dataset.k])===b.dataset.v;b.setAttribute("aria-pressed",on);if(on&&b.parentElement.matches(".seg"))b.parentElement.style.setProperty("--i",[...b.parentElement.children].indexOf(b)-1)}
     for(const b of panel.querySelectorAll("[data-t]")){b.setAttribute("aria-checked",look[b.dataset.t]);b.closest("section").classList.toggle("off",!look[b.dataset.t])}
@@ -203,13 +203,13 @@ function Lyricist(stage,{still,onSettings}){
   function layout(){
     // Sized as if nothing were folded, so the panel keeps its scale when Ambient folds the tiles and the beat away.
     const full=folds.reduce((h,f)=>h-f.offsetHeight+f.firstChild.firstChild.offsetHeight,panel.scrollHeight);
-    const u=W/1200,z=narrow?1:Math.min(1,(H-32)/(full||700)),docked=open&&!narrow;
+    const u=W/1200,z=narrow||short?1:Math.min(1,(H-32)/(full||700)),docked=open&&!narrow;
     const sw=docked?1200-(332*z+16)/u:1200,column=look.lyrics?sw/2:sw;
     const set=(k,v)=>stage.style.setProperty(k,v);
-    set("--u",u+"px");set("--z",z);set("--sw",sw);set("--side",Math.max(160,Math.min(look.lyrics?550:700,column*.78,narrow?500:420)));
-    toL=Math.min(1,Math.max(.5,sw/1470))*look.size*u*(narrow?1.8:1);
+    set("--u",u+"px");set("--z",z);set("--sw",sw);set("--side",tall?Math.min(W*(look.lyrics?.72:.8),H*(look.lyrics?.42:.6))/u:Math.max(160,Math.min(look.lyrics&&!(short&&docked)?550:700,(short&&docked?sw:column)*.78,narrow?500:420)));
+    toL=tall?look.size*Math.min(1,W/550):Math.min(1,Math.max(.5,sw/1470))*look.size*u*(narrow?1.8:1);
   }
-  function show(yes){open=yes;panel.classList.toggle("shut",!yes);corner.classList.toggle("gone",yes&&!narrow);if(yes)onSettings?.();layout();yes?panel.querySelector("[data-a=close]").focus({preventScroll:true}):gear.focus({preventScroll:true})}
+  function show(yes){open=yes;panel.classList.toggle("shut",!yes);corner.classList.toggle("gone",yes&&!narrow);stage.classList.toggle("open",yes);onToggle?.();if(yes)onSettings?.();layout();yes?panel.querySelector("[data-a=close]").focus({preventScroll:true}):gear.focus({preventScroll:true})}
   gear.onclick=()=>show(!open);
   panel.onclick=e=>{const b=e.target.closest("button");if(!b)return;const{k,v,t,a}=b.dataset;
     if(k)look[k]=k==="words"?v:JSON.parse(v);else if(t)look[t]=!look[t];else if(a==="reset")Object.assign(look,FRESH,{lyrics:lines.length>0});else return show(false);
@@ -256,9 +256,12 @@ function Lyricist(stage,{still,onSettings}){
     }
   }
   buttons();apply();if(playing)audio.play().catch(()=>{});requestAnimationFrame(tick);
-  return{look,time,calm(yes){calm=yes},resize(w,h,n,room){
-    W=w;H=h;canvas.width=Math.round(w);canvas.height=Math.round(h);
-    if(n!==narrow){narrow=n;(n?stage.parentElement:stage).append(panel)}
+  return{look,time,get open(){return open},calm(yes){calm=yes},resize(w,h,n,room,low){
+    W=w;H=h;stage.style.height=h+"px";canvas.width=Math.round(w);canvas.height=Math.round(h);
+    const out=n||low;if(out!==(narrow||short))(out?stage.parentElement:stage).append(panel);
+    narrow=n;short=low;
+    // A phone held up: the cover above the words. With the settings open it is the wide app again, above them.
+    if(tall!==(n&&!open)){tall=!tall;stage.classList.toggle("tall",tall);l=0;if(!still)song.animate({opacity:[0,1]},{duration:450,easing:"ease-out"})}
     panel.style.setProperty("--room",Math.max(160,room)+"px");layout();
   }};
 }
