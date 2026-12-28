@@ -80,7 +80,7 @@ public class LyricsParser {
     
     private func parseLyric(line: String) -> [LyricLine] {
         var cLine = line
-        var items : [LyricLine] = []
+        var starts: [TimeInterval] = []  // a repeated line has all its times in front: [00:10.00][00:50.00]Words
         while(cLine.hasPrefix("[")) {
             guard let closureIndex = cLine.range(of: "]")?.lowerBound else {
                 break
@@ -106,12 +106,8 @@ public class LyricsParser {
 
             cLine.removeSubrange(cLine.startIndex..<cLine.index(closureIndex, offsetBy: 1))
             cLine = cLine.trimmingCharacters(in: .whitespaces)
-                    // Create a LyricLine with the calculated start time and the remaining line as the words
-            let lyricLine = LyricLine(startTime: 1000*(hour * 3600 + minute * 60 + second + header.offset), words: cLine)
-            items.append(lyricLine)
+            starts.append(1000*(hour * 3600 + minute * 60 + second + header.offset))
         }
-        
-
-        return items
+        return starts.map { LyricLine(startTime: $0, words: cLine) }
     }
 }

@@ -33,8 +33,8 @@ struct LRCLIBLyrics: Decodable {
         let lines = input.components(separatedBy: "\n")
         
         for line in lines {
-            // Use regex to match the timestamp and the lyrics
-            let regex = try! NSRegularExpression(pattern: #"\[(\d{2}:\d{2}\.\d{2})\]\s*(.*)"#)
+            // Use regex to match each timestamp and the lyrics after the last one
+            let regex = try! NSRegularExpression(pattern: #"\[(\d{2}:\d{2}\.\d{2})\]\s*(?=(?:\[\d{2}:\d{2}\.\d{2}\]\s*)*(.*))"#)
             let matches = regex.matches(in: line, range: NSRange(line.startIndex..<line.endIndex, in: line))
             
             for match in matches {
@@ -47,7 +47,7 @@ struct LRCLIBLyrics: Decodable {
             }
         }
         
-        return lyricsArray
+        return lyricsArray.sorted { $0.startTimeMS < $1.startTimeMS }
     }
     
     init(from decoder: any Decoder) throws {

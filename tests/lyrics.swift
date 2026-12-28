@@ -35,6 +35,11 @@ func starts(_ lines: [LyricLine]) -> [Double] { lines.map { $0.startTimeMS.round
         let plain = LyricsParser(lyrics: "[ar:x]\n[00:05.00]Later\n[00:01.00]First").lyrics
         check(starts(plain) == [1000, 5000] && plain.map(\.words) == ["First", "Later"], "plain lines come out in the order they are sung")
 
+        let twice = "[00:05.00]Later\n[00:01.00][00:09.00] Chorus"
+        for lines in [LyricsParser(lyrics: twice).lyrics, LRCLIBLyrics.decodeLyrics(input: twice)] {
+            check(starts(lines) == [1000, 5000, 9000] && lines.map(\.words) == ["Chorus", "Later", "Chorus"], "a line with two times shows twice, without the times")
+        }
+
         for (playing, offered, same) in [
             ("Porch Light - Remastered 2011", "Porch Light", true), ("Porch Light (feat. Someone)", "porch light", true),
             ("NAV - YOU FT. DON TOLIVER (OFFICIAL AUDIO)", "You", true), ("You", "Your Love", false),

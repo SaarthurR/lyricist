@@ -31,7 +31,8 @@ final class LyricsLibrary {
 
     /// Lines for the song, empty when nobody has them. `onWordTiming` fires later if a second provider can time the words.
     func lyrics(for song: Song, onWordTiming: @escaping @MainActor ([LyricLine]) -> Void) async -> [LyricLine] {
-        if let data = try? Data(contentsOf: file(song.id)), let saved = try? JSONDecoder().decode(Saved.self, from: data) {
+        if let data = try? Data(contentsOf: file(song.id)), let saved = try? JSONDecoder().decode(Saved.self, from: data),
+           !saved.lines.contains(where: { $0.words.contains(/^\[\d+:\d/) }) {  // up to build 11 a repeated line kept a time in its words: ask again
             if !saved.wordTimingChecked { addWordTiming(to: saved.lines, song: song, then: onWordTiming) }
             return saved.lines
         }
