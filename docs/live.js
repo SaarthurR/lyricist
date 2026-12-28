@@ -94,7 +94,7 @@ function Lyricist(stage,{still,onSettings}){
   if(!draw){ // no WebGL 2: the film instead
     canvas.replaceWith(make(`<video src=preview.mp4 poster=preview.jpg muted loop playsinline ${still?"":"autoplay"}>`));return{resize(){},calm(){}};
   }
-  const FRESH={lyrics:true,words:"smooth",size:1,back:-1,drift:20,glow:true,ambient:false,style:0,amount:.42,reach:.34,react:.45,snap:.75};
+  const FRESH={lyrics:true,words:"smooth",size:1,back:-1,drift:20,glow:true,ambient:false,style:0,amount:.42,reach:.34,react:.45,snap:.88};
   const look={...FRESH};
   const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden=true>${d}</svg>`;
   const LOUD=icon('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),MUTE=icon('<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>');
