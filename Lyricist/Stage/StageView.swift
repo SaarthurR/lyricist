@@ -192,7 +192,7 @@ struct IconButton: View {
     }
 
     var body: some View {
-        Button { clicks += 1; action() } label: {
+        Button { clicks += 1; if slide != 0 || spin != 0 { isHovering = false }; action() } label: {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .semibold))
                 .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
