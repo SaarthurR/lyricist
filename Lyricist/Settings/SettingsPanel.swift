@@ -71,15 +71,23 @@ struct SettingsPanel: View {
         section("Glow", isOn: look.$glowOn) {
             HStack(spacing: 8) {
                 ForEach(GlowMove.allCases, id: \.self) { move in
-                    Tile(name: move.name, isPicked: look.glowMove == move) { look.glowMove = move } picture: { glowPicture(look.glowStyle, move, amount: 0.75, reaction: 1) }
+                    Tile(name: move.name, isPicked: look.glowMove == move) { look.glowMove = move } picture: { glowPicture(move) }
                         .tip(move.tip)
                 }
             }
-            HStack(spacing: 8) {
-                ForEach(GlowStyle.edges, id: \.self) { style in
-                    Tile(name: style.name, isPicked: look.glowStyle == style, height: 36, isNamed: false) { look.glowStyle = style } picture: { glowPicture(style, look.glowMove) }
-                        .tip(style.name)
+            HStack {
+                label("Shape", "What the edge looks like")
+                Menu {
+                    Picker("Shape", selection: look.$glowStyle) { ForEach(GlowStyle.edges, id: \.self) { Text($0.name) } }.pickerStyle(.inline).labelsHidden()
+                } label: {
+                    HStack {
+                        Text(look.glowStyle.name).font(.system(size: 12, weight: .semibold))
+                        Spacer()
+                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.6)
+                    }
+                    .padding(.horizontal, 10).frame(height: 24).background(.white.opacity(0.1), in: .rect(cornerRadius: 8)).contentShape(.rect)
                 }
+                .menuStyle(.button).buttonStyle(Press()).menuIndicator(.hidden).accessibilityLabel("Shape").accessibilityValue(look.glowStyle.name)
             }
             slider("Brightness", look.$glowAmount, 0.05...1, tip: "How strong it shines")
             slider("Depth", look.$glowReach, 0.1...1, tip: "How far it reaches in")
@@ -97,8 +105,8 @@ struct SettingsPanel: View {
         .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9), value: look.glowMove)
     }
 
-    private func glowPicture(_ style: GlowStyle, _ move: GlowMove, amount: Double = 1, reaction: Double = 0.4) -> some View {
-        MusicGlowView(style: style, ambientSpeed: move == .ambient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: move, amount: amount, reach: 1, reaction: reaction, isPreview: true, previewColors: glowColors)
+    private func glowPicture(_ move: GlowMove) -> some View {
+        MusicGlowView(style: look.glowStyle, ambientSpeed: move == .ambient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: move, amount: 0.75, reach: 1, reaction: 1, isPreview: true, previewColors: glowColors)
             .background(LinearGradient(colors: Array(pictureColors.prefix(3)), startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.55))
             .background(.black)
     }
@@ -240,7 +248,6 @@ struct Segments<Value: Hashable>: View {
 struct Tile<Picture: View>: View {
     let name: String
     let isPicked: Bool
-    var height = 50.0, isNamed = true
     let pick: () -> Void
     @ViewBuilder let picture: Picture
     @State private var isHovering = false
@@ -249,11 +256,11 @@ struct Tile<Picture: View>: View {
         Button(action: pick) {
             VStack(spacing: 7) {
                 picture
-                    .frame(maxWidth: .infinity).frame(height: height)
+                    .frame(maxWidth: .infinity).frame(height: 50)
                     .clipShape(.rect(cornerRadius: 9))
                     .padding(3)
                     .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2).opacity(isPicked ? 1 : isHovering ? 0.35 : 0) }
-                if isNamed { Text(name).font(.system(size: 12, weight: isPicked ? .semibold : .regular)).opacity(isPicked || isHovering ? 1 : 0.7) }
+                Text(name).font(.system(size: 12, weight: isPicked ? .semibold : .regular)).opacity(isPicked || isHovering ? 1 : 0.7)
             }
             .contentShape(.rect)
         }
