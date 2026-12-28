@@ -33,10 +33,10 @@ vec4 glow(vec2 px){vec2 z=size/size.y,p=px/size.y;float R=max(reach,.05);vec2 e=
  else if(style==4){vec2 q=p*3.5;float c=cloud(q+2.2*vec2(cloud(q,t*.34),cloud(q+5.,t*.2)),t*.2);a=1.15*smoothstep(.25,.85,c+.42-d/(.15+.13*push))*exp(-d*5.);}
  else if(style==5){vec2 m=z*.5;float T=0.,S=0.;for(int i=0;i<9;++i){float f=float(i);float r=f*.698+t*.12*(i%2==0?1.:-1.)+.05*sin(t*.4+f*2.3);vec2 w=vec2(cos(r),sin(r));vec2 s=m+w*min(m.x/max(abs(w.x),.001),m.y/max(abs(w.y),.001));
   float u=(.13+.09*sin(t*.6+f*1.9))*(1.+.55*push)*(.25+.75*R);float g=exp(-pow(distance(p,s)/u,2.)),k=pow(g,.25);T+=g;S+=k;lights+=col[i%4]*k;}lights/=max(S,.001);a=.95*(1.-exp(-1.5*T));}
- else if(style==6){vec2 f=exp(-pow(e/((.05+.4*R)*(1.+.45*push)),vec2(1.3)));a=.85*(1.-(1.-f.x)*(1.-f.y));}
+ else if(style==6){float m=flow(p*1.1+9.,t*.16);vec2 f=exp(-pow(e/((.05+.4*R)*(1.+.6*m)),vec2(1.3)));a=(.85+.35*m)*(1.-(1.-f.x)*(1.-f.y));}
  else{vec2 b=.1*vec2(flow(p*1.7+3.,t*.11),flow(p*1.7+17.,t*.13));float w=flow((p+b)*2.3+t*vec2(.132,-.096),t*.226),n=flow((p-b)*4.7+t*vec2(-.181,.141)+31.,t*.306);
   float s=smoothstep(-.55,.75,w+.45*n),H=.02+(.085+.09*beat)*s+.03*(.5+.5*n),m=.078+.045*beat;H=(m+(H-m)*.55)*(1.+1.1*react*beat);s=mix(.5,s,.55);a=(.4+.6*s)*exp(-pow(d/H,1.7))+.28*s*exp(-pow(d/(H*1.8),2.));}
- a=min(a,.92)*min(amount*mix(1.,.45+1.9*beat,react),1.)*on;
+ a=min(a,.92)*min(amount*(style==6?1.:mix(1.,.45+1.9*beat,react)),1.)*on;
  vec2 r=p-z*.5;float an=atan(r.y,r.x)-t*.25+1.2*flow(p*1.3+50.,t*.09);vec3 c=vec3(0);float s=0.;for(int i=0;i<4;++i){float w=pow(.5+.5*cos(an-float(i)*1.571),3.)+.02;c+=col[i]*w;s+=w;}
  c=style==5?lights:c/s;c/=max(.3,max(c.r,max(c.g,c.b)));return vec4(c*a,a);}
 void main(){vec2 px=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);vec3 b;
@@ -178,7 +178,7 @@ function Lyricist(stage,{still,onSettings}){
   panel.innerHTML=`<div class=row><strong>Settings</strong><button class=quiet data-a=reset>Reset to defaults</button><button class="quiet x" data-a=close aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div>
 <section data-s=lyrics><div class=row><b>Lyrics</b>${toggle("lyrics","Lyrics")}</div><div class=body><div class=tiles>${[["Line","line"],["Smooth","smooth"],["Word","word"]].map(([n,v])=>`<button class=tile data-k=words data-v=${v}>${pic(v)}${n}</button>`).join("")}</div>${row("Size",seg("size",[["Small",.8],["Medium",1],["Large",1.25]]))}</div></section>
 <section><div class=row><b>Background</b></div><div class=body><div class=dots>${[["Album colors",-1],...PRESETS].map(([n,v])=>{const c=(v<0?SONG.colors.map(rgb):shades(v)).slice(0,3).map(css);return`<button class=dot data-k=back data-v=${v} aria-label="${n}" title="${n}"><i style="background:linear-gradient(135deg,${c})"></i></button>`}).join("")}<label class=dot title="Your own color" style="position:relative;box-sizing:border-box"><i style="background:#ffffff1f">+</i><input type=color aria-label="Your own color" value="#7a3cff"></label></div>${row("Movement",seg("drift",[["Still",0],["Slow",40],["Medium",20],["Fast",8]]))}</div></section>
-<section data-s=glow><div class=row><b>Glow</b>${seg("ambient",[["Edge",false],["Ambient",true]],"small")}${toggle("glow","Glow")}</div><div class=body><div class=fold><div><div class=tiles>${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class=tile data-k=style data-v=${i}><canvas width=134 height=50></canvas>${n}</button>`).join("")}</div></div></div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}${slide("Beat","react",0)}${slide("Snap back","snap",0)}</div></section>`;
+<section data-s=glow><div class=row><b>Glow</b>${seg("ambient",[["Edge",false],["Ambient",true]],"small")}${toggle("glow","Glow")}</div><div class=body><div class=fold><div><div class=tiles>${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class=tile data-k=style data-v=${i}><canvas width=134 height=50></canvas>${n}</button>`).join("")}</div></div></div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}<div class=fold><div><div class=beats>${slide("Beat","react",0)}${slide("Snap back","snap",0)}</div></div></div></div></section>`;
   // Two lines, both lit until the pointer is on them. Then they are sung in a loop, and the other two dim.
   let sung=null,sungAt=0;const pics=[...panel.querySelectorAll(".pic")].map(el=>({el,tile:el.parentElement,style:el.dataset.w,rows:[...el.querySelectorAll(".two>span")].map(r=>[...r.children])}));
   for(const p of pics){
@@ -189,19 +189,19 @@ function Lyricist(stage,{still,onSettings}){
     if(!sung||still)return;const t=(n-sungAt)/1000%3.6;
     sung.rows.forEach((row,i)=>{const at=i*1.8;t>=at&&t<at+1.8?light(row,row.map((_,k)=>at+.15+k*.45),t,sung.style):plain(row,.32)});
   }
-  const fold=panel.querySelector(".fold"),sliders=[...panel.querySelectorAll("[data-r]")];
+  const folds=[...panel.querySelectorAll(".fold")],sliders=[...panel.querySelectorAll("[data-r]")];
   let W=1200,H=750,narrow=false,open=false;
   function apply(){
     for(const b of panel.querySelectorAll("[data-k]")){const on=String(look[b.dataset.k])===b.dataset.v;b.setAttribute("aria-pressed",on);if(on&&b.parentElement.matches(".seg"))b.parentElement.style.setProperty("--i",[...b.parentElement.children].indexOf(b)-1)}
     for(const b of panel.querySelectorAll("[data-t]")){b.setAttribute("aria-checked",look[b.dataset.t]);b.closest("section").classList.toggle("off",!look[b.dataset.t])}
     for(const r of sliders)r.value=look[r.dataset.r];
     panel.querySelector("label.dot").setAttribute("aria-pressed",look.back>=0&&!PRESETS.some(p=>p[1]===look.back));
-    fold.classList.toggle("shut",look.ambient);fold.inert=look.ambient;
+    for(const f of folds){f.classList.toggle("shut",look.ambient);f.inert=look.ambient}
     stage.classList.toggle("nolyrics",!look.lyrics);layout();
   }
   function layout(){
-    // Sized as if the glow tiles were always there, so the panel keeps its scale when they fold away.
-    const full=panel.scrollHeight-fold.offsetHeight+fold.querySelector(".tiles").offsetHeight;
+    // Sized as if nothing were folded, so the panel keeps its scale when Ambient folds the tiles and the beat away.
+    const full=folds.reduce((h,f)=>h-f.offsetHeight+f.firstChild.firstChild.offsetHeight,panel.scrollHeight);
     const u=W/1200,z=narrow?1:Math.min(1,(H-32)/(full||700)),docked=open&&!narrow;
     const sw=docked?1200-(332*z+16)/u:1200,column=look.lyrics?sw/2:sw;
     const set=(k,v)=>stage.style.setProperty(k,v);

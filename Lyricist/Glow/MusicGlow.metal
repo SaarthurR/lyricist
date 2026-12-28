@@ -105,9 +105,10 @@ fragment float4 musicGlowFragment(GlowVertex in [[stage_in]], constant GlowUnifo
         }
         lights /= max(tints, 0.001);
         alpha = 0.95 * (1.0 - exp(-1.5 * total));
-    } else if (style == 6) {   // Ambient: an even halo, no shapes. Sides add up instead of meeting, so the corners have no crease
-        float2 fall = exp(-pow(inset / ((0.05 + 0.40 * reach) * (1.0 + 0.45 * push)), 1.3));
-        alpha = 0.85 * (1.0 - (1.0 - fall.x) * (1.0 - fall.y));
+    } else if (style == 6) {   // Ambient: a halo that slowly swells and thins by itself and never hears the music. Sides add up instead of meeting, so the corners have no crease
+        float drift = flow(p * 1.1 + 9.0, t * 0.16);
+        float2 fall = exp(-pow(inset / ((0.05 + 0.40 * reach) * (1.0 + 0.6 * drift)), 1.3));
+        alpha = (0.85 + 0.35 * drift) * (1.0 - (1.0 - fall.x) * (1.0 - fall.y));
     } else {                   // Wave: soft swells along the border
         // Swells drift along the border in two directions at unrelated speeds, so no moment repeats.
         float2 bend = 0.10 * float2(flow(p * 1.7 + 3.0, t * 0.11), flow(p * 1.7 + 17.0, t * 0.13));
@@ -123,7 +124,7 @@ fragment float4 musicGlowFragment(GlowVertex in [[stage_in]], constant GlowUnifo
     }
     // The whole border brightens together, so no spot sticks out. A hit may go past the picked brightness:
     // capped at it, the edge was already full between beats and had no room to jump.
-    alpha = min(alpha, 0.92) * min(amount * mix(1.0, 0.45 + 1.9 * beat, react), 1.0) * u.info.y;
+    alpha = min(alpha, 0.92) * min(amount * (style == 6 ? 1.0 : mix(1.0, 0.45 + 1.9 * beat, react)), 1.0) * u.info.y;
     if (alpha < 0.002) return 0;
 
     // The four palette colors drift around the border.

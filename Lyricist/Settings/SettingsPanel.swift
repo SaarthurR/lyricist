@@ -83,16 +83,14 @@ struct SettingsPanel: View {
                     }
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(height: look.glowAmbient ? 0 : nil, alignment: .top)
-            .clipped()
-            .opacity(look.glowAmbient ? 0 : 1)
-            .padding(.bottom, look.glowAmbient ? -14 : 0)  // and its gap
-            .disabled(look.glowAmbient).accessibilityHidden(look.glowAmbient)
+            .modifier(Fold(isFolded: look.glowAmbient))
             slider("Brightness", look.$glowAmount, 0.05...1)
             slider("Depth", look.$glowReach, 0.1...1)
-            slider("Beat", look.$glowReaction, 0...1)
-            slider("Snap back", look.$glowSnap, 0...1)
+            VStack(spacing: 14) {  // Ambient doesn't hear the music
+                slider("Beat", look.$glowReaction, 0...1)
+                slider("Snap back", look.$glowSnap, 0...1)
+            }
+            .modifier(Fold(isFolded: look.glowAmbient))
         }
         .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9), value: look.glowAmbient)
     }
@@ -172,6 +170,20 @@ struct SettingsPanel: View {
         .help(name)
         .accessibilityLabel(name)
         .accessibilityAddTraits(isPicked ? .isSelected : [])
+    }
+}
+
+/// Takes a part of a 14 pt spaced stack away without removing it.
+struct Fold: ViewModifier {
+    let isFolded: Bool
+    func body(content: Content) -> some View {
+        content
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(height: isFolded ? 0 : nil, alignment: .top)
+            .clipped()
+            .opacity(isFolded ? 0 : 1)
+            .padding(.bottom, isFolded ? -14 : 0)  // and its gap
+            .disabled(isFolded).accessibilityHidden(isFolded)
     }
 }
 
