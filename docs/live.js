@@ -216,6 +216,9 @@ function Lyricist(stage,{still,onSettings,onToggle}){
     apply()};
   panel.oninput=e=>{const r=e.target;if(r.dataset.r)look[r.dataset.r]=+r.value;else look.back=parseInt(r.value.slice(1),16);apply()};
   addEventListener("keydown",e=>{if(e.key==="Escape"&&open)show(false)});
+  // A click anywhere else closes them too, and still does its own job. A drag that ends outside is not a click.
+  let press=null;addEventListener("pointerdown",e=>{press=panel.contains(e.target)||gear.contains(e.target)?null:e},true);
+  stage.closest("main").addEventListener("click",e=>{if(open&&press&&Math.hypot(e.clientX-press.clientX,e.clientY-press.clientY)<10)show(false);press=null});
 
   // Three seconds without the pointer and the controls leave, but not before the sound has been found.
   let moved=0;for(const n of["pointermove","pointerdown","focusin"])stage.addEventListener(n,()=>{moved=performance.now()});
