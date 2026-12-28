@@ -3,7 +3,7 @@
 <style>
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#f4f4f3}
 main{position:relative;height:100svh;overflow:hidden}
-h1{position:absolute;top:0;left:0;width:100%;text-align:center;line-height:1.2;letter-spacing:-.05em;padding-right:.08em;white-space:nowrap;will-change:transform}
+h1{position:absolute;top:0;left:0;width:100%;text-align:center;line-height:1.2;letter-spacing:-.05em;padding-right:.08em;white-space:nowrap;will-change:transform,opacity,filter}
 h1 i{position:absolute;pointer-events:none}
 .app{position:absolute;top:0;left:50%;display:flex;flex-direction:column;align-items:center;gap:24px;will-change:transform}
 </style>
@@ -16,22 +16,25 @@ const live=Lyricist(stage,{still,onSettings:()=>go(1)});
 
 // Two resting places: 0 = the name, 1 = the app. A pull moves with the fingers, then gets heavier; far enough, it lets go to the other one.
 const FAR=420,QUIET=160; // px of scroll that commits; ms without scroll that counts as letting go
-const SLOW=.4; // the name's speed next to the app's, when it starts
-let D,C,N,ease,small,rest=0,pull=0,y,vel=0,then=0,running=false,idle,locked=false,lastD=0,lastT=0,since=0;
+const SLOW=.4; // the name's speed next to the app's
+let D,C,N,rest=0,pull=0,y,vel=0,then=0,running=false,idle,locked=false,lastD=0,lastT=0,since=0;
+// The name's blur starts with the first pull and runs on its own slower clock, so a fast snap can't flash it away.
+let haze=0;const FADE=.24,BACK=.12; // seconds, going and coming back; about three times this from sharp to gone
+const hazeAt=()=>{const k=Math.max(0,Math.min(1,(1-y/D-.1)/.75));return k*k*(3-2*k)};
 const home=()=>rest?0:D;
 const stretch=a=>{const L=D*.8;return Math.sign(a)*L*(1-1/(Math.abs(a)/L+1))};
-// The name moves at SLOW of the app's speed and slows down, so the app catches up and slides over it. It shrinks
-// just enough to be fully behind the app at the end: no fade, so the letters stay solid and the edge stays sharp.
-const paint=()=>{app.style.transform=`translateY(${C+y}px)`;const p=1-y/D;h.style.transform=`translateY(${N-SLOW*D*p*(1-ease*p)}px) scale(${1-small*p})`};
+// The name moves at SLOW of the app's speed, so the app catches up and slides over it while it blurs away.
+const paint=()=>{app.style.transform=`translateY(${C+y}px)`;const p=1-y/D;h.style.transform=`translateY(${N-SLOW*D*p}px)`;
+  h.style.opacity=1-haze;h.style.filter=haze>.003&&haze<.997?`blur(${(haze*22).toFixed(2)}px)`:"";h.style.visibility=haze>=.997?"hidden":""};
 // While things move, and while the name is covered, the drops hold still and the glow draws half as often.
 function calm(){const moving=running;live.calm(moving);drops.forEach(d=>d.metal?.setSpeed(still||moving||rest?0:.45))}
 function run(){if(!running){running=true;calm();then=performance.now();requestAnimationFrame(tick)}}
 function tick(now){
-  let t=Math.max(0,Math.min(now-then,50))/1000;then=now;
-  const goal=home()-stretch(pull),[k,c]=pull?[1100,62]:[130,13.5];
+  let t=Math.max(0,Math.min(now-then,50))/1000;then=now;const k0=hazeAt();haze=still?k0:haze+(k0-haze)*(1-Math.exp(-t/(k0>haze?FADE:BACK)));
+  const goal=home()-stretch(pull),[k,c]=pull?[1100,62]:[95,14.5];
   if(still){y=home();vel=0}
   else for(;t>0;t-=.004){const s=Math.min(t,.004);vel+=(k*(goal-y)-c*vel)*s;y+=vel*s}
-  if(!pull&&Math.abs(goal-y)<.2&&Math.abs(vel)<4){y=goal;vel=0;running=false;calm()}
+  if(!pull&&Math.abs(goal-y)<.2&&Math.abs(vel)<4&&Math.abs(hazeAt()-haze)<.003){y=goal;haze=hazeAt();vel=0;running=false;calm()}
   paint();if(running)requestAnimationFrame(tick);
 }
 function go(to){rest=to;pull=0;run()}
@@ -40,11 +43,8 @@ function size(){
   const f=Math.min(vw*.329,vh*.62),W=narrow?vw-16:Math.min(1240,vw-48,Math.max(vh-150,200)*1.6),H=W*.625;
   const peek=narrow?120:96;                              // how much of the app shows under the name
   N=(vh-peek-f*.96)/2-f*.2;C=narrow?40:Math.max(16,(vh-H-76)/2);D=vh-peek-C;
-  small=1-Math.min(1,(W-(narrow?12:32))/(f*2.86));
-  const half=f*.48*(1-small),middle=(vh-peek)/2;         // of the letters, dots to tail
-  ease=Math.max(0,1-Math.min(SLOW*D,middle-C-half-8)/(SLOW*D));h.style.transformOrigin=`50% ${f*.68}px`;
   h.style.fontSize=f+"px";app.style.width=W+"px";app.style.marginLeft=-W/2+"px";
-  live.resize(W,H,narrow,vh-C-H-76-24);y=home();vel=0;pull=0;paint();beads();
+  live.resize(W,H,narrow,vh-C-H-76-24);y=home();vel=0;pull=0;haze=hazeAt();paint();beads();
 }
 addEventListener("wheel",e=>{
   if(e.ctrlKey||e.target.closest(".panel"))return;e.preventDefault();
