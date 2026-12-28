@@ -11,6 +11,7 @@ struct StageView: View {
     @State private var albumColors = StageView.restingColors
     @State private var spots: ColorSpots = []
     @State private var controlsVisible = true
+    @State private var isFinishing = !Look().glowAsked  // first run: until the welcome screen's last line has been read
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Dusk: shown until the first cover loads.
@@ -18,19 +19,19 @@ struct StageView: View {
     private static let settingsWidth: CGFloat = 348
 
     private var colors: [Color] { look.background == BackgroundColor.album ? albumColors : BackgroundColor.shades(of: look.background) }
-    private var isWelcoming: Bool { now.link != .ready || !look.glowAsked || now.song == nil }
+    private var isWelcoming: Bool { now.link != .ready || !look.glowAsked || now.song == nil || isFinishing }
 
     var body: some View {
         GeometryReader { geo in
             let docked = settingsOpen && geo.size.width > 980
             let size = CGSize(width: geo.size.width - (docked ? Self.settingsWidth : 0), height: geo.size.height)
             ZStack {
-                if isWelcoming { WelcomeView(size: size, colors: colors).transition(.opacity) }
+                if isWelcoming { welcome(in: size).transition(.opacity) }
                 else { song(in: size).transition(.opacity) }
             }
             .frame(width: size.width, height: size.height)
             .overlay(alignment: .topTrailing) { corner }
-            .animation(.easeInOut(duration: 0.6), value: isWelcoming)
+            .animation(.easeInOut(duration: 1), value: isWelcoming)
         }
         .contentShape(.rect)
         .contextMenu {
@@ -61,6 +62,15 @@ struct StageView: View {
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
         .task { await hideControlsWhenIdle() }
+        .onChange(of: look.glowAsked) { _, asked in
+            guard asked else { return }
+            Task {  // the line waits until macOS's question about the sound is out of the way
+                try? await Task.sleep(for: .seconds(0.8))
+                while !NSApp.isActive, Demo.coverPath == nil { try? await Task.sleep(for: .seconds(0.2)) }
+                try? await Task.sleep(for: .seconds(2.6))
+                isFinishing = false
+            }
+        }
         .onChange(of: now.isPlaying) { withAnimation(.easeOut(duration: 0.25)) { controlsVisible = true } }
         .task(id: now.artwork) {
             // Off the main thread: 80 to 220 ms, a visible hitch on every skip.
@@ -69,6 +79,12 @@ struct StageView: View {
                 try? artwork.dominantColors(with: .best, algorithm: .kMeansClustering)
             }.value
             if let found, !found.isEmpty, !Task.isCancelled { albumColors = found.map(Self.deepened) }
+        }
+    }
+
+    private func welcome(in size: CGSize) -> some View {
+        WelcomeView(size: size, colors: colors) { scroll in  // the background moves on with it
+            withAnimation(scroll) { spots = spots.map { .random(withColor: $0.color) } }
         }
     }
 

@@ -12,12 +12,14 @@ final class Demo: Player {
     private static let script = UserDefaults.standard.string(forKey: "demoSong")
         .flatMap { try? JSONDecoder().decode(Script.self, from: Data(contentsOf: URL(filePath: $0))) }
 
-    static let lines: [LyricLine] = script?.lines ?? [
+    /// Invented, so they may be shown anywhere: the welcome screen scrolls past them too.
+    static let words = [
         "We left the porch light burning", "for the long way home", "Every window on the river", "was a yellow telephone",
         "And I heard you in the static", "like a station coming through", "Half the words were weather", "and the other half were you",
         "So turn it up, turn it over", "let the needle find the line", "I'll be reading from the paper", "that you folded into mine",
         "We left the porch light burning", "and it hasn't gone out yet",
-    ].enumerated().map { LyricLine(startTime: 2000 + Double($0) * 3200, words: $1) }
+    ]
+    static let lines: [LyricLine] = script?.lines ?? words.enumerated().map { LyricLine(startTime: 2000 + Double($0) * 3200, words: $1) }
 
     private static let launched = Date.now
     private var startedAt = Demo.launched - (Demo.script?.startMS ?? 0) / 1000, heldMS: Double? = nil
