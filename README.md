@@ -18,8 +18,8 @@ Pick how the words light up, the background, and the glow: six kinds along the e
 
 You need a Mac with Apple silicon, macOS 15 or later, and the Spotify app.
 
-1. [Download Lyricist](https://github.com/SaarthurR/lyricist/releases/latest/download/Lyricist.zip), unzip it, and drag it to Applications.
-2. Open it. macOS stops it the first time, because it isn't notarized by Apple.
+1. [Download Lyricist](https://github.com/SaarthurR/lyricist/releases/latest/download/Lyricist.dmg), open it, and drag Lyricist to Applications.
+2. Open Lyricist from Applications. macOS stops it the first time, because it isn't notarized by Apple.
 3. Go to System Settings > Privacy & Security, scroll down, and click **Open Anyway**.
 
 After that it updates itself.
