@@ -27,15 +27,27 @@ check(untimed.lit(at: 200, count: 9).allSatisfy { $0 == 255 }, "a short line wit
 func glow(snap: Float) -> [Float] {
     var motion = GlowMotion(), kick = AudioFeatures.silence
     return (0..<30).map { frame in
-        kick.onset = exp(-Float(frame) / 60 / 0.13)
-        _ = motion.update(kick, elapsed: 1.0 / 60)
-        return motion.beat(kick, reaction: 1, snap: snap, elapsed: 1.0 / 60)
+        kick.onset = frame < 3 ? 1 : 0
+        return (motion.beat(kick, reaction: 1, snap: snap, elapsed: 1.0 / 60) - GlowMotion.rest) / (1 - GlowMotion.rest)
     }
 }
 let slow = glow(snap: 0), fast = glow(snap: GlowMotion.spikesFrom), spike = glow(snap: 1)
 check(slow[2] > 0.7 && fast[2] > 0.7, "the glow jumps on a kick")
 check(fast[15] < 0.25 && slow[15] > 0.6, "snap back decides how fast it lets go")
 check(spike[..<4].max()! > 1 && spike[7] < 0.3 && spike[12] < 0.05, "full snap back is a spike: past full on the kick, gone right after")
+
+func loudestHit(_ sound: (Float) -> Float) -> Float {
+    let analyzer = AudioFeatureAnalyzer(), samples = (0..<144_000).map { sound(Float($0) / 48_000) }
+    return stride(from: 2048, through: samples.count, by: 800).map { end in
+        let part = Array(samples[end - 2048..<end])
+        return (end, analyzer.analyze(left: part, right: part, sampleRate: 48_000, elapsed: 1.0 / 60).onset)
+    }.filter { $0.0 > 48_000 }.map(\.1).max()!
+}
+let tone = { (hz: Float, time: Float) in sin(2 * .pi * hz * time) }
+let note = { (time: Float) in min(1, time.truncatingRemainder(dividingBy: 0.75) / 0.08) * min(1, max(0, (0.6 - time.truncatingRemainder(dividingBy: 0.75)) / 0.1)) }
+check(loudestHit { 0.6 * exp(-$0.truncatingRemainder(dividingBy: 0.5) / 0.09) * tone(50, $0.truncatingRemainder(dividingBy: 0.5)) } > 0.6, "a kick moves the glow")
+check(loudestHit { 0.35 * tone(55, $0) } < 0.05, "a held bass note doesn't")
+for hz in [Float(180), 440] { check(loudestHit { 0.3 * note($0) * tone(hz, $0) } < 0.15, "singing at \(hz) Hz doesn't") }
 
 // Glow styles crossfade: always one full glow in total, done in about a third of a second, also when the pick changes halfway.
 var shares = GlowMotion.only(0, of: 8)

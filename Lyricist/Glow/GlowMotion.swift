@@ -6,6 +6,7 @@ public struct GlowMotion {
     private var frame = AudioFeatures.silence
     private var bassReference: Float = 0.55
     private var beat: Float = 0
+    private var pulse: Float = 0
     private var held: Float = 0
     public init() { }
 
@@ -34,12 +35,12 @@ public struct GlowMotion {
         return frame
     }
 
-    /// Call after `update`. High reaction rises right on the kick, high snap lets go right after it.
-    /// Either one takes the hit before it is smoothed. 0...1, and up to 1.5 when snap is past `spikesFrom`.
+    public static let rest: Float = 0.2
+
+    /// High reaction rises right on the kick, high snap lets go right after it. In between the glow stays at `rest`. 0...1, and up to 1.4 when snap is past `spikesFrom`.
     public mutating func beat(_ input: AudioFeatures, reaction: Float, snap: Float, elapsed: Float) -> Float {
-        let sharp = max(reaction,min(1,snap/Self.spikesFrom))
-        let onset = frame.onset+(input.onset-frame.onset)*sharp
-        return follow(min(1,onset+(0.35-0.25*sharp)*frame.bass),reaction: reaction,snap: snap,elapsed: elapsed)
+        pulse = max(input.onset,pulse*exp(-elapsed/(0.11+0.72*(1-min(1,snap/Self.spikesFrom)))))
+        return Self.rest+(1-Self.rest)*follow(pulse,reaction: reaction,snap: snap,elapsed: elapsed)
     }
 
     /// How much of each glow style is drawn. A new pick fades in over the old one, also halfway through another fade.

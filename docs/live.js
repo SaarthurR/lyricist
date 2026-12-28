@@ -9,8 +9,8 @@ const SONG={
   from:6.5,length:30,  // where the preview starts in the song, and how long it is
   // When each word starts in the preview, by line.
   times:[[.5,.94,1.12,1.42,2.08,2.56,2.74],[3.96,5.28,6.48],[7.4,7.8,7.94,8.26,8.82,9.46,9.64],[10.78,12.26],[25.3,25.9,26.5,26.9,27.2,27.68,28.26,28.48,28.68,28.88]],
-  // What the app's analyzer hears, 30 times a second: bass hit, bass.
-  beat:Uint8Array.from(atob("AAAAAAAA/2//b+hu0W6+bqtumm6MboBudm9scGFwWXFNcEdwQ3I7cTRxKGotcilyJnNXhkxiPH4ubk6KPHNCiTNwLoQjdxt6FW9TlKKOfnlhbUt7OngtfyJ9G3sUejWQKX8fbC+QgbBkf01wPIAujiSHG4QVghCGDIkJiQeKBYQEhwOHAoQQjwyMCYoIjQaKBIgDhAKFCo8LhQl9B3EFfASBA4YCghaQEYwYkiiKMJ05oSyDIpYafhSND4IMiAmOB3wTlA6OP5MwnCV8HWkWbRFgDVsKUQhhBm4EWwNHAl8CcQh4IG4kSxxWFWIQaA1vCmcHZwZfBFwDXQJXLXopdR9vPWwvcCRzHHUVbxFuDXIKXwdJGnRIcTd/K3shehl2FG4PTR1VFnQ/hDFWPncwdSV3Rok2gCp6IXAZfCduHnsXexJ1DnoLajqMOY4zjF1qSHM3TCtkQIFrnlN8VnxoolGXPoUwZyVsHWQWfBFwDXAKcgh2BnkEcQN1AnkCcwFxAXUBdABsAGoAbwBvAGwAcQBtAGwAcABsWn5sndrL0M+tyZDDhMRowFG1PqIwjCWFHYcWdRGDDYMKfwh6BmwEbAN3AnwCfAF5AXgBegB2EYoPigx1CXoHdh+OPJQukyN+G4IVixCKIokahhSJD4EMcAmCEIxEoTqfLZQigC+fLJIidEWmNoYqkySdG4kVkBmQE4oPkAuJCYoHjQWFBIwDjAKFAYQBfwGCAIMAfgB+AH4AhACHAHwAhAB6AG8AaQBuGYsWdBGFGn8VizaYVqVDkoC4Y5JMijtxLpB1tVqkaLVQn2e5T5NhvUuLOnYtbCJdG24UZhBzDHYJbgdqBWUEagNpAm0CYwFjAWIAYgB0AHMAcQBqAGMAYgBbNWMtg3KdWGdEfTSBKHkfZGCbaaFdoVSgQZIyjyZkHmUXahJoDWQKXQhjBnEFbwR5A3ECdQl7DH0JdROBLoskgzWHL5A1lCmLIHsYiROBDngLhQxtCXcHewZ6BFxVnWOlTX1YfESTNV4pOB86GEgTSQ5OC0gITQZMBUEERwNSAksBTAE/ATAAKAAmACwAEwA2AEQAOAAiAB3/tf//////////////////+v/j/83/uf+n/5f/iP97/2//ZP9a/1H/SP9B/zr/M/8u/yn/JP8g/xz/GP8V/xL/D/8N/wv/Cf8H/wX/BP8D1QKAAlEBJgEdABEACwAJAAkABQAUAA0AAgAGAAgACAARAAwABgAKAAcAAgAEAA0ACQAl////////////////////////7//Y/8T/sf+g/5D/gv91/2r/X/9PrT1rLy4kFhwMFgYRBQ0ECgMHAQYABAIDAAIAAgABAAEBAQAAAP/x//////////////////////H/2v/F/7L/of+R/4P/dv9q/2D/Vv9N/0X/Pv83/zH/LP8n/yL/Hv8a/xf/FP8R/w7/DP8K/wj/Bv8F/wS8A3sCUQEhARkBBwAHAAMABQACAAIAAQAAAAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqFz////////////////////////z/9z/x/+0/6L/k/+E/3f/a/9h/1GUPmQwLCULHQsWBBEEDQQKAQgEBgIEAgMEAgACAwEEAQABAAAA////////////////////////7P/W/8H/r/+e/4//gf90/2j/Xv9U/0z/RP89/zb/MP8r/yb/If8d/xr/Fv8T/xD/Dv8M/wr/CP8G/wX/A6oDdAJOASEBFAETAAMAAwANABEACQALAAYABwALAAIABQAJAAAAAwAAAAIAAQAAAAD/mf///////////////////////+z/1v/B/6//nv+O/4H/dP9o/17/SHc4XisxIQwaChQJDwQMAwkBBwAFAAQAAwACAAIAAQABAAAAAAD////////////////////////r/9T/wP+t/53/jf+A/3P/Z/9d/0/9S/9D/zz/Nv8w/yr/Jv8h/x3/Gf8W/xP/EP8O/wz/Cf8I/wb/BP8DpAJpAkkBIgEQAQUABAACAAMABgABAAEAFgApABwACAARAAoABgAPAAEAAAAAAAAAAP/M//////////////////////7/5v/Q/7z/qv+a/4v/ff9x/2X/W/9GdjZYKjYgBhkLEx8PTwsqCRIHBwUSBAwDCAILARABPQESAAIABf/////////////////////u/9f/w/+w/5//kP+C/3X/af9f/1X/TP9E/z3/Nv8x/yv/Jv8f/R7/Gv8X/xT/Ef8O/wz/Cv8I/wb/Bf8D/wOVAl4BRAEqAQ8AEgAOAA4ADgAMAAIABQAsWIJgiEqCOn4zfid5HlkXShI/DjkKPAg+/+b/////////////9f/e/8n/tv+k/5T/hv94/23/"),c=>c.charCodeAt(0)),
+  // What the app's analyzer hears, 30 times a second: kicks.
+  beat:Uint8Array.from(atob("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD9/////7TYhjt1SwBELgAAAAAAABwABgBLKQAEAAAtGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////9n/t8yOi4AVVgAWAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////532w0uhgApDRgAAAAADAAB1VwAAAAA/JwAkCQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADr/////////5uPLfZ4XVAAiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////+L/4HK7jhxaRQAAEwAAJwBbcwBZAAA2GwApGgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABy/////////9zzcLJFfCkyLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////////2IrToDOEdQAWLAAADzcAPgBmNgAtHQA5HgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4////////8P/i8Z+ikoAJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////5ryx2y1lSlYZQAADgAAGAB9SQAAAAAwFwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/////////lpsWxoqYmMgA="),c=>c.charCodeAt(0)),
   colors:[0xb3a6a4,0x7c7a70,0x43403f,0x8e8a85,0x5d5452],
 };
 const FRAG=`#version 300 es
@@ -79,14 +79,13 @@ const crossfade=(share,to,dt)=>{const k=1-Math.exp(-dt/.12),s=share.map((v,i)=>v
 const breath=t=>.32+.16*Math.sin(t*.62)+.1*Math.sin(t*.97+1),CALM=.35,mix=(a,b,k)=>a+(b-a)*k;
 
 /** GlowMotion.swift: rises right on the kick, lets go as fast as Snap back says. */
+const REST=.2;
 function follower(){
-  let onset=0,bass=0,ref=.55,beat=0,held=0;
-  return(hit,low,reaction,snap,dt)=>{
-    const to=(v,g,a,r)=>v+(g-v)*(1-Math.exp(-dt/(g>v?a:r)));
-    ref=to(ref,low,.35,4);bass=to(bass,low*Math.min(1,.55/Math.max(.55,ref)),.08,.28);onset=to(onset,hit,.055,.22);
-    const F=.75,sharp=Math.max(reaction,Math.min(1,snap/F)),spike=Math.max(0,(snap-F)/(1-F));
-    const h=Math.min(1,onset+(hit-onset)*sharp+(.35-.25*sharp)*bass);held+=(h-held)*(1-Math.exp(-dt/.05));
-    const goal=h+(Math.min(1.5,Math.max(0,h-held)*2.5)-h)*spike,a=.14-.125*reaction,r=.9*Math.pow(.055,Math.min(1,snap/F));
+  let pulse=0,beat=0,held=0;
+  return(hit,reaction,snap,dt)=>{
+    const F=.75,near=Math.min(1,snap/F),spike=Math.max(0,(snap-F)/(1-F));
+    pulse=Math.max(hit,pulse*Math.exp(-dt/(.11+.72*(1-near))));held+=(pulse-held)*(1-Math.exp(-dt/.05));
+    const goal=pulse+(Math.min(1.5,Math.max(0,pulse-held)*2.5)-pulse)*spike,a=.14-.125*reaction,r=.9*Math.pow(.055,near);
     return beat+=(goal-beat)*(1-Math.exp(-dt/(goal>beat?a+(.012-a)*spike:r+(.02-r)*spike)));
   };
 }
@@ -273,8 +272,8 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   function tick(n){
     requestAnimationFrame(tick);
     const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);share=crossfade(share,look.style,dt);
-    const slow=still?1:1-Math.exp(-dt/.3);ambient=mix(ambient,+look.ambient,slow);speed=mix(speed,look.ambient?still?0:look.move:1,slow);flowT+=dt*speed;const t=time(),b=Math.min(SONG.beat.length/2-1,Math.floor(t*30));
-    const heard=playing?hear(SONG.beat[b*2]/255,SONG.beat[b*2+1]/255,eased.react,eased.snap,dt):hear(0,0,eased.react,eased.snap,dt),beat=mix(heard,breath(flowT),ambient);
+    const slow=still?1:1-Math.exp(-dt/.3);ambient=mix(ambient,+look.ambient,slow);speed=mix(speed,look.ambient?still?0:look.move:1,slow);flowT+=dt*speed;const t=time(),b=Math.min(SONG.beat.length-1,Math.floor(t*30));
+    const heard=REST+(1-REST)*hear(playing?SONG.beat[b]/255:0,eased.react,eased.snap,dt),beat=mix(heard,breath(flowT),ambient);
     const want=look.glow&&(playing||look.ambient)?1:0;on+=(want-on)*(1-Math.exp(-dt/(want>on?.65:1.15)));
     if(look.drift&&!still){spotT+=dt/look.drift;if(spotT>=1){spotT=0;spotsA=spotsB;spotsB=spotsA.map(random)}const k=spotT*spotT*(3-2*spotT);spots=ease(spotsA,spotsB,k)}
     const goal=target(),k=1-Math.exp(-dt/.25);shown={back:ease(shown.back,goal.back,k),col:ease(shown.col,goal.col,k)};
@@ -282,7 +281,7 @@ function Lyricist(stage,{still,onSettings,onToggle}){
     if(!calm||turn++%2)draw({...v,...eased,react:mix(eased.react,CALM,ambient),beat,on:still?1:on,share});
     sing(t);showTime(t,dt);singPicture(n);stage.classList.toggle("rest",playing&&!open&&(heard>0||gone)&&n-moved>3000);
     if(open&&frame++%2===0&&drawMini){
-      const beat=mix(hearTile(Math.exp(-3.2*(n/1000*1.2%1)),0,.4,.15,dt*2),breath(flowT),ambient);
+      const beat=mix(hearTile(Math.exp(-3.2*(n/1000*1.2%1)),.4,.15,dt*2),breath(flowT),ambient);
       pictures.forEach((c,i)=>{drawMini({...v,tile:1,amount:1,reach:1,beat,react:.4,on:1,share:only(i)});c.drawImage(mini,0,0)});
     }
   }

@@ -16,11 +16,10 @@ public struct AudioFeatures {
     }
 }
 
-/// Absolute PCM loudness, spectrum and positive bass onset. No clock-generated motion.
+/// Loudness, spectrum and kicks (`onset`). No clock-generated motion.
 public final class AudioFeatureAnalyzer {
     private let spectrum = SpectrumAnalyzer()
-    private var bassBaseline: Float = 0
-    private var pulse: Float = 0
+    private var kicks = KickDetector()
     public init() { }
 
     public func analyze(left: [Float], right: [Float], sampleRate: Double, elapsed: Float) -> AudioFeatures {
@@ -35,9 +34,7 @@ public final class AudioFeatureAnalyzer {
         let bass = bands[0..<18].max() ?? 0
         let mids = bands[18..<46].max() ?? 0
         let treble = bands[46..<64].max() ?? 0
-        let onset = min(1, max(0, bass-bassBaseline-0.015)*2.8)
-        bassBaseline += (bass-bassBaseline)*(1-exp(-dt/0.35))
-        pulse = max(onset, pulse*exp(-dt/0.13))
+        let onset = kicks.hear(zip(left, right).map { ($0+$1)/2 }, sampleRate: Float(sampleRate), elapsed: dt)
         let source = leftRMS >= rightRMS ? left : right
         let waveform = (0..<64).map { index -> Float in
             var sum: Float = 0
@@ -45,6 +42,36 @@ public final class AudioFeatureAnalyzer {
             return max(-1, min(1, sum/32*4))
         }
         return AudioFeatures(bands: bands, waveform: waveform, rms: rms,
-                             bass: bass, mids: mids, treble: treble, onset: pulse)
+                             bass: bass, mids: mids, treble: treble, onset: onset)
+    }
+}
+
+/// Hits below 100 Hz, under where voices sing, against the loudest one lately. A held bass note is no hit, and neither is a song's faint rumble.
+private struct KickDetector {
+    private var loudest: Float = 0, whole: Float = 0, before: Float = 0
+
+    mutating func hear(_ samples: [Float], sampleRate: Float, elapsed: Float) -> Float {
+        var low = samples
+        for q in [Float(0.54), 1.31] { Self.lowPass(&low, at: 100, q: q, sampleRate: sampleRate) }
+        let now = Self.rms(low.suffix(1024))
+        func follow(_ value: Float, _ target: Float) -> Float { value+(target-value)*(1-exp(-elapsed/(target > value ? 0.05 : 4))) }
+        loudest = follow(loudest, now); whole = follow(whole, Self.rms(samples[...]))
+        let level = now/max(loudest, 0.004)
+        let share = max(0, min(1, (loudest/max(whole, 0.004)-0.06)/0.19))
+        let hit = min(1, max(0, level-before-0.08)*2.6)*share*share*(3-2*share)
+        before += (level-before)*(1-exp(-elapsed/0.3))
+        return hit
+    }
+
+    private static func rms(_ x: ArraySlice<Float>) -> Float { sqrt(x.reduce(0) { $0+$1*$1 }/Float(x.count)) }
+
+    private static func lowPass(_ x: inout [Float], at hz: Float, q: Float, sampleRate: Float) {
+        let w = 2*Float.pi*hz/sampleRate, alpha = sin(w)/(2*q), a0 = 1+alpha
+        let b = (1-cos(w))/2/a0, a1 = -2*cos(w)/a0, a2 = (1-alpha)/a0
+        var x1: Float = 0, x2: Float = 0, y1: Float = 0, y2: Float = 0
+        for i in x.indices {
+            let y = b*(x[i]+2*x1+x2)-a1*y1-a2*y2
+            (x2, x1, y2, y1) = (x1, x[i], y1, y); x[i] = y
+        }
     }
 }
