@@ -1,0 +1,23 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Lyricist</title><link rel=icon href=icon.png><meta name=description content="Full screen lyrics for Spotify on your Mac.">
+<style>
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,p{text-wrap:balance}
+a{color:inherit}
+img{display:block;max-width:100%}
+.get{display:inline-flex;align-items:center;height:52px;padding:0 26px;border-radius:26px;background:#fff;color:#1b1024;font-size:17px;font-weight:600;text-decoration:none;transition:transform .15s ease-out}
+.get:active{transform:scale(.96)}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+body{color:#18181a;background:linear-gradient(#fafafa,#e9e9ea 55%,#cfd0d3) fixed}
+main{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:32px;padding:48px 24px;text-align:center}
+h1{font-size:clamp(48px,6vw,88px);line-height:1;letter-spacing:-.05em}
+video{display:block;width:min(1120px,100%,calc((100svh - 300px)*1.6));aspect-ratio:1.6;object-fit:cover;border-radius:16px;box-shadow:0 2px 6px #0002,0 40px 90px -20px #0007}
+.get{background:#18181a;color:#fff}
+@media(max-width:760px){main{justify-content:center}video{width:100%}}
+</style>
+<main><h1>Lyricist</h1>
+<video src=preview.mp4 poster=preview.jpg autoplay muted loop playsinline aria-label="Lyricist playing War Hero by Don Toliver, with the lyrics lighting up"></video>
+<a class=get href="https://github.com/SaarthurR/lyricist#install">Get it for Mac</a></main>
+<script>if(matchMedia("(prefers-reduced-motion: reduce)").matches){const v=document.querySelector("video");v.autoplay=false;v.pause()}</script></html>
