@@ -109,22 +109,14 @@ video,canvas{display:block}
 .panel input[type=range]{position:relative;z-index:2;appearance:none;-webkit-appearance:none;width:100%;height:16px;margin:0;background:none;border-radius:8px;touch-action:none;cursor:pointer}
 .panel input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;opacity:0}
 .panel input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;opacity:0}
-.narrow .stage:not(.tall) .play,.narrow .stage:not(.tall) .times,.low .open .controls{display:none!important}
+.narrow .play,.narrow .times,.low .open .controls{display:none!important}
 .narrow .corner{top:6px;right:6px}
 .narrow .panel .seg button,.low .panel .seg button{height:28px;line-height:28px}
 .narrow .slide,.narrow .panel input[type=range],.low .panel .slide,.low .panel input[type=range]{height:28px}
 .narrow .time{margin-top:2px;height:20px}
-/* A phone held up: cover, name, then the words under them. */
-.narrow .stage{border-radius:24px;transition:height .5s cubic-bezier(.3,1,.4,1)}
-.tall .song{width:100%;flex-direction:column}
-.tall .side{flex:0 0 auto;padding-top:54px}
-.tall.nolyrics .side{flex-grow:1;padding-top:0}
-.tall .cover{border-radius:14px}
-.tall .name{font-size:22px;margin-top:18px}.tall .artist{font-size:16px;margin-top:2px}
-.tall .controls .time{margin-top:12px}
-.tall .words{margin:4px 5% 0}
-.tall.nolyrics .words{margin:0}
-.tall .words button{padding-right:calc(20*var(--l))}
+.narrow .stage{border-radius:20px}
+.narrow .name{font-size:max(13px,calc(var(--side)*.0545*var(--u)));margin-top:10px}
+.narrow .artist{font-size:max(11px,calc(var(--side)*.038*var(--u)));margin-top:0}
 /* A phone on its side: the buttons move beside the app, the settings lie over it at full size. */
 .low .foot{position:absolute;left:calc(100% + 24px);top:50%;margin-top:-34px;white-space:nowrap}
 .low .code{left:50%;top:60px;margin-left:-22px}
