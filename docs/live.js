@@ -3,7 +3,7 @@
  * (MIT, Jacob Mobin) and the background from RandomPathAnimation (Alexey Vorobyov): see licenses/.
  * The words come from LRCLIB while the page runs, like in the app. */
 const SONG={
-  sound:"",  // empty = silent, no Sound button
+  sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1a/95/19/1a9519ee-ec6f-2088-6fe6-72e0222425f8/mzaf_777088622828087552.plus.aac.p.m4a",  // empty = silent, no Sound button
   page:"https://music.apple.com/us/album/war-hero/6844289979?i=6844290383",
   words:"https://lrclib.net/api/get/41963218",
   from:6.5,length:30,  // where the preview starts in the song, and how long it is
