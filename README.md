@@ -25,8 +25,10 @@ Pick how the words light up, the background, and the glow: six kinds along the e
 You need a Mac with Apple silicon, macOS 15 or later, and the Spotify app.
 
 1. [Download Lyricist](https://github.com/SaarthurR/lyricist/releases/latest/download/Lyricist.dmg), open it, and drag Lyricist to Applications.
-2. Open Lyricist from Applications. macOS stops it the first time, because it isn't notarized by Apple.
-3. Go to System Settings > Privacy & Security, scroll down, and click **Open Anyway**.
+2. Open Lyricist from Applications. macOS blocks it the first time, because it isn't notarized by Apple. The message only offers Done and Move to Trash: click **Done**.
+3. Open System Settings > Privacy & Security and scroll down to Security. Next to "Lyricist was blocked", click **Open Anyway**, then confirm with your password.
+
+No Open Anyway there? Try to open Lyricist once more, click Done, and look again. macOS only shows the button for a while after a blocked open.
 
 After that it updates itself.
 

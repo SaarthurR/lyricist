@@ -5,6 +5,9 @@ video,canvas{display:block}
 .get{display:inline-flex;align-items:center;height:52px;padding:0 26px;border-radius:26px;background:#18181a;color:#fff;font-weight:600;text-decoration:none;transition:transform .15s ease-out}
 .get:active{transform:scale(.96)}
 .foot{position:relative}
+.first{position:absolute;top:62px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;opacity:.6}
+.first a{color:inherit;text-underline-offset:2px}
+.narrow .first,.low .first{display:none} /* a phone can't open it anyway */
 .code{position:absolute;left:calc(100% + 6px);top:4px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;opacity:.45;transition:opacity .2s}
 .code:hover,.code:focus-visible{opacity:1}
 .code svg{width:22px;height:22px;fill:#18181a}
