@@ -12,7 +12,7 @@ video,canvas{display:block}
 /* The app, live. Sizes come from the app itself (StageView, CoverView, SettingsPanel) at 1200 x 750; --u is one of its points. */
 .stage{position:relative;width:100%;border-radius:16px;overflow:hidden;background:#6f6b66;color:#fff;box-shadow:0 1px 2px #0002,0 56px 80px -36px #0007;user-select:none;-webkit-user-select:none}
 .stage>canvas,.stage>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.stage button,.panel button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out,background .15s,opacity .2s}
+.stage button,.panel button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out,background .15s,opacity .2s,color .15s}
 .stage button:active,.panel button:active{transform:scale(.94)}
 .stage :focus-visible,.panel :focus-visible{outline:2px solid #fff;outline-offset:2px}
 .song{position:absolute;inset:0 auto 0 0;width:calc(var(--sw)*var(--u));display:flex;transition:width .5s cubic-bezier(.3,1.1,.4,1)}
@@ -44,7 +44,7 @@ video,canvas{display:block}
 .stage .words button.on{opacity:1}
 .stage .words button:not(.on):hover{opacity:.8;filter:none!important}
 .fill{color:#0000;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(90deg,#fff calc(var(--p)*(100% + 1.1em) - 1.1em),#ffffff52 calc(var(--p)*(100% + 1.1em)));padding:.1em 0;margin:-.1em 0;-webkit-box-decoration-break:clone}
-.panel{box-sizing:border-box;width:332px;padding:20px;border-radius:22px;background:#00000047;border:1px solid #ffffff1a;backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);box-shadow:0 12px 30px #0004;color:#fff;font-size:13px;line-height:1.2;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.panel{box-sizing:border-box;width:332px;padding:20px;border-radius:22px;background:linear-gradient(160deg,#ffffff14,#fff0 40%),#0000004d;backdrop-filter:blur(28px) saturate(1.8);-webkit-backdrop-filter:blur(28px) saturate(1.8);box-shadow:inset 0 1px 0 #ffffff47,inset 0 0 0 .5px #ffffff38,inset 0 -1px 0 #ffffff14,0 16px 40px #0005;color:#fff;font-size:13px;line-height:1.2;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .stage .panel{position:absolute;top:16px;right:16px;transform-origin:top right;transform:scale(var(--z))}
 .panel{transition:opacity .3s,translate .5s cubic-bezier(.3,1.1,.4,1),visibility 0s}
 .panel.shut{opacity:0;translate:24px 0;visibility:hidden;transition:opacity .2s,translate .3s,visibility 0s .3s}
@@ -55,12 +55,14 @@ video,canvas{display:block}
 .row>b{font-size:14px;font-weight:600;margin-right:auto}.row>strong{font-size:20px;margin-right:auto}
 .row>span{width:76px;flex:none;opacity:.75}
 .panel .quiet{height:28px;padding:0 12px;border-radius:14px;background:#ffffff1f;font-size:12px;font-weight:500;display:grid;place-items:center}
+.panel .quiet:hover{background:#ffffff38}
 .panel .quiet.x{width:28px;padding:0}.quiet svg{width:12px;height:12px;stroke:#fff;stroke-width:3;stroke-linecap:round}
 .off .body,.off .seg{opacity:.35;pointer-events:none}
 .body{display:flex;flex-direction:column;gap:14px;transition:opacity .2s}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .panel .tile{text-align:center;font-size:12px;color:#ffffffb3}
 .tile>:first-child{display:block;box-sizing:border-box;width:100%;height:56px;border-radius:12px;border:2px solid #0000;padding:1px;margin-bottom:5px;transition:border-color .15s}
+@media(hover:hover){.panel .tile:hover{color:#fff}.tile:hover>:first-child{border-color:#ffffff59}.panel .dot:hover>i{transform:scale(1.14)}.panel .seg button:hover{opacity:1}.panel .switch:hover{filter:brightness(1.12)}.get:hover{transform:scale(1.03)}}
 .tile[aria-pressed=true]{color:#fff;font-weight:600}.tile[aria-pressed=true]>:first-child{border-color:#fff}
 .tile>.pic{position:relative;display:grid;place-content:center;font-size:13px;line-height:1.25;font-weight:700;font-style:normal;color:#fff;text-align:left;letter-spacing:-.01em}
 .pic:before{content:"";position:absolute;inset:1px;border-radius:9px;background:#00000059}
@@ -68,19 +70,19 @@ video,canvas{display:block}
 .tile canvas{border-radius:12px}
 .dots{display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;row-gap:12px}
 .panel .dot{position:relative;width:40px;height:40px;border-radius:50%;border:2px solid #0000;padding:2px}
-.panel .dot{transition:transform .12s ease-out,border-color .2s}.dot>i{transition:background .2s}
+.panel .dot{transition:transform .12s ease-out,border-color .2s}.dot>i{transition:background .2s,transform .15s ease-out}
 .dot[aria-pressed=true]{border-color:#fff!important}
 .dot>i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff29;font:600 18px/1 system-ui;font-style:normal}
 .dot input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .seg{position:relative;display:flex;flex:1;background:#ffffff1a;border-radius:8px;padding:2px;transition:opacity .2s}
 .row .seg.small{flex:none;width:136px}
 .panel .seg button{position:relative;flex:1;min-width:0;text-align:center;height:20px;line-height:20px;border-radius:6px;font-size:12px}
-.seg button[aria-pressed=true]{font-weight:600}
+.panel .seg button{opacity:.7}.panel .seg button[aria-pressed=true]{font-weight:600;opacity:1}
 /* One pill of glass that slides to the pick: lit from above, a thin bright rim. */
 .seg>i{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/var(--n));border-radius:6px;background:linear-gradient(#ffffff4d,#ffffff2e);box-shadow:inset 0 .5px 0 #ffffff80,inset 0 0 0 .5px #ffffff29,0 1px 3px #0003;transform:translateX(calc(var(--i)*100%));transition:transform .4s cubic-bezier(.3,1.1,.4,1)}
-/* The glow tiles and the beat sliders fold away for Ambient. The 4px keep the focus ring from being cut off. */
+/* Sensitivity and Snap back make room for Movement in Ambient, and back. The 4px keep the focus ring from being cut off. */
 .fold{display:grid;grid-template-rows:1fr;margin:-4px -4px -18px;transition:grid-template-rows .4s cubic-bezier(.3,1,.4,1),opacity .25s}
-.fold>div{min-height:0;overflow:hidden}.fold .tiles,.beats{padding:4px 4px 18px}.beats{display:grid;gap:14px}
+.fold>div{min-height:0;overflow:hidden}.beats{padding:4px 4px 18px}.beats{display:grid;gap:14px}
 .fold.shut{grid-template-rows:0fr;opacity:0}
 .panel .switch{width:34px;height:20px;border-radius:10px;background:#ffffff2e;position:relative}
 .switch:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
@@ -92,6 +94,10 @@ video,canvas{display:block}
 .slide>i{position:absolute;z-index:1;left:0;right:16px;height:16px;transform:translateX(calc(var(--v)*100%));pointer-events:none}
 .slide>i:before{content:"";display:block;width:16px;height:16px;border-radius:8px;background:#fff;box-shadow:0 1px 3px #0006,inset 0 0 0 .5px #fff;transition:transform .25s cubic-bezier(.3,1.4,.4,1),background .2s}
 .slide:has(input:active)>i:before{transform:scale(1.5,1.2);background:#ffffffa6}
+/* Tip.swift */
+.tip{pointer-events:none;height:24px;padding:0 9px;border-radius:12px;background:#0009;backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);box-shadow:inset 0 .5px 0 #ffffff59,inset 0 0 0 .5px #ffffff26,0 2px 8px #0003;color:#fff;font-size:12px;font-weight:500;line-height:24px;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:0}
+.tip{position:absolute;z-index:9;left:0;top:0;user-select:none;-webkit-user-select:none}
+.tip.on{opacity:1;transition:opacity .12s ease-out .5s}
 /* The time bar, as in TimelineBar.swift: thin, a small dot, both grow under the pointer. */
 .time{flex:none;width:100%;height:14px;margin:calc(18*var(--u)) 0 0}
 .time:before,.time:after{border-radius:3px;transition:height .15s ease-out}

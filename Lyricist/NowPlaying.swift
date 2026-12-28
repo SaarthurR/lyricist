@@ -13,6 +13,7 @@ final class NowPlaying {
     private(set) var link = Link.notRunning
     private(set) var song: Song?
     private(set) var artwork: NSImage?
+    private(set) var movingCover: URL?
     private(set) var lines: [LyricLine] = []
     private(set) var lineIndex: Int?
     /// Stays as it was until the next song's lyrics are known, so the layout doesn't jump on a skip.
@@ -94,10 +95,11 @@ final class NowPlaying {
     private func clear() {
         loading?.cancel(); following?.cancel(); settling?.cancel()
         isPlaying = false
-        (song, artwork, lines, lineIndex, hasLyrics) = (nil, nil, [], nil, false)
+        (song, artwork, movingCover, lines, lineIndex, hasLyrics) = (nil, nil, nil, [], nil, false)
     }
 
     private func load(_ next: Song) {
+        if song?.album != next.album || song?.artist != next.artist { movingCover = nil }
         song = next
         (lines, lineIndex) = ([], nil)
         loading?.cancel(); following?.cancel(); settling?.cancel()
@@ -119,6 +121,9 @@ final class NowPlaying {
             lines = lyrics
             hasLyrics = !lyrics.isEmpty
             follow()
+            guard movingCover == nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+            let video = await player.movingCover(for: next)
+            if !Task.isCancelled { movingCover = video }
         }
     }
 

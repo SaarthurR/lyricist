@@ -15,7 +15,7 @@ const SONG={
 };
 const FRAG=`#version 300 es
 precision highp float;precision highp int;
-uniform vec2 size;uniform float t,amount,reach,beat,react,on;uniform float share;uniform int style,tile;uniform vec2 at[8];uniform vec3 back[8],col[4];out vec4 o;
+uniform vec2 size;uniform float t,amount,reach,beat,react,on;uniform float share,halo;uniform int style,tile;uniform vec2 at[8];uniform vec3 back[8],col[4];out vec4 o;
 vec3 grad(ivec3 c){uvec3 v=uvec3(c)*uvec3(1597334673u,3812015801u,2798796415u);uint h=(v.x^v.y^v.z)*1597334673u;uvec3 n=h*uvec3(1597334673u,3812015801u,2798796415u);return normalize(vec3(n>>8)/8388608.-1.+.0001);}
 float flow(vec2 p,float t){vec3 x=mat3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64)*vec3(p,t);vec3 c=floor(x),f=x-c;ivec3 i=ivec3(c);vec3 w=f*f*f*(f*(f*6.-15.)+10.);float v[8];
  for(int k=0;k<8;++k){ivec3 q=ivec3(k&1,(k>>1)&1,k>>2);v[k]=dot(grad(i+q),f-vec3(q));}
@@ -25,7 +25,7 @@ float cloud(vec2 p,float t){return patch01(p,t)*.55+patch01(p*2.1+7.,t*2.1)*.28+
 vec2 hash(vec3 p){p=fract(p*vec3(443.897,441.423,.0973));p+=dot(p,p.yzx+19.19);return fract((p.xx+p.yz)*p.zy);}
 vec3 room(vec2 px){vec2 n=hash(vec3(px/size.x,0));vec2 uv=(px+sin(n*6.28318)*2.)/size.x;vec3 c=vec3(0);float s=0.;
  for(int i=0;i<8;i++){float k=1./(.002+pow(distance(uv,at[i]*vec2(1,size.y/size.x)),2.5));c+=back[i]*k;s+=k;}return c/s;}
-vec4 glow(vec2 px){vec2 z=size/size.y,p=px/size.y;float R=max(reach,.05);vec2 e=min(p,z-p);float bl=.05*R,h=clamp(.5+.5*(e.y-e.x)/bl,0.,1.);
+vec4 glow(vec2 px,int style){vec2 z=size/size.y,p=px/size.y;float R=max(reach,.05);vec2 e=min(p,z-p);float bl=.05*R,h=clamp(.5+.5*(e.y-e.x)/bl,0.,1.);
  float d=max(mix(e.y,e.x,h)-bl*h*(1.-h),0.)/R,push=beat*(.4+1.2*react),a=0.;vec3 lights=vec3(0);
  if(style==1){for(int i=0;i<3;++i){float f=float(i);float c=.025+(.05+.09*push)*pow(patch01(p*(3.2+f)+vec2(t*.2,-t*.15)*(f+1.),t*.28+f*9.),1.6)*2.;a+=.3*(1.-smoothstep(c*.55,c,d))+.35*exp(-pow((d-c*.72)/(.008+.004*f),2.));}}
  else if(style==2){float b=smoothstep(.3,.75,patch01(p*2.6+4.,t*.25)),s=smoothstep(.45,.85,patch01(p*4.4+20.,t*.38));float q=.02+(.12+.09*push)*b+.05*s;a=(.3+.6*max(b,s))*exp(-pow(d/q,1.6))+.35*b*exp(-pow((d-q*.8)/.022,2.));}
@@ -41,7 +41,7 @@ vec4 glow(vec2 px){vec2 z=size/size.y,p=px/size.y;float R=max(reach,.05);vec2 e=
  c=style==5?lights:c/s;c/=max(.3,max(c.r,max(c.g,c.b)));return vec4(c*a,a);}
 void main(){vec2 px=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);vec3 b;
  if(tile==1){float k=(px.x/size.x+px.y/size.y);b=.55*(k<1.?mix(back[0],back[1],k):mix(back[1],back[2],k-1.));}else b=room(px);
- vec4 g=glow(px);o=vec4((b*(1.-g.a)+g.rgb)*share,share);}`;
+ vec4 g=glow(px,style);if(halo>0.)g=min(g+glow(px,6)*halo,1.);o=vec4((b*(1.-g.a)+g.rgb)*share,share);}`;
 
 const rgb=n=>[n>>16&255,n>>8&255,n&255].map(v=>v/255);
 const hsv=([r,g,b])=>{const M=Math.max(r,g,b),d=M-Math.min(r,g,b);const h=!d?0:M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;return[h/6,M?d/M:0,M]};
@@ -63,7 +63,7 @@ function painter(canvas){
   const where={},u=n=>where[n]??=gl.getUniformLocation(p,n);
   return v=>{
     gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(u("size"),canvas.width,canvas.height);
-    for(const k of["t","amount","reach","beat","react","on"])gl.uniform1f(u(k),v[k]);
+    for(const k of["t","amount","reach","beat","react","on","halo"])gl.uniform1f(u(k),v[k]);
     gl.uniform1i(u("tile"),v.tile|0);
     gl.uniform2fv(u("at"),v.at.flat());gl.uniform3fv(u("back"),v.back.flat());gl.uniform3fv(u("col"),v.col.flat());
     // One pass per glow, added up by its share: one of them, or two or three while they crossfade.
@@ -74,6 +74,9 @@ function painter(canvas){
 /** GlowMotion.swift: how much of each glow is drawn. A new pick fades in over the old one, also halfway through another fade. */
 const only=i=>Array.from({length:7},(_,k)=>+(k===i));
 const crossfade=(share,to,dt)=>{const k=1-Math.exp(-dt/.12),s=share.map((v,i)=>v+((i===to)-v)*k);return s[to]>.995?only(to):s};
+
+/** GlowMotion.swift: what Ambient gets instead of a beat. */
+const breath=t=>.32+.16*Math.sin(t*.62)+.1*Math.sin(t*.97+1),CALM=.35,mix=(a,b,k)=>a+(b-a)*k;
 
 /** GlowMotion.swift: rises right on the kick, lets go as fast as Snap back says. */
 function follower(){
@@ -94,13 +97,13 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   if(!draw){ // no WebGL 2: the film instead
     canvas.replaceWith(make(`<video src=preview.mp4 poster=preview.jpg muted loop playsinline ${still?"":"autoplay"}>`));return{resize(){},calm(){}};
   }
-  const FRESH={lyrics:true,words:"smooth",size:1,back:-1,drift:20,glow:true,ambient:false,style:0,amount:.42,reach:.34,react:.45,snap:.825};
+  const FRESH={lyrics:true,words:"smooth",size:1,back:-1,drift:20,glow:true,ambient:false,move:.6,style:0,amount:.34,reach:.34,react:.28,snap:.635};
   const look={...FRESH};
   const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden=true>${d}</svg>`;
   const LOUD=icon('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),MUTE=icon('<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>');
   const PLAY=icon('<path d="M7 4.5v15l12-7.5z"/>'),PAUSE=icon('<path d="M7 5h3v14H7zM14 5h3v14h-3z"/>');
-  const song=make(`<div class=song><div class=side><a class=cover href="${SONG.page}" target=_blank rel=noopener aria-label="Open War Hero in Apple Music" title="Open in Apple Music"></a><div class=name>War Hero</div><div class=artist>Don Toliver</div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><button class="ctl play"></button></div></div></div><div class=words><div></div></div></div>`,stage);
-  const corner=make(`<div class=corner><button class=sound></button><button class=ctl aria-label=Settings title=Settings>${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>')}</button></div>`,stage);
+  const song=make(`<div class=song><div class=side><a class=cover href="${SONG.page}" target=_blank rel=noopener aria-label="Open War Hero in Apple Music" data-tip="Open in Apple Music" data-at=inside></a><div class=name>War Hero</div><div class=artist>Don Toliver</div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><button class="ctl play"></button></div></div></div><div class=words><div></div></div></div>`,stage);
+  const corner=make(`<div class=corner><button class=sound></button><button class=ctl aria-label=Settings data-tip=Settings>${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>')}</button></div>`,stage);
   const[soundButton,gear]=corner.children,playButton=song.querySelector(".play"),list=song.querySelector(".words div"),bar=song.querySelector(".seek"),times=song.querySelectorAll(".times span");
 
   // MARK: the song. Silent until asked; if the preview can't load or start, a plain clock runs the same 30 seconds.
@@ -121,12 +124,12 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   }
   const noSound=()=>{gone=true;soundButton.style.display="none"};audio.addEventListener("error",noSound);if(gone)noSound();
   // The time bar: drag to look, let go to jump.
-  let held=false;
+  let held=false,dragging=false;  // a press glides there, a drag stays under the finger
   const clock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
   let seen=0;  // where the bar is drawn: it glides to a click, a jump and the start of the next round
-  function showTime(t,dt){if(!held)bar.value=t;const v=+bar.value;seen+=(v-seen)*(still?1:1-Math.exp(-dt/(held?.025:.07)));bar.parentElement.style.setProperty("--v",(seen/SONG.length).toFixed(5));times[0].textContent=clock(v);times[1].textContent="−"+clock(SONG.length-v);bar.setAttribute("aria-valuetext",clock(v))}
-  bar.addEventListener("pointerdown",()=>{held=true});bar.onchange=()=>{held=false;seek(Math.min(+bar.value,SONG.length-.05))};
-  for(const n of["pointerup","pointercancel"])addEventListener(n,()=>{held=false});
+  function showTime(t,dt){if(!held)bar.value=t;const v=+bar.value;seen+=(v-seen)*(still?1:1-Math.exp(-dt/(dragging?.025:.12)));bar.parentElement.style.setProperty("--v",(seen/SONG.length).toFixed(5));times[0].textContent=clock(v);times[1].textContent="−"+clock(SONG.length-v);bar.setAttribute("aria-valuetext",clock(v))}
+  bar.addEventListener("pointerdown",()=>{held=true});bar.addEventListener("pointermove",e=>{if(held&&(e.movementX||e.movementY))dragging=true});bar.onchange=()=>{held=false;seek(Math.min(+bar.value,SONG.length-.05))};
+  for(const n of["pointerup","pointercancel"])addEventListener(n,()=>{held=dragging=false});
   playButton.onclick=()=>playing?stop():start();
   soundButton.onclick=()=>{audio.muted=!audio.muted;if(!audio.muted){if(!heard++)seek(0);start()}buttons();onSettings?.()};
   document.addEventListener("visibilitychange",()=>{if(!playing)return;if(document.hidden)audio.pause();else{stamp=performance.now();audio.play().catch(()=>{})}});
@@ -171,15 +174,16 @@ function Lyricist(stage,{still,onSettings,onToggle}){
 
   // MARK: settings, the same ones as the app
   const panel=make(`<div class="panel shut" role=dialog aria-label=Settings></div>`,stage);
-  const row=(name,inner)=>`<div class=row><span>${name}</span>${inner}</div>`;
-  const seg=(key,opts,cls="")=>`<div class="seg ${cls}" role=group style="--n:${opts.length}"><i></i>${opts.map(([n,v])=>`<button data-k=${key} data-v=${v}>${n}</button>`).join("")}</div>`;
+  const TIPS={Size:"How big the words are",Drift:"How fast the colors drift",Brightness:"How strong it shines",Depth:"How far it reaches in",Sensitivity:"How much it reacts to the beat","Snap back":"How fast it settles after a beat",Movement:"How fast it moves by itself",Music:"Moves with the music",Ambient:"Moves by itself"};
+  const row=(name,inner,tip=TIPS[name])=>`<div class=row><span><span data-tip="${tip}" data-at=beside>${name}</span></span>${inner}</div>`;
+  const seg=(key,opts,cls="")=>`<div class="seg ${cls}" role=group style="--n:${opts.length}"><i></i>${opts.map(([n,v])=>`<button data-k=${key} data-v=${v}${TIPS[n]?` data-tip="${TIPS[n]}"`:""}>${n}</button>`).join("")}</div>`;
   const toggle=(key,name)=>`<button class=switch role=switch aria-label="${name}" data-t=${key}></button>`;
   const slide=(name,key,min)=>row(name,`<div class=slide><input type=range min=${min} max=1 step=.005 data-r=${key} aria-label="${name}"><i></i></div>`);
   const pic=c=>`<em class=pic data-w=${c}><span class=two>${["Sing it to","me again"].map(l=>`<span>${l.split(" ").map(w=>`<b>${w}</b>`).join(" ")}</span>`).join("")}</span></em>`;
-  panel.innerHTML=`<div class=row><strong>Settings</strong><button class=quiet data-a=reset>Reset to defaults</button><button class="quiet x" data-a=close aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div>
+  panel.innerHTML=`<div class=row><strong>Settings</strong><button class=quiet data-a=reset>Reset to defaults</button><button class="quiet x" data-a=close aria-label="Close settings" data-tip=Close><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div>
 <section data-s=lyrics><div class=row><b>Lyrics</b>${toggle("lyrics","Lyrics")}</div><div class=body><div class=tiles>${[["Line","line"],["Smooth","smooth"],["Word","word"]].map(([n,v])=>`<button class=tile data-k=words data-v=${v}>${pic(v)}${n}</button>`).join("")}</div>${row("Size",seg("size",[["Small",.8],["Medium",1],["Large",1.25]]))}</div></section>
-<section><div class=row><b>Background</b></div><div class=body><div class=dots>${[["Album colors",-1],...PRESETS].map(([n,v])=>{const c=(v<0?SONG.colors.map(rgb):shades(v)).slice(0,3).map(css);return`<button class=dot data-k=back data-v=${v} aria-label="${n}" title="${n}"><i style="background:linear-gradient(135deg,${c})"></i></button>`}).join("")}<label class=dot title="Your own color" style="position:relative;box-sizing:border-box"><i style="background:#ffffff1f">+</i><input type=color aria-label="Your own color" value="#7a3cff"></label></div>${row("Movement",seg("drift",[["Still",0],["Slow",40],["Medium",20],["Fast",8]]))}</div></section>
-<section data-s=glow><div class=row><b>Glow</b>${seg("ambient",[["Edge",false],["Ambient",true]],"small")}${toggle("glow","Glow")}</div><div class=body><div class=fold><div><div class=tiles>${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class=tile data-k=style data-v=${i}><canvas width=134 height=50></canvas>${n}</button>`).join("")}</div></div></div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}<div class=fold><div><div class=beats>${slide("Beat","react",0)}${slide("Snap back","snap",0)}</div></div></div></div></section>`;
+<section><div class=row><b>Background</b></div><div class=body><div class=dots>${[["Album colors",-1],...PRESETS].map(([n,v])=>{const c=(v<0?SONG.colors.map(rgb):shades(v)).slice(0,3).map(css);return`<button class=dot data-k=back data-v=${v} aria-label="${n}" data-tip="${n}"><i style="background:linear-gradient(135deg,${c})"></i></button>`}).join("")}<label class=dot data-tip="Your own color" style="position:relative;box-sizing:border-box"><i style="background:#ffffff1f">+</i><input type=color aria-label="Your own color" value="#7a3cff"></label></div>${row("Movement",seg("drift",[["Still",0],["Slow",40],["Medium",20],["Fast",8]]),TIPS.Drift)}</div></section>
+<section data-s=glow><div class=row><b>Glow</b>${seg("ambient",[["Music",false],["Ambient",true]],"small")}${toggle("glow","Glow")}</div><div class=body><div class=tiles>${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class=tile data-k=style data-v=${i}><canvas width=134 height=50></canvas>${n}</button>`).join("")}</div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}<div class=fold data-in=music><div><div class=beats>${slide("Sensitivity","react",0)}${slide("Snap back","snap",0)}</div></div></div><div class=fold data-in=ambient><div><div class=beats>${row("Movement",seg("move",[["Still",0],["Slow",.6],["Medium",1.2],["Fast",2.4]]))}</div></div></div></div></section>`;
   // Two lines, both lit until the pointer is on them. Then they are sung in a loop, and the other two dim.
   let sung=null,sungAt=0;const pics=[...panel.querySelectorAll(".pic")].map(el=>({el,tile:el.parentElement,style:el.dataset.w,rows:[...el.querySelectorAll(".two>span")].map(r=>[...r.children])}));
   for(const p of pics){
@@ -197,12 +201,13 @@ function Lyricist(stage,{still,onSettings,onToggle}){
     for(const b of panel.querySelectorAll("[data-t]")){b.setAttribute("aria-checked",look[b.dataset.t]);b.closest("section").classList.toggle("off",!look[b.dataset.t])}
     for(const r of sliders)r.value=look[r.dataset.r];
     panel.querySelector("label.dot").setAttribute("aria-pressed",look.back>=0&&!PRESETS.some(p=>p[1]===look.back));
-    for(const f of folds){f.classList.toggle("shut",look.ambient);f.inert=look.ambient}
+    for(const f of folds){const shut=look.ambient===(f.dataset.in==="music");f.classList.toggle("shut",shut);f.inert=shut}
     stage.classList.toggle("nolyrics",!look.lyrics);layout();
   }
   function layout(){
-    // Sized as if nothing were folded, so the panel keeps its scale when Ambient folds the tiles and the beat away.
-    const full=folds.reduce((h,f)=>h-f.offsetHeight+f.firstChild.firstChild.offsetHeight,panel.scrollHeight);
+    // Sized for the taller of the two, so the panel keeps its scale when Ambient folds one away.
+    const tall=folds.map(f=>f.firstChild.firstChild.offsetHeight);
+    const full=panel.scrollHeight-folds.reduce((h,f)=>h+f.offsetHeight,0)+Math.max(...tall);
     const u=W/1200,z=narrow||short?1:Math.min(1,(H-32)/(full||700)),docked=open&&!narrow;
     const sw=docked?1200-(332*z+16)/u:1200,column=look.lyrics?sw/2:sw;
     const set=(k,v)=>stage.style.setProperty(k,v);
@@ -219,6 +224,24 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   // A click anywhere else closes them too, and still does its own job. A drag that ends outside is not a click.
   let press=null;addEventListener("pointerdown",e=>{press=panel.contains(e.target)||gear.contains(e.target)?null:e},true);
   stage.closest("main").addEventListener("click",e=>{if(open&&press&&Math.hypot(e.clientX-press.clientX,e.clientY-press.clientY)<10)show(false);press=null});
+
+  // Tip.swift: one small label on top of everything. The first one waits, the next ones don't.
+  const tip=make("<div class=tip aria-hidden=true></div>",stage.closest("main"));let tipOf=null,tipSeen=-1e4;
+  const showTip=el=>{
+    if(el===tipOf)return;if(tipOf&&getComputedStyle(tip).opacity>.5)tipSeen=performance.now();tipOf=el;tip.classList.remove("on");if(!el)return;
+    const b=el.getBoundingClientRect(),m=stage.closest("main").getBoundingClientRect(),at=el.dataset.at;
+    tip.textContent=el.dataset.tip;const w=tip.offsetWidth,x=at==="beside"?b.left-w-32:b.left+b.width/2-w/2,y=at==="beside"?b.top+b.height/2-12:at==="inside"?b.bottom-40:b.bottom+5;
+    tip.style.left=Math.max(8,Math.min(x,m.width-w-8))+"px";tip.style.top=y-m.top+"px";tip.style.transitionDelay=performance.now()-tipSeen<400?"0s":"";tip.classList.add("on");
+  };
+  const main=stage.closest("main");
+  main.addEventListener("pointerover",e=>{if(e.pointerType==="mouse")showTip(e.target.closest("[data-tip]"))});main.addEventListener("pointerleave",()=>showTip(null));main.addEventListener("wheel",()=>showTip(null),{passive:true});
+  // The time a click on the bar would go to.
+  const peek=make("<div class=tip aria-hidden=true></div>",main),noPeek=()=>peek.classList.remove("on");peek.style.transitionDelay="0s";
+  bar.addEventListener("pointermove",e=>{
+    if(e.pointerType!=="mouse"||held)return noPeek();
+    const b=bar.getBoundingClientRect(),m=main.getBoundingClientRect(),k=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width));
+    peek.textContent=clock(k*SONG.length);peek.style.left=b.left+k*b.width-m.left-peek.offsetWidth/2+"px";peek.style.top=b.top-m.top-22+"px";peek.classList.add("on")});
+  for(const n of["pointerleave","pointerdown"])bar.addEventListener(n,noPeek);
 
   // Three seconds without the pointer and the controls leave, but not before the sound has been found.
   let moved=0;for(const n of["pointermove","pointerdown","focusin"])stage.addEventListener(n,()=>{moved=performance.now()});
@@ -242,19 +265,20 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   // MARK: every frame
   const hear=follower(),hearTile=follower(),mini=document.createElement("canvas");mini.width=134;mini.height=50;const drawMini=painter(mini);
   const pictures=[...panel.querySelectorAll("canvas")].map(c=>c.getContext("2d"));
-  let last=performance.now(),on=0,frame=0,calm=false,turn=0,share=only(look.style);
+  let last=performance.now(),on=0,frame=0,calm=false,turn=0,share=only(look.style),ambient=0,speed=1,flowT=20;
   function tick(n){
     requestAnimationFrame(tick);
-    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);share=crossfade(share,look.ambient?6:look.style,dt);const t=time(),b=Math.min(SONG.beat.length/2-1,Math.floor(t*30));
-    const beat=playing?hear(SONG.beat[b*2]/255,SONG.beat[b*2+1]/255,eased.react,eased.snap,dt):hear(0,0,eased.react,eased.snap,dt);
-    const want=look.glow&&playing?1:0;on+=(want-on)*(1-Math.exp(-dt/(want>on?.65:1.15)));
+    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);share=crossfade(share,look.style,dt);
+    const slow=still?1:1-Math.exp(-dt/.3);ambient=mix(ambient,+look.ambient,slow);speed=mix(speed,look.ambient?still?0:look.move:1,slow);flowT+=dt*speed;const t=time(),b=Math.min(SONG.beat.length/2-1,Math.floor(t*30));
+    const heard=playing?hear(SONG.beat[b*2]/255,SONG.beat[b*2+1]/255,eased.react,eased.snap,dt):hear(0,0,eased.react,eased.snap,dt),beat=mix(heard,breath(flowT),ambient);
+    const want=look.glow&&(playing||look.ambient)?1:0;on+=(want-on)*(1-Math.exp(-dt/(want>on?.65:1.15)));
     if(look.drift&&!still){spotT+=dt/look.drift;if(spotT>=1){spotT=0;spotsA=spotsB;spotsB=spotsA.map(random)}const k=spotT*spotT*(3-2*spotT);spots=ease(spotsA,spotsB,k)}
     const goal=target(),k=1-Math.exp(-dt/.25);shown={back:ease(shown.back,goal.back,k),col:ease(shown.col,goal.col,k)};
-    const v={t:n/1000+20,at:spots,...shown};
-    if(!calm||turn++%2)draw({...v,...eased,beat,on:still?1:on,share});
+    const v={t:flowT,halo:ambient*.5,at:spots,...shown};
+    if(!calm||turn++%2)draw({...v,...eased,react:mix(eased.react,CALM,ambient),beat,on:still?1:on,share});
     sing(t);showTime(t,dt);singPicture(n);stage.classList.toggle("rest",playing&&!open&&(heard>0||gone)&&n-moved>3000);
-    if(open&&!look.ambient&&frame++%2===0&&drawMini){
-      const beat=hearTile(Math.exp(-3.2*(n/1000*1.2%1)),0,.4,.15,dt*2);
+    if(open&&frame++%2===0&&drawMini){
+      const beat=mix(hearTile(Math.exp(-3.2*(n/1000*1.2%1)),0,.4,.15,dt*2),breath(flowT),ambient);
       pictures.forEach((c,i)=>{drawMini({...v,tile:1,amount:1,reach:1,beat,react:.4,on:1,share:only(i)});c.drawImage(mini,0,0)});
     }
   }

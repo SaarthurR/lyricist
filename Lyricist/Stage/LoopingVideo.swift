@@ -1,0 +1,47 @@
+import AVFoundation
+import SwiftUI
+
+/// A silent video that starts over by itself. Clear until its first frame is there, so the still cover shows through.
+struct LoopingVideo: NSViewRepresentable {
+    let file: URL
+    let isPlaying: Bool
+
+    func makeNSView(context: Context) -> VideoView { VideoView(file) }
+    func updateNSView(_ view: VideoView, context: Context) { isPlaying ? view.player.play() : view.player.pause() }
+
+    final class VideoView: NSView {
+        let player = AVQueuePlayer()
+        private let looper: AVPlayerLooper
+        private let picture = AVPlayerLayer()
+        private var ready: NSKeyValueObservation?
+
+        init(_ file: URL) {
+            looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: file))
+            super.init(frame: .zero)
+            player.isMuted = true
+            player.preventsDisplaySleepDuringVideoPlayback = false
+            picture.player = player
+            picture.videoGravity = .resizeAspectFill
+            picture.opacity = 0
+            wantsLayer = true
+            layer?.addSublayer(picture)
+            ready = picture.observe(\.isReadyForDisplay) { picture, _ in
+                guard picture.isReadyForDisplay else { return }
+                CATransaction.begin()
+                CATransaction.setAnimationDuration(0.8)
+                picture.opacity = 1
+                CATransaction.commit()
+            }
+        }
+        required init?(coder: NSCoder) { nil }
+
+        override func layout() {
+            super.layout()
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            picture.frame = bounds
+            CATransaction.commit()
+        }
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }  // clicks belong to the cover
+    }
+}

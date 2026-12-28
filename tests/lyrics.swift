@@ -46,6 +46,17 @@ func starts(_ lines: [LyricLine]) -> [Double] { lines.map { $0.startTimeMS.round
             ("Kawaranai kara koso", "Kinou Karano Eshaku", false),
         ] { check(TextSimilarity.titlesMatch(playing, offered) == same, "\(playing) / \(offered)") }
 
+        // The moving cover, from Apple's search, album page and playlists.
+        let found = #"{"results":[{"collectionId":1,"collectionName":"Porch (Late Edition)","artistName":"The Folded Paper"},{"collectionId":2,"collectionName":"Porch","artistName":"The Folded Paper"},{"collectionId":3,"collectionName":"Porch","artistName":"Piano Covers"},{"collectionId":4,"collectionName":"Window","artistName":"The Folded Paper"},{"wrapperType":"x"}]}"#
+        check(try MovingCover.albums(in: Data(found.utf8), like: Song(id: "", title: "", artist: "The Folded Paper", album: "Porch")) == [2, 1], "only the same album by the same artist, the exact name first")
+        let list = URL(string: "https://mvod.itunes.apple.com/a/x_default.m3u8")!
+        check(MovingCover.playlist(inPage: #""videoArtwork":{"dictionary":{"motionDetailSquare":{"video":"\#(list)"}}},"tallVideoArtwork":null"#) == list, "an album page names its moving cover")
+        check(MovingCover.playlist(inPage: #""videoArtwork":null,"tallVideoArtwork":{"video":"\#(list)"}"#) == nil, "a still cover stays still")
+        let streams = [(900, 960, "s"), (9000, 1080, "big"), (5000, 1080, "good"), (3000, 1080, "small")]
+            .map { "#EXT-X-STREAM-INF:AVERAGE-BANDWIDTH=1,BANDWIDTH=\($0)000,RESOLUTION=\($1)x\($1)\n\($2).m3u8" }.joined(separator: "\n")
+        check(MovingCover.stream(in: "#EXTM3U\n" + streams, at: list)?.absoluteString == "https://mvod.itunes.apple.com/a/good.m3u8", "sharp, but not a big download")
+        check(MovingCover.video(in: "#EXT-X-MAP:URI=\"v-.mp4\",BYTERANGE=\"9@0\"", at: list)?.lastPathComponent == "v-.mp4", "the stream is one file")
+
         // Lyrics saved on people's Macs by 0.1 have to keep opening.
         let saved = #"[{"startTimeMS":1000,"words":"Hi","wordTimings":[{"text":"Hi","startTimeMS":1000,"durationMS":300}]},{"startTimeMS":2000,"words":"there"}]"#
         check(try JSONDecoder().decode([LyricLine].self, from: Data(saved.utf8)).count == 2, "saved lyrics still open")

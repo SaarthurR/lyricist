@@ -1,7 +1,5 @@
-//
 //  TextSimilarity.swift
 //  Lyricist (from Lyric Fever)
-//
 //  Strict string matching for deciding whether a search result really is the thing we asked for.
 //
 

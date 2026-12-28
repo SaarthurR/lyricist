@@ -50,6 +50,10 @@ public struct GlowMotion {
     }
     public static func only(_ pick: Int, of count: Int) -> [Float] { (0..<count).map { $0 == pick ? 1 : 0 } }
 
+    /// Ambient: what the glow gets instead of a beat. Two slow breaths at unrelated speeds, so it never loops.
+    public static func breath(at clock: Float) -> Float { 0.32+0.16*sin(clock*0.62)+0.10*sin(clock*0.97+1) }
+    public static let calmReaction: Float = 0.35
+
     /// Below this, snap only shortens the release. From here to 1 the glow turns into a spike.
     public static let spikesFrom: Float = 0.75
 

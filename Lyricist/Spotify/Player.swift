@@ -8,6 +8,8 @@ protocol Player: AnyObject {
     var positionMS: Double? { get }
     var isPlaying: Bool { get }
     func artwork() async -> NSImage?
+    /// A video of the album's cover, for the albums that have one.
+    func movingCover(for song: Song) async -> URL?
     func togglePlayback()
     func previous()
     func next()
@@ -51,6 +53,8 @@ final class SpotifyPlayer: Player {
               let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
         return NSImage(data: data)
     }
+
+    func movingCover(for song: Song) async -> URL? { await MovingCover.file(for: song) }
 
     // Each call is a blocking round trip to Spotify, so it stays off the main thread.
     private func send(_ command: @escaping (SpotifyApplication) -> Void) {

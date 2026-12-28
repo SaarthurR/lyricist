@@ -1,9 +1,5 @@
 import Foundation
 
-struct Song: Equatable {
-    let id, title, artist, album: String
-}
-
 /// Finds lyrics for a song and keeps them on disk, one JSON file per song.
 @MainActor
 final class LyricsLibrary {

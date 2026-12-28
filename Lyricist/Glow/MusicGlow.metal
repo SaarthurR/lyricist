@@ -7,7 +7,7 @@ struct GlowVertex { float4 position [[position]]; float2 uv; };
 // 56 float4s, shared with MusicGlowRenderer.
 struct GlowUniforms {
     float4 info;       // elapsed, opacity, logical width, logical height
-    float4 response;   // loudness, bass onset, sensitivity, style (GlowStyle)
+    float4 response;   // loudness, bass onset, unused, style (GlowStyle)
     float4 meters;     // bass, mids, treble, RMS
     float4 colors[4];
     float4 spectrum[16];
@@ -105,7 +105,7 @@ fragment float4 musicGlowFragment(GlowVertex in [[stage_in]], constant GlowUnifo
         }
         lights /= max(tints, 0.001);
         alpha = 0.95 * (1.0 - exp(-1.5 * total));
-    } else if (style == 6) {   // Ambient: a halo that slowly swells and thins by itself and never hears the music. Sides add up instead of meeting, so the corners have no crease
+    } else if (style == 6) {   // Ambient: the halo under the picked style. It slowly swells and thins and never hears the music. Sides add up instead of meeting, so the corners have no crease
         float drift = flow(p * 1.1 + 9.0, t * 0.16);
         float2 fall = exp(-pow(inset / ((0.05 + 0.40 * reach) * (1.0 + 0.6 * drift)), 1.3));
         alpha = (0.85 + 0.35 * drift) * (1.0 - (1.0 - fall.x) * (1.0 - fall.y));

@@ -26,12 +26,20 @@ struct CoverView: View {
                 .clipShape(.rect(cornerRadius: 12))
                 .id(now.artwork)  // a new cover is a new view, so it crossfades
                 .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                if let video = now.movingCover {
+                    LoopingVideo(file: video, isPlaying: now.isPlaying)
+                        .frame(width: side, height: side)
+                        .clipShape(.rect(cornerRadius: 12))
+                        .id(video)
+                        .transition(.opacity)
+                }
             }
             .animation(.easeInOut(duration: 0.6), value: now.artwork)
+            .animation(.easeInOut(duration: 0.6), value: now.movingCover)
             .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
             .modifier(Tilt(side: side))
             .onTapGesture { now.player.open(now.song) }
-            .help("Open in Spotify")
+            .tip("Open in Spotify", .inside)
             .accessibilityElement()
             .accessibilityLabel("Open in Spotify")
             .accessibilityAddTraits(.isButton)

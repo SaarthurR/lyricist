@@ -18,7 +18,7 @@ There is no account to make and nothing to log in to.
 
 ![Settings open beside the song](docs/settings.webp)
 
-Pick how the words light up, the background, and the glow: six kinds along the edge, or a soft one all around. Set how hard it hits and how fast it snaps back. Every change shows on the song that is playing.
+Pick how the words light up, the background, and the glow: six kinds along the edge, moving with the music or quietly by themselves. Every change shows on the song that is playing.
 
 ## Install
 
@@ -56,6 +56,7 @@ Click a line to jump to it.
 ## Good to know
 
 - Lyrics come from LRCLIB, NetEase, Kugou and QQ Music. The song's title, artist and album are sent to them to find a match.
+- Some albums have a cover that moves, and Lyricist plays it. It comes from Apple Music's public album page, so the artist and album are sent to Apple to find it.
 - Songs without word timing get an estimate from the length of each word.
 - It looks for a new version on this project's web page every six hours. Nothing about you is sent.
 

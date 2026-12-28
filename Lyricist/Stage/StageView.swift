@@ -11,7 +11,9 @@ struct StageView: View {
     @State private var albumColors = StageView.restingColors
     @State private var spots: ColorSpots = []
     @State private var controlsVisible = true
-    @State private var isFinishing = !Look().glowAsked  // first run: until the button on the welcome screen's last line
+    /// First run: the welcome screen's steps, then its last button was pressed, then the song scrolls in.
+    private enum FirstRun { case steps, pressed, landing, over }
+    @State private var firstRun = Look().glowAsked ? FirstRun.over : .steps
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Dusk: shown until the first cover loads.
@@ -19,20 +21,22 @@ struct StageView: View {
     private static let settingsWidth: CGFloat = 348
 
     private var colors: [Color] { look.background == BackgroundColor.album ? albumColors : BackgroundColor.shades(of: look.background) }
-    private var isWelcoming: Bool { now.link != .ready || !look.glowAsked || now.song == nil || isFinishing }
+    private var isReady: Bool { now.link == .ready && look.glowAsked && now.song != nil }
+    private var isWelcoming: Bool { !isReady || firstRun == .steps || firstRun == .pressed }
 
     var body: some View {
         GeometryReader { geo in
             let docked = settingsOpen && geo.size.width > 980
             let size = CGSize(width: geo.size.width - (docked ? Self.settingsWidth : 0), height: geo.size.height)
             ZStack {
-                if isWelcoming { welcome(in: size).transition(.opacity) }
-                else { song(in: size).transition(.opacity) }
+                if isWelcoming || firstRun == .landing { welcome(in: size).transition(.opacity) }
+                if !isWelcoming { song(in: size).transition(landing(in: size)) }
             }
             .frame(width: size.width, height: size.height)
             .overlay(alignment: .topTrailing) { corner }
-            .animation(.easeInOut(duration: 1), value: isWelcoming)
+            .animation(firstRun == .landing ? scroll : .easeInOut(duration: 1), value: isWelcoming)
         }
+        .onChange(of: firstRun == .pressed && isReady) { _, starts in if starts { land() } }
         .contentShape(.rect)
         .simultaneousGesture(TapGesture().onEnded { settingsOpen = false }, isEnabled: settingsOpen)  // a click beside the settings closes them
         .contextMenu {
@@ -41,7 +45,8 @@ struct StageView: View {
         }
         .overlay {
             if look.glowOn {
-                MusicGlowView(bundleID: now.isPlaying ? SpotifyPlayer.bundleID : nil, artwork: now.artwork, style: look.glowAmbient ? .ambient : look.glowStyle,
+                MusicGlowView(bundleID: now.isPlaying && !look.glowAmbient ? SpotifyPlayer.bundleID : nil, artwork: now.artwork, style: look.glowStyle,
+                              ambientSpeed: look.glowAmbient ? (reduceMotion ? 0 : look.glowDrift) : nil,
                               amount: look.glowAmount, reach: look.glowReach, reaction: look.glowReaction, snap: look.glowSnap,
                               background: look.background)
                     .allowsHitTesting(false)
@@ -59,6 +64,7 @@ struct StageView: View {
             }
         }
         .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.9), value: settingsOpen)
+        .modifier(TipLayer())
         .background { BackgroundView(colors: colors, duration: reduceMotion ? 0 : look.drift, pick: look.background, points: $spots) }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
@@ -75,9 +81,28 @@ struct StageView: View {
     }
 
     private func welcome(in size: CGSize) -> some View {
-        WelcomeView(size: size, colors: colors, onScroll: { scroll in  // the background moves on with it
-            withAnimation(scroll) { spots = spots.map { .random(withColor: $0.color) } }
-        }, onDone: isFinishing ? { isFinishing = false } : nil)
+        WelcomeView(size: size, colors: colors, onScroll: moveBackground, isLeaving: firstRun == .landing,
+                    onDone: firstRun == .over ? nil : { if firstRun == .steps { firstRun = .pressed } })
+    }
+
+    /// The background moves on with a scroll.
+    private func moveBackground(_ scroll: Animation) {
+        withAnimation(scroll) { spots = spots.map { .random(withColor: $0.color) } }
+    }
+
+    private var scroll: Animation { reduceMotion ? .easeInOut(duration: 1) : WelcomeView.scroll }
+
+    private func land() {
+        if !reduceMotion { moveBackground(scroll) }
+        withAnimation(scroll) { firstRun = .landing } completion: {
+            withAnimation(.easeOut(duration: 0.7)) { firstRun = .over }  // brings the corner buttons
+        }
+    }
+
+    /// The song rises the last part of the scroll and fades in as it settles.
+    private func landing(in size: CGSize) -> AnyTransition {
+        guard firstRun == .landing, !reduceMotion else { return .opacity }
+        return .asymmetric(insertion: .offset(y: WelcomeView.travel(in: size)).combined(with: .opacity.animation(.easeOut(duration: 1.3).delay(2.3))), removal: .opacity)
     }
 
     private func song(in size: CGSize) -> some View {
@@ -104,12 +129,13 @@ struct StageView: View {
     }
 
     @ViewBuilder private var corner: some View {
-        if controlsVisible, !settingsOpen, !isFinishing {
+        if controlsVisible, !settingsOpen, firstRun == .over {
             HStack(spacing: 4) {
                 if let restart = updater.restart {
-                    Button("Update", action: restart)
-                        .buttonStyle(Press()).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 12).frame(height: 28)
-                        .background(.white.opacity(0.16), in: .capsule).help("Restart into the new version")
+                    Button(action: restart) {
+                        Text("Update").font(.system(size: 12, weight: .semibold)).padding(.horizontal, 12).frame(height: 28).quietFill(.capsule)
+                    }
+                    .buttonStyle(Press()).tip("Restart into the new version")
                 }
                 IconButton("Full Screen", symbol: "arrow.up.left.and.arrow.down.right", size: 14) { Self.window?.toggleFullScreen(nil) }
                 IconButton("Settings", symbol: "slider.horizontal.3", size: 15) { settingsOpen = true }
@@ -129,7 +155,7 @@ struct StageView: View {
             guard let window = Self.window else { continue }
             let pointer = NSEvent.mouseLocation
             let isOver = window.isKeyWindow && window.frame.contains(pointer)  // working on another screen doesn't count
-            if pointer != last, isOver { (last, movedAt) = (pointer, .now) }
+            if (pointer != last && isOver) || firstRun != .over { (last, movedAt) = (pointer, .now) }
             let rests = now.isPlaying && !settingsOpen && !isWelcoming && Date.now.timeIntervalSince(movedAt) > 3
             guard rests == controlsVisible else { continue }
             withAnimation(rests ? .easeInOut(duration: 0.9) : .spring(response: 0.55, dampingFraction: 0.9)) { controlsVisible = !rests }
@@ -174,15 +200,7 @@ struct IconButton: View {
         .buttonStyle(Press())
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
-        .help(name)
+        .tip(name)
         .accessibilityLabel(name)
-    }
-}
-
-struct Press: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }

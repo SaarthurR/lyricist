@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// First run, and any time there is nothing to show. It opens on the name; Next scrolls a long way down, past lyrics, to the steps.
+/// The last button scrolls on the same way, and the song lands (StageView).
 /// The steps are sung like lyrics too: the next thing to do is the lit line.
 struct WelcomeView: View {
     @Environment(NowPlaying.self) private var now
@@ -8,6 +9,7 @@ struct WelcomeView: View {
     let size: CGSize
     let colors: [Color]
     let onScroll: (Animation) -> Void
+    let isLeaving: Bool  // the song is on its way up
     let onDone: (() -> Void)?  // first run only
     private let look = Look()
 
@@ -27,17 +29,22 @@ struct WelcomeView: View {
     /// Spotify is nearly always open already, and then it isn't a step.
     private var steps: [Step] { (step == .spotify || neededSpotify ? [.spotify] : []) + [.connect, .edges, .play] }
 
-    /// Starts slow, speeds up, then a long glide to a stop.
-    private static let scroll = Animation.timingCurve(0.74, 0, 0.12, 1, duration: 3.8)
+    /// The pressed button fades first. Starts slow, speeds up, then a long glide to a stop.
+    static let scroll = Animation.timingCurve(0.74, 0, 0.12, 1, duration: 3.8).delay(0.25)
+    private static let buttonFade = Animation.easeOut(duration: 0.3)
     private static let passed = Demo.words + Demo.words
 
+    private static func scale(in size: CGSize) -> CGFloat { min(1, max(0.55, size.width / 1470)) }
+    /// How far one scroll goes: all the lyrics and a screen.
+    static func travel(in size: CGSize) -> CGFloat { CGFloat(passed.count) * 124 * scale(in: size) + size.height }
+
     var body: some View {
-        let scale = min(1, max(0.55, size.width / 1470))
+        let scale = Self.scale(in: size)
         let row = 124 * scale
-        let travel = reduceMotion ? 0 : CGFloat(Self.passed.count) * row + size.height
+        let travel = reduceMotion ? 0 : Self.travel(in: size)
         ZStack {
-            stepList(scale: scale, row: row, away: hasLeft ? 0 : travel)
-                .opacity(reduceMotion && !hasLeft ? 0 : 1)
+            stepList(scale: scale, row: row, away: isLeaving ? -travel : hasLeft ? 0 : travel)
+                .opacity(reduceMotion && (!hasLeft || isLeaving) ? 0 : 1)
             name
                 .offset(y: hasLeft ? -travel : 0)
                 .opacity(reduceMotion && hasLeft ? 0 : 1)
@@ -58,6 +65,7 @@ struct WelcomeView: View {
                 .disabled(hasLeft)
                 .opacity(hasArrived ? 1 : 0)
                 .animation(.easeOut(duration: 0.6).delay(0.8), value: hasArrived)
+                .animation(Self.buttonFade) { $0.opacity(hasLeft ? 0 : 1) }  // only the fade: the scroll keeps its own curve
         }
         .font(.system(size: 15, weight: .semibold))
         .onAppear { hasArrived = true }
@@ -66,13 +74,17 @@ struct WelcomeView: View {
     private func next() {
         onScroll(Self.scroll)
         withAnimation(reduceMotion ? .easeInOut(duration: 0.4) : Self.scroll) { hasLeft = true }
-        withAnimation(.easeOut(duration: 0.7).delay(reduceMotion ? 0 : 2.9)) { hasLanded = true }
+        withAnimation(.easeOut(duration: 0.7).delay(reduceMotion ? 0 : 3.15)) { hasLanded = true }
     }
 
     private func stepList(scale: CGFloat, row: CGFloat, away: CGFloat) -> some View {
         let lit = steps.firstIndex(of: step) ?? 0
         return ZStack(alignment: .leading) {
-            if !reduceMotion, !hasLanded { passing(scale: scale, row: row, above: lit).opacity(0.3).transition(.opacity) }
+            if !reduceMotion, !hasLanded { passing(scale: scale, row: row, from: -40 - CGFloat(Self.passed.count + lit) * row).transition(.opacity) }
+            if !reduceMotion, hasLeft, onDone != nil {  // there before the scroll starts, or it would not move with it
+                passing(scale: scale, row: row, from: 36 + CGFloat(steps.count - lit) * row)
+                    .animation(Self.buttonFade) { $0.opacity(isLeaving ? 1 : 0) }
+            }
             ForEach(Array(steps.enumerated()), id: \.element) { i, item in
                 Text(item == .play && now.song != nil ? "Enjoy the music" : item.rawValue)
                     .font(.system(size: 64 * scale, weight: .bold))
@@ -82,7 +94,7 @@ struct WelcomeView: View {
                     .offset(y: CGFloat(i - lit) * row + (i > lit ? 76 : 0) - 40)
                     .accessibilityHidden(i != lit || !hasLeft)
             }
-            buttons.offset(y: 44 * scale + 12).disabled(!hasLeft).accessibilityHidden(!hasLeft)
+            buttons.offset(y: 44 * scale + 12).animation(Self.buttonFade) { $0.opacity(isLeaving ? 0 : 1) }.disabled(!hasLeft || isLeaving).accessibilityHidden(!hasLeft)
         }
         .offset(y: away)
         .frame(width: size.width * 0.56, height: size.height, alignment: .leading)
@@ -92,16 +104,17 @@ struct WelcomeView: View {
         .animation(.spring(response: 0.7, dampingFraction: 0.86), value: step)
     }
 
-    /// The lyrics that fly by on the way down. They end right above the first step.
-    private func passing(scale: CGFloat, row: CGFloat, above: Int) -> some View {
+    /// The lyrics that fly by on the way down.
+    private func passing(scale: CGFloat, row: CGFloat, from top: CGFloat) -> some View {
         ZStack(alignment: .leading) {
             ForEach(Self.passed.indices, id: \.self) { i in
                 Text(Self.passed[i]).font(.system(size: 64 * scale, weight: .bold)).lineLimit(1).fixedSize()
-                    .offset(y: CGFloat(i - Self.passed.count - above) * row - 40)
+                    .offset(y: top + CGFloat(i) * row)
             }
         }
         .frame(width: 0, alignment: .leading)
         .blur(radius: 2)
+        .opacity(0.3)
         .accessibilityHidden(true)
     }
 
@@ -123,7 +136,10 @@ struct WelcomeView: View {
                     if !now.isPlaying, Demo.coverPath == nil { AudioCapture.askPermission() }  // playing: the glow asks as it starts
                     look.glowOn = true; look.glowAsked = true
                 }
-                Button("Not now") { look.glowAsked = true }.buttonStyle(.plain).opacity(0.7)
+                Button { look.glowAsked = true } label: {
+                    Text("Not now").padding(.horizontal, 20).frame(height: 44).quietFill(.capsule)
+                }
+                .buttonStyle(Press())
             case .ready where now.song != nil:
                 if let onDone { action("Start listening", onDone) }
             case .ready:
@@ -139,7 +155,7 @@ struct WelcomeView: View {
         Button(action: run) {
             Text(name).foregroundStyle(.black).padding(.horizontal, 20).frame(height: 44).background(.white, in: .capsule)
         }
-        .buttonStyle(Press())
+        .buttonStyle(Press(lift: 1.04))
         .keyboardShortcut(.defaultAction)
     }
 }

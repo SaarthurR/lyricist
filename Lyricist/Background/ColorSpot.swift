@@ -1,9 +1,6 @@
-//
 //  ColorStop.swift
 //  from RandomPathAnimation, via Lyric Fever
-//
 //  Created by Alexey Vorobyov on 09.09.2023.
-//
 
 import SwiftUI
 

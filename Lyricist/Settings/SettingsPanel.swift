@@ -17,14 +17,14 @@ struct SettingsPanel: View {
                     Spacer()
                     Button { look.reset() } label: {
                         Text("Reset to defaults").font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28)
-                            .background(.white.opacity(0.12), in: .capsule).contentShape(.capsule)
+                            .quietFill(.capsule)
                     }
                     .buttonStyle(Press())
                     Button(action: close) {
                         Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).frame(width: 28, height: 28)
-                            .background(.white.opacity(0.12), in: .circle).contentShape(.circle)
+                            .quietFill(.circle)
                     }
-                    .buttonStyle(Press()).keyboardShortcut(.cancelAction).accessibilityLabel("Close settings")
+                    .buttonStyle(Press()).keyboardShortcut(.cancelAction).accessibilityLabel("Close settings").tip("Close")
                 }
                 lyrics
                 background
@@ -35,10 +35,8 @@ struct SettingsPanel: View {
         .scrollIndicators(.never)
         .scrollBounceBehavior(.basedOnSize)
         .tint(.white)
-        .background(.black.opacity(0.28), in: .rect(cornerRadius: 22))
-        .background(.ultraThinMaterial, in: .rect(cornerRadius: 22))
-        .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.1)) }
         .clipShape(.rect(cornerRadius: 22))
+        .glass(in: .rect(cornerRadius: 22), shade: 0.34)
         .shadow(color: .black.opacity(0.25), radius: 30, y: 12)
     }
 
@@ -54,7 +52,7 @@ struct SettingsPanel: View {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: playing)
-            choice("Size", look.$lyricSize, [("Small", 0.8), ("Medium", 1), ("Large", 1.25)])
+            choice("Size", look.$lyricSize, [("Small", 0.8), ("Medium", 1), ("Large", 1.25)], tip: "How big the words are")
         }
     }
 
@@ -65,32 +63,34 @@ struct SettingsPanel: View {
                 ForEach(BackgroundColor.presets, id: \.rgb) { swatch($0.name, $0.rgb, BackgroundColor.shades(of: $0.rgb)) }
                 customSwatch
             }
-            choice("Movement", look.$drift, [("Still", 0), ("Slow", 40), ("Medium", 20), ("Fast", 8)])
+            choice("Movement", look.$drift, [("Still", 0), ("Slow", 40), ("Medium", 20), ("Fast", 8)], tip: "How fast the colors drift")
         }
     }
 
     private var glow: some View {
         section("Glow", isOn: look.$glowOn, beside: {
-            Segments(name: "Glow", pick: look.$glowAmbient, options: [("Edge", false), ("Ambient", true)]).frame(width: 136).padding(.trailing, 8)
+            Segments(name: "Glow", pick: look.$glowAmbient, options: [("Music", false), ("Ambient", true)], tips: ["Moves with the music", "Moves by itself"]).frame(width: 136).padding(.trailing, 8)
         }) {
-            // Folded, not removed: six new Metal views would cost a hitch on the way back.
             LazyVGrid(columns: columns, spacing: 10) {
                 ForEach(GlowStyle.edges, id: \.self) { style in
                     Tile(name: style.name, isPicked: look.glowStyle == style) { look.glowStyle = style } picture: {
-                        MusicGlowView(style: style, amount: 1, reach: 1, reaction: 0.4, isPreview: true, isFolded: look.glowAmbient, previewColors: glowColors)
+                        MusicGlowView(style: style, ambientSpeed: look.glowAmbient ? (reduceMotion ? 0 : look.glowDrift) : nil, amount: 1, reach: 1, reaction: 0.4, isPreview: true, previewColors: glowColors)
                             .background(LinearGradient(colors: Array(pictureColors.prefix(3)), startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.55))
                             .background(.black)
                     }
                 }
             }
-            .modifier(Fold(isFolded: look.glowAmbient))
-            slider("Brightness", look.$glowAmount, 0.05...1)
-            slider("Depth", look.$glowReach, 0.1...1)
-            VStack(spacing: 14) {  // Ambient doesn't hear the music
-                slider("Beat", look.$glowReaction, 0...1)
-                slider("Snap back", look.$glowSnap, 0...1)
+            slider("Brightness", look.$glowAmount, 0.05...1, tip: "How strong it shines")
+            slider("Depth", look.$glowReach, 0.1...1, tip: "How far it reaches in")
+            VStack(spacing: 0) {  // Ambient doesn't hear the music
+                VStack(spacing: 14) {
+                    slider("Sensitivity", look.$glowReaction, 0...1, tip: "How much it reacts to the beat")
+                    slider("Snap back", look.$glowSnap, 0...1, tip: "How fast it settles after a beat")
+                }
+                .modifier(Fold(isFolded: look.glowAmbient))
+                choice("Movement", look.$glowDrift, [("Still", 0), ("Slow", 0.6), ("Medium", 1.2), ("Fast", 2.4)], tip: "How fast it moves by itself")
+                    .modifier(Fold(isFolded: !look.glowAmbient))
             }
-            .modifier(Fold(isFolded: look.glowAmbient))
         }
         .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9), value: look.glowAmbient)
     }
@@ -125,19 +125,22 @@ struct SettingsPanel: View {
         }
     }
 
-    private func choice(_ name: String, _ value: Binding<Double>, _ options: [(String, Double)]) -> some View {
+    private func choice(_ name: String, _ value: Binding<Double>, _ options: [(String, Double)], tip: String) -> some View {
         HStack {
-            label(name)
+            label(name, tip)
             Segments(name: name, pick: value, options: options)
         }
     }
 
-    private func slider(_ name: String, _ value: Binding<Double>, _ range: ClosedRange<Double>) -> some View {
-        HStack { label(name); Slider(value: value, in: range).controlSize(.small).accessibilityLabel(name) }
+    private func slider(_ name: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, tip: String) -> some View {
+        HStack {
+            label(name, tip)
+            Slider(value: value, in: range).controlSize(.small).accessibilityLabel(name)
+        }
     }
 
-    private func label(_ name: String) -> some View {
-        Text(name).font(.system(size: 13)).opacity(0.75).frame(width: 76, alignment: .leading)
+    private func label(_ name: String, _ tip: String) -> some View {
+        Text(name).font(.system(size: 13)).opacity(0.75).contentShape(.rect).tip(tip, .beside).frame(width: 76, alignment: .leading)
     }
 
     private func swatch(_ name: String, _ rgb: Int, _ colors: [Color]) -> some View {
@@ -166,14 +169,14 @@ struct SettingsPanel: View {
                 .overlay { Circle().strokeBorder(.white, lineWidth: 2).opacity(isPicked ? 1 : 0) }
                 .contentShape(.circle)
         }
-        .buttonStyle(Press())
-        .help(name)
+        .buttonStyle(Press(lift: 1.14))
+        .tip(name)
         .accessibilityLabel(name)
         .accessibilityAddTraits(isPicked ? .isSelected : [])
     }
 }
 
-/// Takes a part of a 14 pt spaced stack away without removing it.
+/// Takes a part away without removing it.
 struct Fold: ViewModifier {
     let isFolded: Bool
     func body(content: Content) -> some View {
@@ -182,7 +185,6 @@ struct Fold: ViewModifier {
             .frame(height: isFolded ? 0 : nil, alignment: .top)
             .clipped()
             .opacity(isFolded ? 0 : 1)
-            .padding(.bottom, isFolded ? -14 : 0)  // and its gap
             .disabled(isFolded).accessibilityHidden(isFolded)
     }
 }
@@ -192,19 +194,26 @@ struct Segments<Value: Hashable>: View {
     let name: String
     @Binding var pick: Value
     let options: [(String, Value)]
+    var tips: [String] = []
+    @State private var hovered: Value?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(options, id: \.1) { title, value in
+            ForEach(Array(options.enumerated()), id: \.element.1) { i, option in
+                let (title, value) = option
                 Button { pick = value } label: {
                     Text(title).font(.system(size: 12, weight: pick == value ? .semibold : .regular)).lineLimit(1).fixedSize()
                         .frame(maxWidth: .infinity).frame(height: 20).contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .opacity(pick == value || hovered == value ? 1 : 0.7)
+                .onHover { inside in if inside { hovered = value } else if hovered == value { hovered = nil } }
+                .modifier(OptionalTip(text: tips.indices.contains(i) ? tips[i] : nil))
                 .accessibilityAddTraits(pick == value ? .isSelected : [])
             }
         }
+        .animation(.easeOut(duration: 0.15), value: hovered)
         .background {
             GeometryReader { geo in
                 if let i = options.firstIndex(where: { $0.1 == pick }) {
@@ -224,12 +233,18 @@ struct Segments<Value: Hashable>: View {
     }
 }
 
+private struct OptionalTip: ViewModifier {
+    let text: String?
+    func body(content: Content) -> some View { if let text { content.tip(text) } else { content } }
+}
+
 /// A picture of what the choice looks like, with its name under it.
 struct Tile<Picture: View>: View {
     let name: String
     let isPicked: Bool
     let pick: () -> Void
     @ViewBuilder let picture: Picture
+    @State private var isHovering = false
 
     var body: some View {
         Button(action: pick) {
@@ -238,12 +253,14 @@ struct Tile<Picture: View>: View {
                     .frame(maxWidth: .infinity).frame(height: 50)
                     .clipShape(.rect(cornerRadius: 9))
                     .padding(3)
-                    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2).opacity(isPicked ? 1 : 0) }
-                Text(name).font(.system(size: 12, weight: isPicked ? .semibold : .regular)).opacity(isPicked ? 1 : 0.7)
+                    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2).opacity(isPicked ? 1 : isHovering ? 0.35 : 0) }
+                Text(name).font(.system(size: 12, weight: isPicked ? .semibold : .regular)).opacity(isPicked || isHovering ? 1 : 0.7)
             }
             .contentShape(.rect)
         }
         .buttonStyle(Press())
+        .onHover { isHovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: isHovering)
         .accessibilityLabel(name)
         .accessibilityAddTraits(isPicked ? .isSelected : [])
     }

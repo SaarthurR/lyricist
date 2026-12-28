@@ -3,6 +3,7 @@ import AppKit
 
 /// `-demo cover.png`: an invented song that needs no Spotify, for screenshots and for checking changes.
 /// `-demoSong song.json` plays another one: title, artist, startMS, durationMS and lines.
+/// `-demoVideo cover.mp4` makes the cover move.
 /// `-demoSound song.m4a` is what the glow hears, silently, from startMS on. Without it the glow gets a steady made-up beat.
 final class Demo: Player {
     /// Read as a default: AppKit takes a loose argument for a file to open, and then shows no window.
@@ -28,6 +29,7 @@ final class Demo: Player {
     var isPlaying: Bool { heldMS == nil }
     var positionMS: Double? { heldMS ?? (Date.now.timeIntervalSince(startedAt) * 1000).truncatingRemainder(dividingBy: durationMS) }
     func artwork() async -> NSImage? { Demo.coverPath.flatMap(NSImage.init(contentsOfFile:)) }
+    func movingCover(for song: Song) async -> URL? { UserDefaults.standard.string(forKey: "demoVideo").map { URL(filePath: $0) } }
     func togglePlayback() {
         let now = positionMS ?? 0
         if heldMS == nil { heldMS = now } else { heldMS = nil; startedAt = .now - now / 1000 }

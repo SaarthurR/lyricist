@@ -1,0 +1,120 @@
+import SwiftUI
+
+/// A small name that shows when the pointer rests on something. The first one waits, the next ones don't.
+struct Tip {
+    enum Place { case below, inside, beside }
+    let text: String, place: Place, target: Anchor<CGRect>
+
+    struct Key: PreferenceKey {
+        static var defaultValue: Tip? { nil }
+        static func reduce(value: inout Tip?, nextValue: () -> Tip?) { value = nextValue() ?? value }
+    }
+
+    fileprivate struct Source: ViewModifier {
+        let text: String, place: Place
+        @State private var isHovering = false
+        @State private var isShown = false
+        @MainActor private static var lastSeen = Date.distantPast
+
+        func body(content: Content) -> some View {
+            content
+                .anchorPreference(key: Key.self, value: .bounds) { isShown ? Tip(text: text, place: place, target: $0) : nil }
+                .onHover { isHovering = $0 }
+                .task(id: isHovering) {
+                    if isShown { Self.lastSeen = .now }
+                    isShown = false
+                    guard isHovering else { return }
+                    if Date.now.timeIntervalSince(Self.lastSeen) > 0.4, (try? await Task.sleep(for: .seconds(0.5))) == nil { return }
+                    isShown = true
+                }
+        }
+    }
+}
+
+/// Draws the tips of everything inside, above all of it and never past its edge.
+struct TipLayer: ViewModifier {
+    func body(content: Content) -> some View {
+        content.overlayPreferenceValue(Tip.Key.self) { tip in
+            GeometryReader { geo in
+                ZStack {
+                    if let tip {
+                        let target = geo[tip.target]
+                        let y = switch tip.place { case .below: target.maxY + 17; case .inside: target.maxY - 28; case .beside: target.midY }
+                        TipLabel(text: tip.text)
+                            .alignmentGuide(.leading) { size in
+                                let x = tip.place == .beside ? target.minX - size.width - 32 : target.midX - size.width / 2
+                                return -min(max(8, x), geo.size.width - size.width - 8)
+                            }
+                            .alignmentGuide(.top) { $0.height / 2 - y }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                            .id(tip.text)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.12), value: tip?.text)
+            }
+            .allowsHitTesting(false)
+        }
+    }
+}
+
+struct TipLabel: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(.white)
+            .lineLimit(1).fixedSize()
+            .padding(.horizontal, 9).frame(height: 24)
+            .glass(in: .capsule, shade: 0.4)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The quiet white fill of a small button, a little brighter under the pointer.
+private struct QuietFill<S: Shape>: ViewModifier {
+    let shape: S
+    @State private var isHovering = false
+    func body(content: Content) -> some View {
+        content
+            .background(.white.opacity(isHovering ? 0.22 : 0.12), in: shape)
+            .contentShape(shape)
+            .onHover { isHovering = $0 }
+            .animation(.easeOut(duration: 0.15), value: isHovering)
+    }
+}
+
+extension View {
+    func tip(_ text: String, _ place: Tip.Place = .below) -> some View { modifier(Tip.Source(text: text, place: place)) }
+
+    /// Liquid Glass, darkened so white text stays readable on any cover.
+    @ViewBuilder func glass(in shape: some Shape, shade: Double) -> some View {
+        if #available(macOS 26, *) {
+            glassEffect(.regular.tint(.black.opacity(shade)), in: shape)
+        } else {
+            background(.black.opacity(shade), in: shape).background(.ultraThinMaterial, in: shape)
+                .overlay { shape.stroke(.white.opacity(0.1)) }
+        }
+    }
+    func quietFill(_ shape: some Shape) -> some View { modifier(QuietFill(shape: shape)) }
+}
+
+/// Every button: grows a little under the pointer, gives a little when pressed.
+struct Press: ButtonStyle {
+    var lift = 1.0
+
+    func makeBody(configuration: Configuration) -> some View { Label(configuration: configuration, lift: lift) }
+
+    private struct Label: View {
+        let configuration: Configuration, lift: Double
+        @State private var isHovering = false
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        var body: some View {
+            configuration.label
+                .scaleEffect(configuration.isPressed ? 0.94 : isHovering && !reduceMotion ? lift : 1)
+                .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+                .animation(.easeOut(duration: 0.15), value: isHovering)
+                .onHover { isHovering = $0 }
+        }
+    }
+}
