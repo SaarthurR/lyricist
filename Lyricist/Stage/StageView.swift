@@ -202,7 +202,7 @@ struct IconButton: View {
                 }
                 .rotationEffect(.degrees(reduceMotion ? 0 : Double(clicks) * spin), anchor: .init(x: 0.5, y: 0.54))
                 .animation(.timingCurve(0.3, 0, 0.2, 1, duration: 0.5), value: clicks)
-                .overlay { if spin != 0 { Text(verbatim: "15").font(.system(size: size * 0.4, weight: .bold)).offset(x: size * -0.0112, y: size * 0.0613) } }
+                .overlay { if spin != 0 { Text(verbatim: "15").font(.system(size: size * 0.4, weight: .bold)).offset(x: size * -0.006, y: size * 0.0613) } }
                 .offset(y: spin != 0 ? -size * 0.051 : 0)  // the ring's middle, not the arrow's, lines up with the other buttons
                 .frame(width: 40, height: 40)
                 .contentShape(.circle)
