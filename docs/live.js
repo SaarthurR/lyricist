@@ -101,8 +101,9 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   const look={...FRESH};
   const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden=true>${d}</svg>`;
   const LOUD=icon('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),MUTE=icon('<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>');
-  const PLAY=icon('<path d="M7 4.5v15l12-7.5z"/>'),PAUSE=icon('<path d="M7 5h3v14H7zM14 5h3v14h-3z"/>');
-  const song=make(`<div class=song><div class=side><a class=cover href="${SONG.page}" target=_blank rel=noopener aria-label="Open War Hero in Apple Music" data-tip="Open in Apple Music" data-at=inside></a><div class=name>War Hero</div><div class=artist>Don Toliver</div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><button class="ctl play"></button></div></div></div><div class=words><div></div></div></div>`,stage);
+  const PLAY=icon('<path d="M7 4.5v15l12-7.5z"/>'),PAUSE=icon('<path d="M7 5h3v14H7zM14 5h3v14h-3z"/>'),NEXT='<path d="M4 6v12l8-6zM12 6v12l8-6z"/>',ROUND='<path d="M12 4.5a8 8 0 1 0 7.6 5.5M9.5 1.5l3 3-3 3"/>',flip=d=>`<g transform="matrix(-1 0 0 1 24 0)">${d}</g>`,FIFTEEN='<text x="12" y="15.2">15</text>';
+  const key=(name,cls,d,move="")=>`<button class="ctl ${cls}" aria-label="${name}" data-tip="${name}" data-move="${move}">${d}</button>`;
+  const song=make(`<div class=song><div class=side><a class=cover href="${SONG.page}" target=_blank rel=noopener aria-label="Open War Hero in Apple Music" data-tip="Open in Apple Music" data-at=inside></a><div class=name>War Hero</div><div class=artist>Don Toliver</div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-5px)")}${key("Back 15 seconds","jump",icon(flip(ROUND)+FIFTEEN),"rotate(-30deg)")}<button class="ctl play">${PLAY}${PAUSE}</button>${key("Forward 15 seconds","jump",icon(ROUND+FIFTEEN),"rotate(30deg)")}${key("Next","skip",icon(NEXT),"translateX(5px)")}</div></div></div></div><div class=words><div></div></div></div>`,stage);
   const corner=make(`<div class=corner><button class=sound></button><button class=ctl aria-label=Settings data-tip=Settings>${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>')}</button></div>`,stage);
   const[soundButton,gear]=corner.children,playButton=song.querySelector(".play"),list=song.querySelector(".words div"),bar=song.querySelector(".seek"),times=song.querySelectorAll(".times span");
 
@@ -119,7 +120,7 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   const start=()=>{stamp=performance.now();playing=true;audio.play().catch(()=>{});buttons()};
   const stop=()=>{time();playing=false;audio.pause();buttons()};
   function buttons(){
-    playButton.innerHTML=playing?PAUSE:PLAY;playButton.setAttribute("aria-label",playing?"Pause":"Play");
+    playButton.classList.toggle("on",playing);playButton.setAttribute("aria-label",playing?"Pause":"Play");
     soundButton.innerHTML=(audio.muted?MUTE:LOUD)+"Sound";soundButton.setAttribute("aria-pressed",!audio.muted);
   }
   const noSound=()=>{gone=true;soundButton.style.display="none"};audio.addEventListener("error",noSound);if(gone)noSound();
@@ -131,6 +132,9 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   bar.addEventListener("pointerdown",()=>{held=true});bar.addEventListener("pointermove",e=>{if(held&&(e.movementX||e.movementY))dragging=true});bar.onchange=()=>{held=false;seek(Math.min(+bar.value,SONG.length-.05))};
   for(const n of["pointerup","pointercancel"])addEventListener(n,()=>{held=dragging=false});
   playButton.onclick=()=>playing?stop():start();
+  const[previous,back,,forward,next]=song.querySelector(".keys").children,jump=s=>seek(Math.max(0,Math.min(time()+s,SONG.length-.05)));
+  previous.onclick=next.onclick=()=>seek(0);back.onclick=()=>jump(-15);forward.onclick=()=>jump(15);
+  if(!still)for(const b of[previous,back,forward,next])b.addEventListener("click",()=>b.firstElementChild.animate([{transform:"none",easing:"ease-out"},{transform:b.dataset.move,offset:.22,easing:"cubic-bezier(.3,1.6,.5,1)"},{transform:"none"}],{duration:520}));
   soundButton.onclick=()=>{audio.muted=!audio.muted;if(!audio.muted){if(!heard++)seek(0);start()}buttons();onSettings?.()};
   document.addEventListener("visibilitychange",()=>{if(!playing)return;if(document.hidden)audio.pause();else{stamp=performance.now();audio.play().catch(()=>{})}});
 

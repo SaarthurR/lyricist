@@ -172,6 +172,11 @@ final class NowPlaying {
         }
     }
 
+    func skip(seconds: Double) {
+        guard song != nil else { return }
+        seek(toMS: min(lyricTimeMS() - Self.leadMS + seconds * 1000, player.durationMS))
+    }
+
     func seek(toLine index: Int) {
         guard lines.indices.contains(index) else { return }
         seek(toMS: lines[index].startTimeMS - Self.leadMS + 1)

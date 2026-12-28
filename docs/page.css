@@ -24,7 +24,11 @@ video,canvas{display:block}
 .stage .ctl{display:grid;place-items:center;width:40px;height:40px;border-radius:50%}
 .stage .ctl:hover{background:#ffffff29}
 .ctl svg,.sound svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
-.play svg{fill:currentColor!important;width:24px!important;height:24px!important}
+.keys{display:flex;align-items:center;gap:8px}
+.stage .play svg{grid-area:1/1;fill:currentColor;width:24px;height:24px;transition:opacity .2s,transform .35s cubic-bezier(.3,1.5,.5,1),filter .2s}
+.play:not(.on) svg:last-child,.play.on svg:first-child{opacity:0;transform:scale(.4);filter:blur(3px)}
+.stage .skip svg{fill:currentColor;stroke-width:1.5;width:20px;height:20px}
+.stage .jump svg{width:20px;height:20px;overflow:visible;opacity:.85}.jump text{fill:currentColor;stroke:none;font:700 7.5px system-ui;text-anchor:middle}
 .controls{display:grid;grid-template-rows:1fr;width:calc(var(--side)*var(--u));transition:grid-template-rows .55s cubic-bezier(.3,1.05,.4,1),opacity .3s,width .5s cubic-bezier(.3,1.1,.4,1)}
 .controls>div{min-height:0;overflow:hidden;padding:0 6px;margin:0 -6px;display:flex;flex-direction:column;align-items:center}
 .rest .controls{grid-template-rows:0fr;opacity:0;transition-duration:.9s}
@@ -112,7 +116,7 @@ video,canvas{display:block}
 .panel input[type=range]{position:relative;z-index:2;appearance:none;-webkit-appearance:none;width:100%;height:16px;margin:0;background:none;border-radius:8px;touch-action:none;cursor:pointer}
 .panel input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;opacity:0}
 .panel input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;opacity:0}
-.narrow .play,.narrow .times,.low .open .controls{display:none!important}
+.narrow .keys,.narrow .times,.low .open .controls{display:none!important}
 .narrow .corner{top:6px;right:6px}
 .narrow .panel .seg button,.low .panel .seg button{height:28px;line-height:28px}
 .narrow .slide,.narrow .panel input[type=range],.low .panel .slide,.low .panel input[type=range]{height:28px}

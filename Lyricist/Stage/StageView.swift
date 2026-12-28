@@ -182,17 +182,27 @@ extension Color {
 }
 
 struct IconButton: View {
-    let name: String, symbol: String, size: CGFloat, action: () -> Void
+    let name: String, symbol: String, size: CGFloat, slide: Double, turn: Double, action: () -> Void
     @State private var isHovering = false
+    @State private var clicks = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(_ name: String, symbol: String, size: CGFloat, action: @escaping () -> Void) {
-        (self.name, self.symbol, self.size, self.action) = (name, symbol, size, action)
+    init(_ name: String, symbol: String, size: CGFloat, slide: Double = 0, turn: Double = 0, action: @escaping () -> Void) {
+        (self.name, self.symbol, self.size, self.slide, self.turn, self.action) = (name, symbol, size, slide, turn, action)
     }
 
     var body: some View {
-        Button(action: action) {
+        Button { clicks += 1; action() } label: {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .semibold))
+                .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                .animation(.spring(duration: 0.35), value: symbol)
+                .keyframeAnimator(initialValue: 0.0, trigger: clicks) { icon, push in
+                    icon.offset(x: push * slide).rotationEffect(.degrees(push * turn))
+                } keyframes: { _ in
+                    CubicKeyframe(reduceMotion ? 0 : 1, duration: 0.12)
+                    SpringKeyframe(0, duration: 0.5, spring: .init(duration: 0.4, bounce: 0.3))
+                }
                 .frame(width: 40, height: 40)
                 .background(.white.opacity(isHovering ? 0.16 : 0), in: .circle)
                 .contentShape(.circle)
