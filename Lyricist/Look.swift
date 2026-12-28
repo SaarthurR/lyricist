@@ -21,7 +21,7 @@ struct Look: DynamicProperty {
     @AppStorage("glowOn") var glowOn = false  // off until the welcome screen asked, because it needs a permission
     @AppStorage("glowAsked") var glowAsked = false
     @AppStorage("glowStyle") var glowStyle = GlowStyle.wave
-    @AppStorage("glowAmount") var glowAmount = 0.35
+    @AppStorage("glowAmount") var glowAmount = 0.18
     @AppStorage("glowReach") var glowReach = 0.48
-    @AppStorage("glowReaction") var glowReaction = 0.5
+    @AppStorage("glowReaction") var glowReaction = 0.14
 }
