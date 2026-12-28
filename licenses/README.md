@@ -10,6 +10,8 @@
 | [AppleIntelligenceGlowEffect](https://github.com/jacobamobin/AppleIntelligenceGlowEffect), Jacob Mobin | MIT, `AppleIntelligenceGlowEffect.txt` | audio capture and the glow renderer in `Lyricist/Glow` |
 | Nowsee, Sergey (Sergio-prog) | MIT, `Nowsee.txt` | `LogFrequencyMap` |
 | [vanilla-tilt.js](https://github.com/micku7zu/vanilla-tilt.js), Șandor Sergiu | MIT, `vanilla-tilt.txt` | the math of the tilting cover |
+| [RSPlayPauseButton](https://github.com/raphaelschaad/RSPlayPauseButton), Raphael Schaad | public domain | play and pause as two halves: `PlayPauseIcon.swift` and `docs/live.js` |
+| [gooey-react](https://github.com/luukdv/gooey-react), Luuk de Vlieger | MIT, `gooey-react.txt` | how those halves melt together, in the same two files |
 | [ColorKit](https://github.com/aviwad/ColorKit-macOS) | `ColorKit-macOS.txt` | package: colors from the cover |
 | [CryptoSwift](https://github.com/krzyzanowskim/CryptoSwift) | `CryptoSwift.txt` | package |
 | [StringMetric.swift](https://github.com/autozimu/StringMetric.swift) | `StringMetric.txt` | package |

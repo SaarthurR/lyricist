@@ -183,7 +183,6 @@ extension Color {
 
 struct IconButton: View {
     let name: String, symbol: String, size: CGFloat, slide: Double, spin: Double, action: () -> Void
-    @State private var isHovering = false
     @State private var clicks = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -192,11 +191,9 @@ struct IconButton: View {
     }
 
     var body: some View {
-        Button { clicks += 1; if slide != 0 || spin != 0 { isHovering = false }; action() } label: {
+        Button { clicks += 1; action() } label: {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .semibold))
-                .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
-                .animation(.spring(duration: 0.35), value: symbol)
                 .keyframeAnimator(initialValue: 0.0, trigger: clicks) { icon, push in
                     icon.offset(x: push * slide)
                 } keyframes: { _ in
@@ -205,15 +202,30 @@ struct IconButton: View {
                 }
                 .rotationEffect(.degrees(reduceMotion ? 0 : Double(clicks) * spin), anchor: .init(x: 0.5, y: 0.54))
                 .animation(.timingCurve(0.3, 0, 0.2, 1, duration: 0.5), value: clicks)
-                .overlay { if spin != 0 { Text(verbatim: "15").font(.system(size: size * 0.4, weight: .bold)).offset(y: size * 0.05) } }
+                .overlay { if spin != 0 { Text(verbatim: "15").font(.system(size: size * 0.4, weight: .bold)).offset(x: size * 0.004, y: size * 0.0375) } }
+                .offset(y: spin != 0 ? -size * 0.051 : 0)  // the ring's middle, not the arrow's, lines up with the other buttons
                 .frame(width: 40, height: 40)
-                .background(.white.opacity(isHovering ? 0.16 : 0), in: .circle)
                 .contentShape(.circle)
         }
-        .buttonStyle(Press())
-        .onHover { isHovering = $0 }
-        .animation(.easeOut(duration: 0.15), value: isHovering)
+        .buttonStyle(Press(lift: 1.08, rest: 0.8))
         .tip(name)
         .accessibilityLabel(name)
+    }
+}
+
+struct PlayButton: View {
+    let isPlaying: Bool, action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            PlayPauseIcon(play: isPlaying ? 0 : 1, size: 33)
+                .animation(reduceMotion ? nil : .spring(response: 0.57, dampingFraction: 0.75), value: isPlaying)
+                .frame(width: 40, height: 40)
+                .contentShape(.circle)
+        }
+        .buttonStyle(Press(lift: 1.08, rest: 0.8))
+        .tip(isPlaying ? "Pause" : "Play")
+        .accessibilityLabel(isPlaying ? "Pause" : "Play")
     }
 }

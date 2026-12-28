@@ -99,19 +99,20 @@ extension View {
     func quietFill(_ shape: some Shape) -> some View { modifier(QuietFill(shape: shape)) }
 }
 
-/// Every button: grows a little under the pointer, gives a little when pressed.
+/// Every button: grows or lights up a little under the pointer, gives a little when pressed.
 struct Press: ButtonStyle {
-    var lift = 1.0
+    var lift = 1.0, rest = 1.0
 
-    func makeBody(configuration: Configuration) -> some View { Label(configuration: configuration, lift: lift) }
+    func makeBody(configuration: Configuration) -> some View { Label(configuration: configuration, lift: lift, rest: rest) }
 
     private struct Label: View {
-        let configuration: Configuration, lift: Double
+        let configuration: Configuration, lift, rest: Double
         @State private var isHovering = false
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         var body: some View {
             configuration.label
                 .scaleEffect(configuration.isPressed ? 0.94 : isHovering && !reduceMotion ? lift : 1)
+                .opacity(isHovering ? 1 : rest)
                 .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
                 .animation(.easeOut(duration: 0.15), value: isHovering)
                 .onHover { isHovering = $0 }

@@ -36,6 +36,7 @@ final class NowPlaying {
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var following: Task<Void, Never>?
     @ObservationIgnored private var settling: Task<Void, Never>?
+    @ObservationIgnored private var confirming: Task<Void, Never>?
     @ObservationIgnored private var observers: [Any] = []
 
     init(player: Player = SpotifyPlayer(), isDemo: Bool = false) {
@@ -156,7 +157,14 @@ final class NowPlaying {
 
     func togglePlayback() {
         player.togglePlayback()
-        if isDemo { refresh() }
+        if isDemo { return refresh() }
+        guard link == .ready, song != nil else { return }
+        isPlaying.toggle()  // at once: Spotify's own word comes a moment later, and wins
+        confirming?.cancel()
+        confirming = Task {
+            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            refresh()
+        }
     }
 
     func seek(toMS ms: Double) {

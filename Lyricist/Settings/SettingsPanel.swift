@@ -11,7 +11,7 @@ struct SettingsPanel: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 18) {
                 HStack {
                     Text("Settings").font(.system(size: 20, weight: .bold))
                     Spacer()
@@ -69,13 +69,21 @@ struct SettingsPanel: View {
 
     private var glow: some View {
         section("Glow", isOn: look.$glowOn) {
-            HStack(spacing: 8) {
-                ForEach(GlowMove.allCases, id: \.self) { move in
-                    Tile(name: move.name, isPicked: look.glowMove == move) { look.glowMove = move } picture: { glowPicture(look.glowStyle, move) }
-                        .tip(move.tip)
+            group("Motion") {
+                HStack(spacing: 6) {
+                    ForEach(GlowMove.allCases, id: \.self) { move in
+                        Tile(name: move.name, isPicked: look.glowMove == move, isNamedInside: true) { look.glowMove = move } picture: { glowPicture(look.glowStyle, move) }
+                            .tip(move.tip)
+                    }
                 }
             }
-            shapes
+            group("Shape") {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
+                    ForEach(GlowStyle.edges, id: \.self) { style in
+                        Tile(name: style.name, isPicked: look.glowStyle == style, isNamedInside: true) { look.glowStyle = style } picture: { glowPicture(style, look.glowMove) }
+                    }
+                }
+            }
             slider("Brightness", look.$glowAmount, 0.05...1, tip: "How strong it shines")
             slider("Depth", look.$glowReach, 0.1...1, tip: "How far it reaches in")
             VStack(spacing: 0) {  // Ambient doesn't hear the music
@@ -92,26 +100,8 @@ struct SettingsPanel: View {
         .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9), value: look.glowMove)
     }
 
-    private var shapes: some View {
-        ScrollViewReader { row in
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(GlowStyle.edges, id: \.self) { style in
-                        Tile(name: style.name, isPicked: look.glowStyle == style) { look.glowStyle = style } picture: { glowPicture(style, look.glowMove) }
-                            .frame(width: 62)
-                    }
-                }
-                .padding(.horizontal, 20)
-            }
-            .scrollIndicators(.never)
-            .padding(.horizontal, -20)
-            .onAppear { row.scrollTo(look.glowStyle, anchor: .center) }
-            .onChange(of: look.glowStyle) { withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.9)) { row.scrollTo(look.glowStyle, anchor: .center) } }
-        }
-    }
-
     private func glowPicture(_ style: GlowStyle, _ move: GlowMove) -> some View {
-        MusicGlowView(style: style, ambientSpeed: move == .ambient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: move, amount: 0.75, reach: 1, reaction: 1, isPreview: true, previewColors: glowColors)
+        MusicGlowView(style: style, ambientSpeed: move == .ambient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: move, amount: 0.75, reach: 0.7, reaction: 1, isPreview: true, previewColors: glowColors)
             .background(LinearGradient(colors: Array(pictureColors.prefix(3)), startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.55))
             .background(.black)
     }
@@ -141,6 +131,13 @@ struct SettingsPanel: View {
             VStack(alignment: .leading, spacing: 14) { content() }
                 .opacity(isOff ? 0.35 : 1)
                 .disabled(isOff)
+        }
+    }
+
+    private func group(_ name: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(name).font(.system(size: 13)).opacity(0.75)
+            content()
         }
     }
 
@@ -249,10 +246,11 @@ struct Segments<Value: Hashable>: View {
     }
 }
 
-/// A picture of what the choice looks like, with its name under it.
+/// A picture of what the choice looks like, with its name under it, or in its dark middle.
 struct Tile<Picture: View>: View {
     let name: String
     let isPicked: Bool
+    var isNamedInside = false
     let pick: () -> Void
     @ViewBuilder let picture: Picture
     @State private var isHovering = false
@@ -261,11 +259,12 @@ struct Tile<Picture: View>: View {
         Button(action: pick) {
             VStack(spacing: 7) {
                 picture
-                    .frame(maxWidth: .infinity).frame(height: 48)
+                    .frame(maxWidth: .infinity).frame(height: isNamedInside ? 34 : 48)
+                    .overlay { if isNamedInside { label.shadow(color: .black.opacity(0.8), radius: 2.5) } }
                     .clipShape(.rect(cornerRadius: 9))
                     .padding(3)
                     .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2).opacity(isPicked ? 1 : isHovering ? 0.35 : 0) }
-                Text(name).font(.system(size: 12, weight: isPicked ? .semibold : .regular)).opacity(isPicked || isHovering ? 1 : 0.7)
+                if !isNamedInside { label.opacity(isPicked || isHovering ? 1 : 0.7) }
             }
             .contentShape(.rect)
         }
@@ -275,6 +274,8 @@ struct Tile<Picture: View>: View {
         .accessibilityLabel(name)
         .accessibilityAddTraits(isPicked ? .isSelected : [])
     }
+
+    private var label: some View { Text(name).font(.system(size: 12, weight: isPicked ? .semibold : .regular)) }
 }
 
 /// Two lines, both lit until the pointer is on them. Then they are sung in a loop, lit by the same code as the real lyrics.

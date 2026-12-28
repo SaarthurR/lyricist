@@ -104,9 +104,9 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   const look={...FRESH};
   const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden=true>${d}</svg>`;
   const LOUD=icon('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),MUTE=icon('<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>');
-  const PLAY=icon('<path d="M7 4.5v15l12-7.5z"/>'),PAUSE=icon('<path d="M7 5h3v14H7zM14 5h3v14h-3z"/>'),NEXT='<path d="M4 6v12l8-6zM12 6v12l8-6z"/>',ROUND='<path d="M12 4.5a8 8 0 1 0 7.6 5.5M9.5 1.5l3 3-3 3"/>',flip=d=>`<g transform="matrix(-1 0 0 1 24 0)">${d}</g>`,FIFTEEN='<text x="12" y="15.2">15</text>';
+  const MELT=icon('<filter id=melt x=-50% y=-50% width=200% height=200% color-interpolation-filters=sRGB><feGaussianBlur/><feColorMatrix/></filter><path/>'),NEXT='<path d="M4 6v12l8-6zM12 6v12l8-6z"/>',ROUND='<path d="M12 4.5a8 8 0 1 0 7.6 5.5M9.5 1.5l3 3-3 3"/>',flip=d=>`<g transform="matrix(-1 0 0 1 24 0)">${d}</g>`,FIFTEEN='<text x="12.1" y="15.07">15</text>';
   const key=(name,cls,d,move="")=>`<button class="ctl ${cls}" aria-label="${name}" data-tip="${name}" data-move="${move}">${d}</button>`;
-  const song=make(`<div class=song><div class=side><a class=cover href="${SONG.page}" target=_blank rel=noopener aria-label="Open War Hero in Apple Music" data-tip="Open in Apple Music" data-at=inside></a><div class=name>War Hero</div><div class=artist>Don Toliver</div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${PLAY}${PAUSE}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div></div></div></div><div class=words><div></div></div></div>`,stage);
+  const song=make(`<div class=song><div class=side><a class=cover href="${SONG.page}" target=_blank rel=noopener aria-label="Open War Hero in Apple Music" data-tip="Open in Apple Music" data-at=inside></a><div class=name>War Hero</div><div class=artist>Don Toliver</div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div></div></div></div><div class=words><div></div></div></div>`,stage);
   const corner=make(`<div class=corner><button class=sound></button><button class=ctl aria-label=Settings data-tip=Settings>${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>')}</button></div>`,stage);
   const[soundButton,gear]=corner.children,playButton=song.querySelector(".play"),list=song.querySelector(".words div"),bar=song.querySelector(".seek"),times=song.querySelectorAll(".times span");
 
@@ -123,8 +123,18 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   const start=()=>{stamp=performance.now();playing=true;audio.play().catch(()=>{});buttons()};
   const stop=()=>{time();playing=false;audio.pause();buttons()};
   function buttons(){
-    playButton.classList.toggle("on",playing);playButton.setAttribute("aria-label",playing?"Pause":"Play");
+    playButton.setAttribute("aria-label",playing?"Pause":"Play");
     soundButton.innerHTML=(audio.muted?MUTE:LOUD)+"Sound";soundButton.setAttribute("aria-pressed",!audio.muted);
+  }
+  const[drops,[blur,edge]]=[playButton.querySelector("path"),playButton.querySelector("filter").children];let melt=+!playing,melting=0;  // PlayPauseIcon.swift: 0 = pause, 1 = play
+  function pour(dt){
+    const goal=+!playing;if(melt===goal&&!melting&&drops.hasAttribute("d"))return;
+    if(still)melt=goal;else for(let t=dt;t>0;t-=.004){const s=Math.min(t,.004);melting+=(120*(goal-melt)-16.5*melting)*s;melt+=melting*s}
+    if(Math.abs(goal-melt)<.002&&Math.abs(melting)<.02){melt=goal;melting=0}
+    const wet=Math.max(0,Math.sin(Math.PI*melt)),at=(a,b)=>(a+(b-a)*melt).toFixed(3),tip=Math.max(0,7*(1-melt)),p=3*wet;
+    drops.setAttribute("d",`M${at(7,7)} ${at(5,4.5)}L${at(10,13)} ${at(5,8.25)}Q${+at(10,13)+p} 12 ${at(10,13)} ${at(19,15.75)}L${at(7,7)} ${at(19,19.5)}ZM${at(14,13)} ${at(5,8.25)}L${at(17,19)} ${12-tip}L${at(17,19)} ${12+tip}L${at(14,13)} ${at(19,15.75)}Q${+at(14,13)-p} 12 ${at(14,13)} ${at(5,8.25)}Z`);
+    const soft=1.3*wet,k=Math.max(1,soft*9);
+    drops.style.filter=soft>.05?"url(#melt)":"";blur.setAttribute("stdDeviation",soft);edge.setAttribute("values",`1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 ${k} ${(1-k)/2}`);
   }
   const noSound=()=>{gone=true;soundButton.style.display="none"};audio.addEventListener("error",noSound);if(gone)noSound();
   // The time bar: drag to look, let go to jump.
@@ -137,7 +147,6 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   playButton.onclick=()=>playing?stop():start();
   const[previous,back,,forward,next]=song.querySelector(".keys").children,jump=s=>seek(Math.max(0,Math.min(time()+s,SONG.length-.05)));
   previous.onclick=next.onclick=()=>seek(0);back.onclick=()=>jump(-15);forward.onclick=()=>jump(15);
-  for(const b of[previous,back,forward,next]){b.addEventListener("click",()=>b.classList.add("hit"));b.addEventListener("pointerleave",()=>b.classList.remove("hit"))}
   if(!still){
     for(const b of[previous,next])b.addEventListener("click",()=>b.firstElementChild.animate([{transform:"none",easing:"cubic-bezier(.4,0,.3,1)"},{transform:b.dataset.move,offset:.36,easing:"cubic-bezier(.4,0,.2,1)"},{transform:"none"}],{duration:720}));
     for(const b of[back,forward])b.addEventListener("click",()=>b.querySelector("g").animate([{transform:"none"},{transform:b.dataset.move}],{duration:500,easing:"cubic-bezier(.3,0,.2,1)"}));
@@ -194,7 +203,7 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   panel.innerHTML=`<div class=row><strong>Settings</strong><button class=quiet data-a=reset>Reset to defaults</button><button class="quiet x" data-a=close aria-label="Close settings" data-tip=Close><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div>
 <section data-s=lyrics><div class=row><b>Lyrics</b>${toggle("lyrics","Lyrics")}</div><div class=body><div class=tiles>${[["Line","line"],["Smooth","smooth"],["Word","word"]].map(([n,v])=>`<button class=tile data-k=words data-v=${v}>${pic(v)}${n}</button>`).join("")}</div>${row("Size",seg("size",[["Small",.8],["Medium",1],["Large",1.25]]))}</div></section>
 <section><div class=row><b>Background</b></div><div class=body><div class=dots>${[["Album colors",-1],...PRESETS].map(([n,v])=>{const c=(v<0?SONG.colors.map(rgb):shades(v)).slice(0,3).map(css);return`<button class=dot data-k=back data-v=${v} aria-label="${n}" data-tip="${n}"><i style="background:linear-gradient(135deg,${c})"></i></button>`}).join("")}<label class=dot data-tip="Your own color" style="position:relative;box-sizing:border-box"><i style="background:#ffffff1f">+</i><input type=color aria-label="Your own color" value="#7a3cff"></label></div>${row("Movement",seg("drift",[["Still",0],["Slow",40],["Medium",20],["Fast",8]]),TIPS.Drift)}</div></section>
-<section data-s=glow><div class=row><b>Glow</b>${toggle("glow","Glow")}</div><div class=body><div class="tiles ways">${["Beat","Breathe","Flow","Ambient"].map(n=>`<button class=tile data-k=way data-v=${n.toLowerCase()} data-tip="${TIPS[n]}"><canvas width=126 height=100></canvas>${n}</button>`).join("")}</div><div class="tiles shapes">${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class=tile data-k=style data-v=${i}><canvas width=126 height=100></canvas>${n}</button>`).join("")}</div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}<div class=fold data-in="beat breathe flow"><div><div class=beats>${slide("Sensitivity","react",0)}</div></div></div><div class=fold data-in=beat><div><div class=beats>${slide("Snap back","snap",0)}</div></div></div><div class=fold data-in=ambient><div><div class=beats>${row("Movement",seg("move",[["Still",0],["Slow",.6],["Medium",1.2],["Fast",2.4]]))}</div></div></div></div></section>`;
+<section data-s=glow><div class=row><b>Glow</b>${toggle("glow","Glow")}</div><div class=body><div class=kind>Motion</div><div class="tiles ways">${["Beat","Breathe","Flow","Ambient"].map(n=>`<button class="tile live" data-k=way data-v=${n.toLowerCase()} data-tip="${TIPS[n]}"><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div><div class=kind>Shape</div><div class="tiles shapes">${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class="tile live" data-k=style data-v=${i}><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}<div class=fold data-in="beat breathe flow"><div><div class=beats>${slide("Sensitivity","react",0)}</div></div></div><div class=fold data-in=beat><div><div class=beats>${slide("Snap back","snap",0)}</div></div></div><div class=fold data-in=ambient><div><div class=beats>${row("Movement",seg("move",[["Still",0],["Slow",.6],["Medium",1.2],["Fast",2.4]]))}</div></div></div></div></section>`;
   // Two lines, both lit until the pointer is on them. Then they are sung in a loop, and the other two dim.
   let sung=null,sungAt=0;const pics=[...panel.querySelectorAll(".pic")].map(el=>({el,tile:el.parentElement,style:el.dataset.w,rows:[...el.querySelectorAll(".two>span")].map(r=>[...r.children])}));
   for(const p of pics){
@@ -228,7 +237,6 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   function show(yes){open=yes;panel.classList.toggle("shut",!yes);corner.classList.toggle("gone",yes&&!narrow);stage.classList.toggle("open",yes);onToggle?.();if(yes)onSettings?.();layout();yes?panel.querySelector("[data-a=close]").focus({preventScroll:true}):gear.focus({preventScroll:true})}
   gear.onclick=()=>show(!open);
   panel.onclick=e=>{const b=e.target.closest("button");if(!b)return;const{k,v,t,a}=b.dataset;
-    if(k==="style")b.parentElement.scrollTo({left:b.offsetLeft-(b.parentElement.clientWidth-b.offsetWidth)/2,behavior:still?"auto":"smooth"});
     if(k)look[k]=k==="words"||k==="way"?v:JSON.parse(v);else if(t)look[t]=!look[t];else if(a==="reset")Object.assign(look,FRESH,{lyrics:lines.length>0});else return show(false);
     apply()};
   panel.oninput=e=>{const r=e.target;if(r.dataset.r)look[r.dataset.r]=+r.value;else look.back=parseInt(r.value.slice(1),16);apply()};
@@ -282,7 +290,7 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   let last=performance.now(),on=0,frame=0,calm=false,turn=0,share=only(look.style),ambient=0,speed=1,flowT=20;
   function tick(n){
     requestAnimationFrame(tick);
-    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);share=crossfade(share,look.style,dt);
+    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);pour(dt);share=crossfade(share,look.style,dt);
     const slow=still?1:1-Math.exp(-dt/.3);const calms=look.way==="ambient";ambient=mix(ambient,+calms,slow);if(!calms){swells=mix(swells,+(look.way!=="beat"),slow);flows=mix(flows,+(look.way==="flow"),slow)}speed=mix(speed,calms?still?0:look.move:1,slow);flowT+=dt*speed;const t=time(),b=Math.min(SONG.beat.length-1,Math.floor(t*30));
     const kick=REST+(1-REST)*hear(playing?SONG.beat[b]/255:0,eased.react,eased.snap,dt),size=HUSH+(1-HUSH)*(playing?SONG.swell[b]/255:0),heard=mix(kick,size,swells),beat=mix(heard,breath(flowT),ambient),music=mix(eased.react,.45+.55*eased.react,swells);
     const want=look.glow&&(playing||calms)?1:0;on+=(want-on)*(1-Math.exp(-dt/(want>on?.65:1.15)));
@@ -293,9 +301,9 @@ function Lyricist(stage,{still,onSettings,onToggle}){
     sing(t);showTime(t,dt);singPicture(n);stage.classList.toggle("rest",playing&&!open&&(heard>0||gone)&&n-moved>3000);
     if(open&&frame++%2===0&&drawWay){
       const kick=hearTile(Math.exp(-3.2*(n/1000*1.2%1)),.4,.15,dt*2),size=HUSH+(1-HUSH)*pretend(n/1000),past=trailTile(size,dt*2),rest=breath(flowT);
-      wayPictures.forEach((c,i)=>{drawWay({...v,tile:1,amount:.75,reach:1,beat:[kick,size,size,rest][i],react:i<3?1:CALM,on:1,flows:+(i===2),trail:past,halo:i===3?.5:0,share:only(look.style)});c.drawImage(wayPicture,0,0)});
+      wayPictures.forEach((c,i)=>{drawWay({...v,tile:1,amount:.75,reach:.7,beat:[kick,size,size,rest][i],react:i<3?1:CALM,on:1,flows:+(i===2),trail:past,halo:i===3?.5:0,share:only(look.style)});c.drawImage(wayPicture,0,0)});
       const beat=mix(mix(kick,size,swells),rest,ambient);
-      shapePictures.forEach((c,i)=>{drawWay({...v,tile:1,amount:.75,reach:1,beat,react:mix(1,CALM,ambient),on:1,trail:past,share:only(i)});c.drawImage(wayPicture,0,0)});
+      shapePictures.forEach((c,i)=>{drawWay({...v,tile:1,amount:.75,reach:.7,beat,react:mix(1,CALM,ambient),on:1,trail:past,share:only(i)});c.drawImage(wayPicture,0,0)});
     }
   }
   buttons();apply();if(playing)audio.play().catch(()=>{});requestAnimationFrame(tick);
