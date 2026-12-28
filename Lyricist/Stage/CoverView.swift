@@ -61,11 +61,11 @@ struct CoverView: View {
                 VStack(spacing: 14) {
                     TimelineBar().frame(width: side)
                     HStack(spacing: 8) {
-                        IconButton("Previous", symbol: "backward.fill", size: 18, slide: -5) { now.player.previous() }
-                        IconButton("Back 15 seconds", symbol: "gobackward.15", size: 15, turn: -30) { now.skip(seconds: -15) }
+                        IconButton("Previous", symbol: "backward.fill", size: 18, slide: -9) { now.player.previous() }
+                        IconButton("Back 15 seconds", symbol: "gobackward", size: 17, spin: -360) { now.skip(seconds: -15) }
                         IconButton(now.isPlaying ? "Pause" : "Play", symbol: now.isPlaying ? "pause.fill" : "play.fill", size: 26) { now.togglePlayback() }
-                        IconButton("Forward 15 seconds", symbol: "goforward.15", size: 15, turn: 30) { now.skip(seconds: 15) }
-                        IconButton("Next", symbol: "forward.fill", size: 18, slide: 5) { now.player.next() }
+                        IconButton("Forward 15 seconds", symbol: "goforward", size: 17, spin: 360) { now.skip(seconds: 15) }
+                        IconButton("Next", symbol: "forward.fill", size: 18, slide: 9) { now.player.next() }
                     }
                 }
                 .padding(.top, 20)

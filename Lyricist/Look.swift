@@ -11,6 +11,19 @@ enum WordStyle: String, CaseIterable {
     }
 }
 
+enum GlowMove: String, CaseIterable {
+    case beat, breathe, flow, ambient
+    var name: String { rawValue.capitalized }
+    var tip: String {
+        switch self {
+        case .beat: "Pushes out on each kick"
+        case .breathe: "Swells with the music"
+        case .flow: "The music runs along the edge"
+        case .ambient: "Moves by itself"
+        }
+    }
+}
+
 /// Everything settings can change. Saved as it changes.
 struct Look: DynamicProperty {
     @AppStorage("showLyrics") var showLyrics = true
@@ -21,6 +34,7 @@ struct Look: DynamicProperty {
     @AppStorage("glowOn") var glowOn = false  // off until the welcome screen asked, because it needs a permission
     @AppStorage("glowAsked") var glowAsked = false
     @AppStorage("glowAmbient") var glowAmbient = false  // the picked style over a soft halo, moving by itself instead of with the music
+    @AppStorage("glowFollows") var glowFollows = GlowMove.beat
     @AppStorage("glowDrift") var glowDrift = 0.6  // how fast Ambient moves, 0 = still
     @AppStorage("glowStyle") var glowStyle = GlowStyle.wave
     @AppStorage("glowAmount") var glowAmount = 0.34
@@ -28,9 +42,14 @@ struct Look: DynamicProperty {
     @AppStorage("glowReaction") var glowReaction = 0.28
     @AppStorage("glowSnap") var glowSnap = 0.635  // how fast the glow lets go after a hit; past this it turns into a spike (GlowMotion.spikesFrom)
 
+    var glowMove: GlowMove {
+        get { glowAmbient ? .ambient : glowFollows }
+        nonmutating set { if newValue == .ambient { glowAmbient = true } else { (glowFollows, glowAmbient) = (newValue, false) } }
+    }
+
     /// Back to the values above. The glow stays on or off: that is a permission, not a taste.
     func reset() {
-        for key in ["showLyrics", "wordStyle", "lyricSize", "background", "drift", "glowAmbient", "glowDrift", "glowStyle", "glowAmount", "glowReach", "glowReaction", "glowSnap"] {
+        for key in ["showLyrics", "wordStyle", "lyricSize", "background", "drift", "glowAmbient", "glowFollows", "glowDrift", "glowStyle", "glowAmount", "glowReach", "glowReaction", "glowSnap"] {
             UserDefaults.standard.removeObject(forKey: key)
         }
     }

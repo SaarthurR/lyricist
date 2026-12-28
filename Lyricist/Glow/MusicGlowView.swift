@@ -35,6 +35,8 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
     private var shares: [Float]?
     /// Set: the glow moves by itself at this speed and doesn't hear the music. nil: it follows the music.
     var ambientSpeed: Float?
+    var follows = GlowMove.beat
+    private var swelling: Float?, flowing: Float?, trail = [Float](repeating: 0, count: 172), trailTime: Float = 0
     private var ambient: Float?  // 0...1, eased
     private var speed: Float = 1, clock: Float = 20
     /// A made-up steady beat, for the pictures in settings and the demo song.
@@ -71,28 +73,38 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
         ambient = calm
         speed += ((ambientSpeed ?? 1) - speed) * glide
         clock += dt * speed
-        let (amount, reach, snap) = (look.x, look.y, look.w), reaction = look.z + (GlowMotion.calmReaction - look.z) * calm
+        func share(_ now: Float?, _ isPicked: Bool) -> Float { now.map { $0 + ((isPicked ? 1 : 0) - $0) * glide } ?? (isPicked ? 1 : 0) }
+        let swell = share(swelling, follows != .beat), flow = share(flowing, follows == .flow)
+        (swelling, flowing) = (swell, flow)
+        let (amount, reach, snap) = (look.x, look.y, look.w), music = look.z + (0.45 + 0.55 * look.z - look.z) * swell
+        let reaction = music + (GlowMotion.calmReaction - music) * calm
         let shares = shares.map { GlowMotion.crossfade($0, to: style.rawValue, elapsed: dt) } ?? GlowMotion.only(style.rawValue, of: GlowStyle.allCases.count)
         self.shares = shares
         let demo = hearsDemo ? Demo.hear(elapsed: dt) : nil
         if let demo { features = demo }
         let source = motion.update(features, elapsed: dt)
         let bands = source.bands
-        let heard = pretendsToHear && demo == nil
+        let pretends = pretendsToHear && demo == nil
+        let kick = pretends
             ? motion.follow(Float(exp(-3.2 * (now * 1.2).truncatingRemainder(dividingBy: 1))), reaction: reaction, snap: snap, elapsed: dt)
             : motion.beat(features, reaction: reaction, snap: snap, elapsed: dt)
+        let size = pretends ? GlowMotion.pretendSwell(at: Float(now.truncatingRemainder(dividingBy: 3600))) : features.swell
+        let heard = kick + (GlowMotion.quiet + (1 - GlowMotion.quiet) * size - kick) * swell
         let beat = heard + (GlowMotion.breath(at: clock) - heard) * calm
+        trailTime += dt
+        while trailTime >= 1 / 60 { trailTime -= 1 / 60; trail.removeLast(); trail.insert(heard, at: 0) }
         for i in 0..<64 { peaks[i] = max(bands[i], peaks[i] * exp(-dt / 0.44)) }
         let colors = palette.value(at: now).colors
         uniforms[0] = SIMD4(clock, opacity, Float(view.bounds.width), Float(view.bounds.height))
-        uniforms[1] = SIMD4(source.loudness, source.onset, 0, 0)  // the style goes in below
+        uniforms[1] = SIMD4(source.loudness, source.onset, flow * (1 - calm), 0)  // the style goes in below
         uniforms[55] = SIMD4(amount, reach, beat, reaction)
         uniforms[2] = SIMD4(source.bass, source.mids, source.treble, source.rms)
         for i in 0..<4 { uniforms[i + 3] = SIMD4(colors[i], 1) }
         for i in 0..<16 {
             uniforms[i + 7] = SIMD4(bands[i*4], bands[i*4+1], bands[i*4+2], bands[i*4+3])
             uniforms[i + 23] = SIMD4(peaks[i*4], peaks[i*4+1], peaks[i*4+2], peaks[i*4+3])
-            uniforms[i + 39] = SIMD4(source.waveform[i*4], source.waveform[i*4+1], source.waveform[i*4+2], source.waveform[i*4+3])
+            func then(_ k: Int) -> Float { let at = Float(k) * 170 / 63, j = Int(at); return trail[j] + (trail[j + 1] - trail[j]) * (at - Float(j)) }
+            uniforms[i + 39] = SIMD4(then(i*4), then(i*4+1), then(i*4+2), then(i*4+3))
         }
         guard let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor,
               let command = commandQueue.makeCommandBuffer(), let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
@@ -126,6 +138,7 @@ struct MusicGlowView: NSViewRepresentable {
     var artwork: NSImage?
     var style = GlowStyle.wave
     var ambientSpeed: Double?  // nil = it moves with the music
+    var follows = GlowMove.beat
     var amount = 0.18, reach = 0.48, reaction = 0.5, snap = 0.15
     var background = BackgroundColor.album  // a picked background color also colors the glow
     /// A small picture of the style: runs by itself and never listens to audio.
@@ -160,6 +173,7 @@ struct MusicGlowView: NSViewRepresentable {
         guard let renderer = c.renderer else { return }
         renderer.style = style
         renderer.ambientSpeed = ambientSpeed.map(Float.init)
+        renderer.follows = follows
         view.preferredFramesPerSecond = isPreview || ambientSpeed != nil ? 30 : 60
         renderer.pretendsToHear = isPretending
         renderer.hearsDemo = !isPreview

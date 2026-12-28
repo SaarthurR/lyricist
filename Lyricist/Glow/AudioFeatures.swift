@@ -10,16 +10,18 @@ public struct AudioFeatures {
     public var mids: Float
     public var treble: Float
     public var onset: Float
+    public var swell: Float = 0
     public var loudness: Float { min(1, pow(max(0, rms)*4, 0.7)) }
     public static var silence: AudioFeatures {
         AudioFeatures(bands: Array(repeating: 0, count: 64), waveform: Array(repeating: 0, count: 64), rms: 0, bass: 0, mids: 0, treble: 0, onset: 0)
     }
 }
 
-/// Loudness, spectrum and kicks (`onset`). No clock-generated motion.
+/// Loudness, spectrum, kicks (`onset`) and the size of the sound wave (`swell`). No clock-generated motion.
 public final class AudioFeatureAnalyzer {
     private let spectrum = SpectrumAnalyzer()
     private var kicks = KickDetector()
+    private var swells = SwellMeter()
     public init() { }
 
     public func analyze(left: [Float], right: [Float], sampleRate: Double, elapsed: Float) -> AudioFeatures {
@@ -42,7 +44,21 @@ public final class AudioFeatureAnalyzer {
             return max(-1, min(1, sum/32*4))
         }
         return AudioFeatures(bands: bands, waveform: waveform, rms: rms,
-                             bass: bass, mids: mids, treble: treble, onset: onset)
+                             bass: bass, mids: mids, treble: treble, onset: onset, swell: swells.hear(rms: rms, elapsed: dt))
+    }
+}
+
+/// How big the sound wave is, against the song's loudest part so far: quiet parts stay small, full ones get big.
+private struct SwellMeter {
+    private var slow: Float = 0, top: Float = -16, size: Float = 0
+
+    mutating func hear(rms: Float, elapsed: Float) -> Float {
+        func follow(_ value: Float, _ target: Float, up: Float, down: Float) -> Float { value+(target-value)*(1-exp(-elapsed/(target > value ? up : down))) }
+        slow = follow(slow, rms*rms, up: 0.4, down: 0.8)
+        top = max(-16, follow(top, 10*log10(max(1e-8, slow)), up: 0.3, down: 120))
+        let x = max(0, min(1.15, (20*log10(max(1e-4, rms))-top+9)/12))
+        size = follow(size, x*x, up: 0.09, down: 0.38)
+        return size
     }
 }
 

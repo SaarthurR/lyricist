@@ -55,6 +55,9 @@ public struct GlowMotion {
     public static func breath(at clock: Float) -> Float { 0.32+0.16*sin(clock*0.62)+0.10*sin(clock*0.97+1) }
     public static let calmReaction: Float = 0.35
 
+    public static let quiet: Float = 0.06
+    public static func pretendSwell(at time: Float) -> Float { pow(0.5+0.32*sin(time*3.1)+0.18*sin(time*5.3+1),2) }
+
     /// Below this, snap only shortens the release. From here to 1 the glow turns into a spike.
     public static let spikesFrom: Float = 0.75
 

@@ -68,31 +68,39 @@ struct SettingsPanel: View {
     }
 
     private var glow: some View {
-        section("Glow", isOn: look.$glowOn, beside: {
-            Segments(name: "Glow", pick: look.$glowAmbient, options: [("Music", false), ("Ambient", true)], tips: ["Moves with the music", "Moves by itself"]).frame(width: 136).padding(.trailing, 8)
-        }) {
-            LazyVGrid(columns: columns, spacing: 10) {
+        section("Glow", isOn: look.$glowOn) {
+            HStack(spacing: 8) {
+                ForEach(GlowMove.allCases, id: \.self) { move in
+                    Tile(name: move.name, isPicked: look.glowMove == move) { look.glowMove = move } picture: { glowPicture(look.glowStyle, move, amount: 0.75, reaction: 1) }
+                        .tip(move.tip)
+                }
+            }
+            HStack(spacing: 8) {
                 ForEach(GlowStyle.edges, id: \.self) { style in
-                    Tile(name: style.name, isPicked: look.glowStyle == style) { look.glowStyle = style } picture: {
-                        MusicGlowView(style: style, ambientSpeed: look.glowAmbient ? (reduceMotion ? 0 : look.glowDrift) : nil, amount: 1, reach: 1, reaction: 0.4, isPreview: true, previewColors: glowColors)
-                            .background(LinearGradient(colors: Array(pictureColors.prefix(3)), startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.55))
-                            .background(.black)
-                    }
+                    Tile(name: style.name, isPicked: look.glowStyle == style, height: 36, isNamed: false) { look.glowStyle = style } picture: { glowPicture(style, look.glowMove) }
+                        .tip(style.name)
                 }
             }
             slider("Brightness", look.$glowAmount, 0.05...1, tip: "How strong it shines")
             slider("Depth", look.$glowReach, 0.1...1, tip: "How far it reaches in")
             VStack(spacing: 0) {  // Ambient doesn't hear the music
-                VStack(spacing: 14) {
-                    slider("Sensitivity", look.$glowReaction, 0...1, tip: "How much it reacts to the beat")
-                    slider("Snap back", look.$glowSnap, 0...1, tip: "How fast it settles after a beat")
+                VStack(spacing: 0) {
+                    slider("Sensitivity", look.$glowReaction, 0...1, tip: "How much it reacts to the music")
+                    slider("Snap back", look.$glowSnap, 0...1, tip: "How fast it settles after a beat").padding(.top, 14)
+                        .modifier(Fold(isFolded: look.glowFollows != .beat))
                 }
                 .modifier(Fold(isFolded: look.glowAmbient))
                 choice("Movement", look.$glowDrift, [("Still", 0), ("Slow", 0.6), ("Medium", 1.2), ("Fast", 2.4)], tip: "How fast it moves by itself")
                     .modifier(Fold(isFolded: !look.glowAmbient))
             }
         }
-        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9), value: look.glowAmbient)
+        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9), value: look.glowMove)
+    }
+
+    private func glowPicture(_ style: GlowStyle, _ move: GlowMove, amount: Double = 1, reaction: Double = 0.4) -> some View {
+        MusicGlowView(style: style, ambientSpeed: move == .ambient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: move, amount: amount, reach: 1, reaction: reaction, isPreview: true, previewColors: glowColors)
+            .background(LinearGradient(colors: Array(pictureColors.prefix(3)), startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.55))
+            .background(.black)
     }
 
     private var pictureColors: [Color] { look.background == BackgroundColor.album ? albumColors : BackgroundColor.shades(of: look.background) }
@@ -107,14 +115,12 @@ struct SettingsPanel: View {
 
     // MARK: Parts
 
-    private func section(_ name: String, isOn: Binding<Bool>? = nil, @ViewBuilder beside: () -> some View = { EmptyView() },
-                         @ViewBuilder content: () -> some View) -> some View {
+    private func section(_ name: String, isOn: Binding<Bool>? = nil, @ViewBuilder content: () -> some View) -> some View {
         let isOff = isOn?.wrappedValue == false
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text(name).font(.system(size: 14, weight: .semibold))
                 Spacer()
-                beside().opacity(isOff ? 0.35 : 1).disabled(isOff)
                 if let isOn {
                     Toggle(name, isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.small).tint(.green)
                 }
@@ -194,14 +200,12 @@ struct Segments<Value: Hashable>: View {
     let name: String
     @Binding var pick: Value
     let options: [(String, Value)]
-    var tips: [String] = []
     @State private var hovered: Value?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(Array(options.enumerated()), id: \.element.1) { i, option in
-                let (title, value) = option
+            ForEach(options, id: \.1) { title, value in
                 Button { pick = value } label: {
                     Text(title).font(.system(size: 12, weight: pick == value ? .semibold : .regular)).lineLimit(1).fixedSize()
                         .frame(maxWidth: .infinity).frame(height: 20).contentShape(.rect)
@@ -209,7 +213,6 @@ struct Segments<Value: Hashable>: View {
                 .buttonStyle(.plain)
                 .opacity(pick == value || hovered == value ? 1 : 0.7)
                 .onHover { inside in if inside { hovered = value } else if hovered == value { hovered = nil } }
-                .modifier(OptionalTip(text: tips.indices.contains(i) ? tips[i] : nil))
                 .accessibilityAddTraits(pick == value ? .isSelected : [])
             }
         }
@@ -233,15 +236,11 @@ struct Segments<Value: Hashable>: View {
     }
 }
 
-private struct OptionalTip: ViewModifier {
-    let text: String?
-    func body(content: Content) -> some View { if let text { content.tip(text) } else { content } }
-}
-
 /// A picture of what the choice looks like, with its name under it.
 struct Tile<Picture: View>: View {
     let name: String
     let isPicked: Bool
+    var height = 50.0, isNamed = true
     let pick: () -> Void
     @ViewBuilder let picture: Picture
     @State private var isHovering = false
@@ -250,11 +249,11 @@ struct Tile<Picture: View>: View {
         Button(action: pick) {
             VStack(spacing: 7) {
                 picture
-                    .frame(maxWidth: .infinity).frame(height: 50)
+                    .frame(maxWidth: .infinity).frame(height: height)
                     .clipShape(.rect(cornerRadius: 9))
                     .padding(3)
                     .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2).opacity(isPicked ? 1 : isHovering ? 0.35 : 0) }
-                Text(name).font(.system(size: 12, weight: isPicked ? .semibold : .regular)).opacity(isPicked || isHovering ? 1 : 0.7)
+                if isNamed { Text(name).font(.system(size: 12, weight: isPicked ? .semibold : .regular)).opacity(isPicked || isHovering ? 1 : 0.7) }
             }
             .contentShape(.rect)
         }

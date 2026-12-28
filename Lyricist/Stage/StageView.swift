@@ -46,7 +46,7 @@ struct StageView: View {
         .overlay {
             if look.glowOn {
                 MusicGlowView(bundleID: now.isPlaying && !look.glowAmbient ? SpotifyPlayer.bundleID : nil, artwork: now.artwork, style: look.glowStyle,
-                              ambientSpeed: look.glowAmbient ? (reduceMotion ? 0 : look.glowDrift) : nil,
+                              ambientSpeed: look.glowAmbient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: look.glowFollows,
                               amount: look.glowAmount, reach: look.glowReach, reaction: look.glowReaction, snap: look.glowSnap,
                               background: look.background)
                     .allowsHitTesting(false)
@@ -182,13 +182,13 @@ extension Color {
 }
 
 struct IconButton: View {
-    let name: String, symbol: String, size: CGFloat, slide: Double, turn: Double, action: () -> Void
+    let name: String, symbol: String, size: CGFloat, slide: Double, spin: Double, action: () -> Void
     @State private var isHovering = false
     @State private var clicks = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(_ name: String, symbol: String, size: CGFloat, slide: Double = 0, turn: Double = 0, action: @escaping () -> Void) {
-        (self.name, self.symbol, self.size, self.slide, self.turn, self.action) = (name, symbol, size, slide, turn, action)
+    init(_ name: String, symbol: String, size: CGFloat, slide: Double = 0, spin: Double = 0, action: @escaping () -> Void) {
+        (self.name, self.symbol, self.size, self.slide, self.spin, self.action) = (name, symbol, size, slide, spin, action)
     }
 
     var body: some View {
@@ -198,11 +198,14 @@ struct IconButton: View {
                 .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
                 .animation(.spring(duration: 0.35), value: symbol)
                 .keyframeAnimator(initialValue: 0.0, trigger: clicks) { icon, push in
-                    icon.offset(x: push * slide).rotationEffect(.degrees(push * turn))
+                    icon.offset(x: push * slide)
                 } keyframes: { _ in
-                    CubicKeyframe(reduceMotion ? 0 : 1, duration: 0.12)
-                    SpringKeyframe(0, duration: 0.5, spring: .init(duration: 0.4, bounce: 0.3))
+                    CubicKeyframe(reduceMotion ? 0 : 1, duration: 0.26)
+                    CubicKeyframe(0, duration: 0.46)
                 }
+                .rotationEffect(.degrees(reduceMotion ? 0 : Double(clicks) * spin), anchor: .init(x: 0.5, y: 0.54))
+                .animation(.timingCurve(0.3, 0, 0.2, 1, duration: 0.5), value: clicks)
+                .overlay { if spin != 0 { Text(verbatim: "15").font(.system(size: size * 0.4, weight: .bold)).offset(y: size * 0.05) } }
                 .frame(width: 40, height: 40)
                 .background(.white.opacity(isHovering ? 0.16 : 0), in: .circle)
                 .contentShape(.circle)

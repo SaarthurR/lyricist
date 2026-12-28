@@ -10,7 +10,7 @@ video,canvas{display:block}
 .code svg{width:22px;height:22px;fill:#18181a}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
 /* The app, live. Sizes come from the app itself (StageView, CoverView, SettingsPanel) at 1200 x 750; --u is one of its points. */
-.stage{position:relative;width:100%;border-radius:16px;overflow:hidden;background:#6f6b66;color:#fff;box-shadow:0 1px 2px #0002,0 56px 80px -36px #0007;user-select:none;-webkit-user-select:none}
+.stage{position:relative;width:100%;border-radius:16px;overflow:hidden;overflow:clip;background:#6f6b66;color:#fff;box-shadow:0 1px 2px #0002,0 56px 80px -36px #0007;user-select:none;-webkit-user-select:none}
 .stage>canvas,.stage>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .stage button,.panel button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out,background .15s,opacity .2s,color .15s}
 .stage button:active,.panel button:active{transform:scale(.94)}
@@ -28,7 +28,7 @@ video,canvas{display:block}
 .stage .play svg{grid-area:1/1;fill:currentColor;width:24px;height:24px;transition:opacity .2s,transform .35s cubic-bezier(.3,1.5,.5,1),filter .2s}
 .play:not(.on) svg:last-child,.play.on svg:first-child{opacity:0;transform:scale(.4);filter:blur(3px)}
 .stage .skip svg{fill:currentColor;stroke-width:1.5;width:20px;height:20px}
-.stage .jump svg{width:20px;height:20px;overflow:visible;opacity:.85}.jump text{fill:currentColor;stroke:none;font:700 7.5px system-ui;text-anchor:middle}
+.stage .jump svg{width:20px;height:20px;overflow:visible;opacity:.85}.jump g{transform-origin:12px 12.5px}.jump text{fill:currentColor;stroke:none;font:700 7.5px system-ui;text-anchor:middle}
 .controls{display:grid;grid-template-rows:1fr;width:calc(var(--side)*var(--u));transition:grid-template-rows .55s cubic-bezier(.3,1.05,.4,1),opacity .3s,width .5s cubic-bezier(.3,1.1,.4,1)}
 .controls>div{min-height:0;overflow:hidden;padding:0 6px;margin:0 -6px;display:flex;flex-direction:column;align-items:center}
 .rest .controls{grid-template-rows:0fr;opacity:0;transition-duration:.9s}
@@ -72,6 +72,7 @@ video,canvas{display:block}
 .pic:before{content:"";position:absolute;inset:1px;border-radius:9px;background:#00000059}
 .two{position:relative;display:grid;gap:1px;white-space:nowrap}
 .tile canvas{border-radius:12px}
+.ways{grid-template-columns:repeat(4,1fr);gap:8px}.shapes{grid-template-columns:repeat(6,1fr);gap:8px}.shapes .tile>canvas{height:42px;margin:0}
 .dots{display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;row-gap:12px}
 .panel .dot{position:relative;width:40px;height:40px;border-radius:50%;border:2px solid #0000;padding:2px}
 .panel .dot{transition:transform .12s ease-out,border-color .2s}.dot>i{transition:background .2s,transform .15s ease-out}
@@ -79,15 +80,14 @@ video,canvas{display:block}
 .dot>i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff29;font:600 18px/1 system-ui;font-style:normal}
 .dot input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .seg{position:relative;display:flex;flex:1;background:#ffffff1a;border-radius:8px;padding:2px;transition:opacity .2s}
-.row .seg.small{flex:none;width:136px}
 .panel .seg button{position:relative;flex:1;min-width:0;text-align:center;height:20px;line-height:20px;border-radius:6px;font-size:12px}
 .panel .seg button{opacity:.7}.panel .seg button[aria-pressed=true]{font-weight:600;opacity:1}
 /* One pill of glass that slides to the pick: lit from above, a thin bright rim. */
 .seg>i{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/var(--n));border-radius:6px;background:linear-gradient(#ffffff4d,#ffffff2e);box-shadow:inset 0 .5px 0 #ffffff80,inset 0 0 0 .5px #ffffff29,0 1px 3px #0003;transform:translateX(calc(var(--i)*100%));transition:transform .4s cubic-bezier(.3,1.1,.4,1)}
 /* Sensitivity and Snap back make room for Movement in Ambient, and back. The 4px keep the focus ring from being cut off. */
-.fold{display:grid;grid-template-rows:1fr;margin:-4px -4px -18px;transition:grid-template-rows .4s cubic-bezier(.3,1,.4,1),opacity .25s}
+.fold{display:grid;grid-template-rows:1fr;margin:-4px -4px -18px;transition:grid-template-rows .4s cubic-bezier(.3,1,.4,1),margin .4s cubic-bezier(.3,1,.4,1),opacity .25s}
 .fold>div{min-height:0;overflow:hidden}.beats{padding:4px 4px 18px}.beats{display:grid;gap:14px}
-.fold.shut{grid-template-rows:0fr;opacity:0}
+.fold.shut{grid-template-rows:0fr;opacity:0;margin:-14px -4px 0}
 .panel .switch{width:34px;height:20px;border-radius:10px;background:#ffffff2e;position:relative}
 .switch:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
 .switch[aria-checked=true]{background:#30c158}.switch[aria-checked=true]:after{transform:translateX(14px)}

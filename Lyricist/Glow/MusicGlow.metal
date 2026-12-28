@@ -7,12 +7,12 @@ struct GlowVertex { float4 position [[position]]; float2 uv; };
 // 56 float4s, shared with MusicGlowRenderer.
 struct GlowUniforms {
     float4 info;       // elapsed, opacity, logical width, logical height
-    float4 response;   // loudness, bass onset, unused, style (GlowStyle)
+    float4 response;   // loudness, kick, how much it flows (0...1), style (GlowStyle)
     float4 meters;     // bass, mids, treble, RMS
     float4 colors[4];
     float4 spectrum[16];
     float4 peaks[16];
-    float4 waveform[16];
+    float4 trail[16];  // the last seconds of `beat`, newest first
     float4 pointer;    // how much (0...1), how far in (0...1), beat (0...1, a spike goes to 1.5), music reaction (0...1)
 };
 
@@ -50,11 +50,25 @@ static float cloud(float2 p, float t) {
     return patch01(p, t) * 0.55 + patch01(p * 2.1 + 7.0, t * 2.1) * 0.28 + patch01(p * 4.3 + 3.0, t * 4.3) * 0.17;
 }
 
+// Flow: a swell starts at the middle of the bottom and runs up both sides to the top.
+static float flowing(float2 p, float2 z, constant GlowUniforms &u) {
+    float wide = z.x * 0.5, across = min(length(float2(p.x - wide, 0.07)) - 0.03, wide);
+    float3 along = float3(across, wide + p.y, wide + z.y + wide - across) / (2.0 * wide + z.y) * 62.0;
+    float3 near = exp(-float3(p.y, min(p.x, z.x - p.x), z.y - p.y) / 0.05);
+    float sum = 0;
+    for (int i = 0; i < 3; ++i) {
+        int k = int(clamp(along[i], 0.0, 62.0));
+        sum += near[i] * mix(u.trail[k / 4][k % 4], u.trail[(k + 1) / 4][(k + 1) % 4], saturate(along[i] - float(k)));
+    }
+    return sum / max(near.x + near.y + near.z, 1e-6);
+}
+
 fragment float4 musicGlowFragment(GlowVertex in [[stage_in]], constant GlowUniforms &u [[buffer(0)]]) {
     float2 size = max(u.info.zw, float2(1));
     float2 z = size / size.y, p = in.uv * z;   // in window heights
     float t = u.info.x, amount = u.pointer.x, reach = max(u.pointer.y, 0.05);
     float beat = u.pointer.z, react = u.pointer.w;
+    if (u.response.z > 0.001) { beat = mix(beat, flowing(p, z, u), u.response.z); }
 
     // Distance to the nearest side. The two sides melt together only within the glow's own thickness, so the
     // corner is neither brighter nor a visible round frame.
@@ -96,6 +110,7 @@ fragment float4 musicGlowFragment(GlowVertex in [[stage_in]], constant GlowUnifo
             float around = f * 0.698 + t * 0.12 * (i % 2 == 0 ? 1.0 : -1.0) + 0.05 * sin(t * 0.4 + f * 2.3);
             float2 way = float2(cos(around), sin(around));
             float2 spot = middle + way * min(middle.x / max(abs(way.x), 0.001), middle.y / max(abs(way.y), 0.001));
+            float push = mix(u.pointer.z, flowing(spot, z, u), u.response.z) * (0.4 + 1.2 * react);
             float radius = (0.13 + 0.09 * sin(t * 0.6 + f * 1.9)) * (1.0 + 0.55 * push) * (0.25 + 0.75 * reach);
             float glow = exp(-pow(distance(p, spot) / radius, 2.0));
             float tint = pow(glow, 0.25);   // colors mix over a wider area than the light, or they meet in a hard line

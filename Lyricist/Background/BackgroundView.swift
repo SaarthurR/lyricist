@@ -1,4 +1,3 @@
-//  BackgroundView.swift
 //  Lyricist (from Lyric Fever)
 //  Created by Avi Wadhwa on 2025-07-19.
 import SwiftUI
