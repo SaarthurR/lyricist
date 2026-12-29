@@ -15,13 +15,12 @@ struct CoverCard: View {
     @State private var hint = SwipeHint.Stage.off
     @State private var hinting: Task<Void, Never>?
 
-    private static let settle = Animation.spring(response: 0.7, dampingFraction: 0.8)
+    private static let settle = Animation.spring(response: 0.7, dampingFraction: 0.8), calm = Animation.spring(response: 0.95, dampingFraction: 0.9)
 
     var body: some View {
         TurningCard(angle: angle, fades: reduceMotion, front: front, back: SongList(side: side) { keepOpen() })
             .frame(width: side, height: side)
-            .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
-            .modifier(Tilt(side: side, isStill: now.showsSongs || hint != .off))
+            .modifier(Tilt(side: side, most: now.showsSongs ? 1.5 : 7, isStill: hint != .off))
             .overlay { SwipeHint(stage: hint, side: side, hasWords: !isLesson) }
             .contentShape(.rect)
             .highPriorityGesture(drag)
@@ -68,7 +67,7 @@ struct CoverCard: View {
         .animation(.easeInOut(duration: 0.6), value: now.artwork)
         .animation(.easeInOut(duration: 0.6), value: now.movingCover)
         .onTapGesture { now.player.open(now.song) }
-        .tip("Open in Spotify", .inside)
+        .tip("Open in Spotify", .inside, isOn: !now.showsSongs)  // it feels the pointer through the back too
         .accessibilityElement()
         .accessibilityLabel("Open in Spotify")
         .accessibilityAddTraits(.isButton)
@@ -102,12 +101,12 @@ struct CoverCard: View {
     }
 
     private var isTurned: Bool { Int((angle / 180).rounded()) % 2 != 0 }
-    private func turn(to next: Double) { withAnimation(reduceMotion ? .easeInOut(duration: 0.3) : Self.settle) { angle = next } }
+    private func turn(to next: Double, _ motion: Animation = settle) { withAnimation(reduceMotion ? .easeInOut(duration: 0.3) : motion) { angle = next } }
 
     private func rest() {
         guard grabbed == nil else { return }
         let near = (angle / 180).rounded() * 180
-        turn(to: isTurned == now.showsSongs ? near : near + (now.showsSongs ? 180 : -180))
+        turn(to: isTurned == now.showsSongs ? near : near + (now.showsSongs ? 180 : -180), Self.calm)
     }
 
     // MARK: Showing how
@@ -173,6 +172,7 @@ private struct TurningCard<Front: View, Back: View>: View, Animatable {
     private func face(_ side: some View, turn: Double, shows: Double) -> some View {
         let edge = fades ? 0 : sin(abs(turn) * .pi / 180)
         return side
+            .background { RoundedRectangle(cornerRadius: 12).fill(.black).shadow(color: .black.opacity(0.35), radius: 24, y: 12) }  // of a plain shape: the list's own would be redrawn with every scroll
             .overlay {
                 RoundedRectangle(cornerRadius: 12).fill(.black.opacity(0.5 * edge)).allowsHitTesting(false)
             }
@@ -197,6 +197,9 @@ private struct SongList: View {
     let side: CGFloat
     let onPlay: () -> Void
     @State private var isBrowsing = false
+    @State private var isScrolling = false
+    @State private var position = ScrollPosition()
+    @State private var wheel = Wheel()
     private var k: CGFloat { max(0.6, min(1.15, side / 550)) }
 
     var body: some View {
@@ -210,7 +213,7 @@ private struct SongList: View {
             ZStack {
                 Color(white: 0.16)
                 if let artwork = now.artwork {
-                    Image(nsImage: artwork).resizable().blur(radius: side * 0.16, opaque: true).saturation(1.35).scaleEffect(1.3)
+                    SoftCover(artwork: artwork)
                         .id(now.artwork).transition(.opacity)
                 }
                 LinearGradient(colors: [.black.opacity(0.3), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
@@ -236,14 +239,14 @@ private struct SongList: View {
                             Text("^[\(album.songs.count) song](inflect: true), \(Int(album.songs.map(\.durationMS).reduce(0, +) / 60_000)) min")
                                 .font(.system(size: 14 * k, weight: .medium)).opacity(0.6)
                         }
+                        .tip("Open in Spotify")
                         .padding(.top, 34 * k).padding(.bottom, 24 * k)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(.rect)
                     }
                     .buttonStyle(Press())
-                    .tip("Open in Spotify")
                     ForEach(Array(album.songs.enumerated()), id: \.element.id) { i, song in
-                        SongRow(song: song, far: current.map { min(1, Double(abs(i - $0)) / 6) } ?? 0, isCurrent: i == current, isBrowsing: isBrowsing, k: k) {
+                        SongRow(song: song, far: current.map { min(1, Double(abs(i - $0)) / 6) } ?? 0, isCurrent: i == current, isBrowsing: isBrowsing, isScrolling: isScrolling, k: k) {
                             onPlay(); now.play(song, in: album)
                         }
                     }
@@ -251,6 +254,12 @@ private struct SongList: View {
                 .padding(.horizontal, 32 * k).padding(.bottom, 70 * k)
             }
             .scrollIndicators(.never)
+            .scrollPosition($position)
+            .onScrollPhaseChange { _, phase in isScrolling = phase.isScrolling; if !isScrolling { wheel.goal = nil } }
+            .onScrollGeometryChange(for: [CGFloat].self) { [$0.contentOffset.y, $0.contentSize.height - $0.containerSize.height] } action: { wheel.at = $1[0]; wheel.end = max(0, $1[1]) }
+            .onAppear { wheel.onMove = { y in withAnimation(reduceMotion ? nil : .smooth(duration: 0.45)) { position.scrollTo(y: y) } } }
+            .onChange(of: isBrowsing) { wheel.isListening = isBrowsing }
+            .onDisappear { wheel.isListening = false }
             .mask {
                 LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.07), .init(color: .black, location: 0.78), .init(color: .clear, location: 1)],
                                startPoint: .top, endPoint: .bottom)
@@ -271,9 +280,47 @@ private struct SongList: View {
     }
 }
 
+@MainActor private final class Wheel {  // a mouse wheel jumps a few lines at a time; a trackpad is smooth already
+    var at: CGFloat = 0, end: CGFloat = 0, goal: CGFloat?
+    var onMove: (CGFloat) -> Void = { _ in }
+    private var monitor: Any?
+    var isListening = false {
+        didSet {
+            guard isListening != oldValue else { return }
+            monitor.map(NSEvent.removeMonitor)
+            monitor = !isListening ? nil : NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                guard !event.hasPreciseScrollingDeltas, let self else { return event }
+                MainActor.assumeIsolated {
+                    let next = min(self.end, max(0, (self.goal ?? self.at) - event.scrollingDeltaY * 30))
+                    if next != self.goal { self.goal = next; self.onMove(next) }
+                }
+                return nil
+            }
+        }
+    }
+}
+
+private struct SoftCover: View {  // blurred once: a live blur would be worked out again for every frame of a scroll
+    let artwork: NSImage
+    private static let context = CIContext()
+
+    var body: some View {
+        if let soft { Image(decorative: soft, scale: 1).resizable().interpolation(.high) }
+    }
+
+    private var soft: CGImage? {
+        guard let cg = artwork.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let size = CGRect(x: 0, y: 0, width: 96, height: 96)
+        let image = CIImage(cgImage: cg).transformed(by: .init(scaleX: 125 / CGFloat(cg.width), y: 125 / CGFloat(cg.height)))
+            .clampedToExtent().applyingGaussianBlur(sigma: 20).applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1.35])
+        return Self.context.createCGImage(image, from: size.offsetBy(dx: 14.5, dy: 14.5))
+    }
+}
+
 private struct SongRow: View {
-    let song: Album.Entry, far: Double, isCurrent, isBrowsing: Bool, k: CGFloat, action: () -> Void
-    @State private var isOver = false
+    let song: Album.Entry, far: Double, isCurrent, isBrowsing, isScrolling: Bool, k: CGFloat, action: () -> Void
+    @State private var isPointed = false
+    private var isOver: Bool { isPointed && !isScrolling }
 
     var body: some View {
         let cut = song.title.dropFirst().firstRange(of: /\s+[(\[]|\s+-\s+/)?.lowerBound ?? song.title.endIndex
@@ -291,7 +338,7 @@ private struct SongRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(Press())
-        .onHover { isOver = $0 && song.isPlayable }
+        .onHover { isPointed = $0 && song.isPlayable }
         .disabled(!song.isPlayable)
         .opacity(isCurrent ? 1 : !song.isPlayable ? 0.2 : isOver ? 0.9 : isBrowsing ? 0.6 : 0.55 - 0.3 * far)
         .blur(radius: isBrowsing || isCurrent ? 0 : 3 * far)

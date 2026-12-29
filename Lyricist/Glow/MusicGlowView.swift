@@ -26,8 +26,9 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
     private let commandQueue: MTLCommandQueue
     private let pipeline: MTLRenderPipelineState
     var palette = PaletteTransition()
-    var playing = false
+    var playing = false, holds = false
     var features = AudioFeatures.silence
+    private var pace: Float = 1, held = AudioFeatures.silence, busyUntil = 0.0
     /// Amount, reach, reaction, snap. What is drawn glides to what was picked, so a jump of a slider never shows as one.
     var picked = SIMD4<Float>(0.18, 0.48, 0.5, 0.15)
     private var eased: SIMD4<Float>?
@@ -65,15 +66,18 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
     func draw(in view: MTKView) {
         let now = CACurrentMediaTime(), dt = Float(min(0.1, max(0, now - lastTime)))
         lastTime = now
-        let target: Float = playing ? 1 : 0
+        let target: Float = playing ? 1 : holds ? opacity : 0
         opacity += (target - opacity) * (1 - exp(-dt / (target > opacity ? 0.65 : 1.15)))
-        if target == 0 && opacity < 0.002 { opacity = 0; view.isPaused = true }
+        pace += ((playing ? 1 : 0) - pace) * (1 - exp(-dt / 0.3))
+        if playing { held = features }
+        let step = playing || pace > 0.004 ? dt * pace : 0
+        if !playing && (opacity < 0.002 || (step == 0 && now > busyUntil)) { if opacity < 0.002 { opacity = 0 }; view.isPaused = true }
         let look = eased.map { $0 + (picked - $0) * (1 - exp(-dt / 0.07)) } ?? picked
         eased = look
         let glide = 1 - exp(-dt / 0.3), calm = ambient.map { $0 + ((ambientSpeed == nil ? 0 : 1) - $0) * glide } ?? (ambientSpeed == nil ? 0 : 1)
         ambient = calm
         speed += ((ambientSpeed ?? shapeSpeed) - speed) * glide
-        clock += dt * speed
+        clock += step * speed
         func share(_ now: Float?, _ isPicked: Bool) -> Float { now.map { $0 + ((isPicked ? 1 : 0) - $0) * glide } ?? (isPicked ? 1 : 0) }
         let swell = share(swelling, follows != .beat), flow = share(flowing, follows == .flow)
         (swelling, flowing) = (swell, flow)
@@ -81,20 +85,20 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
         let reaction = music + (GlowMotion.calmReaction - music) * calm
         let shares = shares.map { GlowMotion.crossfade($0, to: style.rawValue, elapsed: dt) } ?? GlowMotion.only(style.rawValue, of: GlowStyle.allCases.count)
         self.shares = shares
-        let demo = hearsDemo ? Demo.hear(elapsed: dt) : nil
-        if let demo { features = demo }
-        let source = motion.update(features, elapsed: dt)
+        let demo = hearsDemo ? Demo.hear(elapsed: step) : nil
+        if playing, let demo { held = demo }
+        let source = motion.update(held, elapsed: step)
         let bands = source.bands
         let pretends = pretendsToHear && demo == nil
         let kick = pretends
-            ? motion.follow(Float(exp(-3.2 * (now * 1.2).truncatingRemainder(dividingBy: 1))), reaction: reaction, snap: snap, elapsed: dt)
-            : motion.beat(features, reaction: reaction, snap: snap, elapsed: dt)
-        let size = pretends ? GlowMotion.pretendSwell(at: Float(now.truncatingRemainder(dividingBy: 3600))) : features.swell
+            ? motion.follow(Float(exp(-3.2 * (now * 1.2).truncatingRemainder(dividingBy: 1))), reaction: reaction, snap: snap, elapsed: step)
+            : motion.beat(held, reaction: reaction, snap: snap, elapsed: step)
+        let size = pretends ? GlowMotion.pretendSwell(at: Float(now.truncatingRemainder(dividingBy: 3600))) : held.swell
         let heard = kick + (GlowMotion.quiet + (1 - GlowMotion.quiet) * size - kick) * swell
         let beat = heard + (GlowMotion.breath(at: clock) - heard) * calm
-        trailTime += dt
+        trailTime += step
         while trailTime >= 1 / 60 { trailTime -= 1 / 60; trail.removeLast(); trail.insert(heard, at: 0) }
-        for i in 0..<64 { peaks[i] = max(bands[i], peaks[i] * exp(-dt / 0.44)) }
+        for i in 0..<64 { peaks[i] = max(bands[i], peaks[i] * exp(-step / 0.44)) }
         let colors = palette.value(at: now).colors
         uniforms[0] = SIMD4(clock, opacity, Float(view.bounds.width), Float(view.bounds.height))
         uniforms[1] = SIMD4(source.loudness, source.onset, flow * (1 - calm), 0)  // the style goes in below
@@ -121,7 +125,10 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
         encoder.endEncoding(); command.present(drawable); command.commit()
     }
 
-    func wake(_ view: MTKView) { if view.isPaused { lastTime = CACurrentMediaTime(); view.isPaused = false } }
+    func wake(_ view: MTKView, for seconds: Double = 1.5) {  // while paused, so new colors and moved sliders show
+        busyUntil = max(busyUntil, CACurrentMediaTime() + seconds)
+        if view.isPaused { lastTime = CACurrentMediaTime(); view.isPaused = false }
+    }
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) { }
 }
 
@@ -145,7 +152,8 @@ final class LogicalMTKView: MTKView {
 }
 
 struct MusicGlowView: NSViewRepresentable {
-    var bundleID: String?  // nil = not playing → fade out and stop listening
+    var bundleID: String?  // nil = not playing → stand still (without a song: fade out) and stop listening
+    var hasSong = false
     var artwork: NSImage?
     var style = GlowStyle.wave
     var ambientSpeed: Double?  // nil = it moves with the music
@@ -194,7 +202,8 @@ struct MusicGlowView: NSViewRepresentable {
         c.capture.volume = volume
         if !isPretending { c.capture.reconcile(bundleID: bundleID) }
         renderer.playing = isPreview || ambientSpeed != nil || bundleID != nil
-        if renderer.playing { renderer.wake(view) }
+        renderer.holds = hasSong
+        renderer.wake(view)
         if let previewColors { renderer.palette.set(previewColors, at: CACurrentMediaTime(), over: c.colored ? 1 : 0); c.colored = true; return }
         // No artwork (the gap between songs) keeps the last album's colors instead of flashing the blue fallback.
         let picked = background != c.background
@@ -203,6 +212,7 @@ struct MusicGlowView: NSViewRepresentable {
         c.artwork = artwork ?? c.artwork
         let palette = background != BackgroundColor.album ? BackgroundColor.glow(of: background)
             : c.artwork.flatMap(Self.rgba).map { GlowPalette.extract(rgba: $0) } ?? .fallback
+        renderer.wake(view, for: 6)
         renderer.palette.set(palette, at: CACurrentMediaTime(), over: !c.colored ? 0 : picked ? 1 : 5)
         // Just turned on: start in the right color (it faded in from the blue fallback). After that, the background's lengths.
         c.colored = true

@@ -10,6 +10,8 @@ struct StageView: View {
 
     @State private var spots: ColorSpots = []
     @State private var controlsVisible = true
+    @State private var settingsBuilt = false
+    @State private var settingsIn = false  // built unseen first: building takes 0.1 s, which ate the start of the slide
     /// First run: the welcome screen's steps, then its last button was pressed, then the song scrolls in.
     @State private var news: [NewFeature] = []
     private enum FirstRun { case steps, pressed, landing, over }
@@ -28,7 +30,7 @@ struct StageView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let docked = settingsOpen && geo.size.width > 980
+            let docked = settingsIn && geo.size.width > 980
             let size = CGSize(width: geo.size.width - (docked ? Self.settingsWidth : 0), height: geo.size.height)
             ZStack {
                 if isWelcoming && !isChecking || firstRun == .landing { welcome(in: size).transition(.opacity) }
@@ -62,7 +64,7 @@ struct StageView: View {
         }
         .overlay {
             if look.glowOn {
-                MusicGlowView(bundleID: now.isPlaying && !look.glowAmbient ? SpotifyPlayer.bundleID : nil, artwork: now.artwork, style: look.glowStyle,
+                MusicGlowView(bundleID: now.isPlaying && !look.glowAmbient ? SpotifyPlayer.bundleID : nil, hasSong: now.song != nil, artwork: now.artwork, style: look.glowStyle,
                               ambientSpeed: look.glowAmbient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: look.glowFollows,
                               amount: look.glowAmount, reach: look.glowReach, reaction: look.glowReaction, snap: look.glowSnap,
                               background: look.background, volume: now.volume, speed: reduceMotion ? 0 : look.glowSpeed)
@@ -75,14 +77,18 @@ struct StageView: View {
         .overlay(alignment: .top) { if firstRun == .over { StarNote(mayShow: !settingsOpen && isReady && news.isEmpty) } }
         .onChange(of: look.coverMoves) { Task { await now.updateMovingCover() } }
         .overlay(alignment: .topTrailing) {  // above the glow, so a bright one can't wash out the settings
-            if settingsOpen {
+            if settingsBuilt {
                 SettingsPanel(albumColors: now.albumColors) { settingsOpen = false }
                     .frame(width: Self.settingsWidth - 16)
                     .padding(16)
-                    .transition(.opacity.combined(with: .offset(x: 24)))
+                    .opacity(settingsIn ? 1 : 0).offset(x: settingsIn ? 0 : 24)
+                    .allowsHitTesting(settingsIn).accessibilityHidden(!settingsIn)
+                    .onAppear { afterMenu { afterMenu { slideSettings(in: settingsOpen) } } }  // two turns of the run loop: drawn once by then
             }
         }
-        .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.9), value: settingsOpen)
+        .onChange(of: settingsOpen, initial: true) {
+            if settingsOpen, !settingsBuilt { settingsBuilt = true } else { slideSettings(in: settingsOpen) }
+        }
         .modifier(TipLayer())
         .background { BackgroundView(colors: colors, duration: reduceMotion ? 0 : look.drift, pick: look.background, points: $spots) }
         .ignoresSafeArea()
@@ -115,6 +121,12 @@ struct StageView: View {
         let found = NewFeature.since(build)
         guard isReady, firstRun == .over, !found.isEmpty else { return }
         (settingsOpen, news) = (false, found)
+    }
+
+    private func slideSettings(in isIn: Bool) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.9)) { settingsIn = isIn } completion: {
+            if !settingsOpen { settingsBuilt = false }
+        }
     }
 
     private func closeNews() {
@@ -198,11 +210,13 @@ struct StageView: View {
             guard let window = Self.window else { continue }
             let pointer = NSEvent.mouseLocation
             let isOver = window.isKeyWindow && window.frame.contains(pointer)  // working on another screen doesn't count
-            if (pointer != last && isOver) || firstRun != .over { (last, movedAt) = (pointer, .now) }
+            let scrolls = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .scrollWheel) < 0.3
+            if ((pointer != last || scrolls) && isOver) || firstRun != .over { (last, movedAt) = (pointer, .now) }
             if now.isPlaying != wasPlaying { (wasPlaying, movedAt) = (now.isPlaying, .now) }  // play and pause show them again
             let rests = !settingsOpen && !isWelcoming && news.isEmpty && Date.now.timeIntervalSince(movedAt) > 2
             guard rests == controlsVisible else { continue }
             withAnimation(rests ? .easeInOut(duration: 0.9) : .spring(response: 0.55, dampingFraction: 0.9)) { controlsVisible = !rests }
+            if rests { now.showsSongs = false }
             if !window.styleMask.contains(.fullScreen) {
                 window.standardWindowButton(.closeButton)?.superview?.animator().alphaValue = rests ? 0 : 1
             }
@@ -268,7 +282,7 @@ struct PlayButton: View {
                 .frame(width: 40, height: 40)
                 .contentShape(.circle)
         }
-        .buttonStyle(Press(lift: 1.08, rest: 0.8))
+        .buttonStyle(Press(lift: 1.08, rest: 0.8, press: 1))
         .tip(isPlaying ? "Pause" : "Play")
         .accessibilityLabel(isPlaying ? "Pause" : "Play")
     }

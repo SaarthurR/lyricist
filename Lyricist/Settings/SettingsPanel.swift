@@ -20,7 +20,7 @@ struct SettingsPanel: View {
                         Button {
                             Look.offersUndo ? Look.undoReset() : Look.reset()
                         } label: {
-                            MorphingText(text: Look.offersUndo ? "Undo" : "Reset to defaults", shared: "d", isUnderlined: Look.offersUndo)
+                            MorphingButtonText(long: "Reset to defaults", short: "Undo", progress: Look.offersUndo ? 1 : 0)
                             .font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28)
                             .quietFill(.capsule).clipShape(.capsule)
                         }
@@ -31,7 +31,7 @@ struct SettingsPanel: View {
                         }
                         .buttonStyle(Press()).keyboardShortcut(.cancelAction).accessibilityLabel("Close settings").tip("Close")
                     }
-                    .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.86), value: Look.offersUndo)
+                    .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.55), value: Look.offersUndo)
                     lyrics
                         .allowsHitTesting(!now.lacksLyrics).disabled(now.lacksLyrics).opacity(now.lacksLyrics ? 0.35 : 1)
                         .overlay { if now.lacksLyrics { Color.clear.contentShape(.rect).tip("No lyrics for this song", .beside) } }

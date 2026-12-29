@@ -11,15 +11,26 @@ struct Tip {
     }
 
     fileprivate struct Source: ViewModifier {
-        let text: String, place: Place
+        let text: String, place: Place, isOn: Bool
         @State private var isHovering = false
         @State private var isShown = false
+        @State private var press: Any?
         @MainActor private static var lastSeen = Date.distantPast
+        @MainActor private static var pressedAt: NSPoint?  // no tip until the pointer moves on, even over what the click brought in
 
         func body(content: Content) -> some View {
             content
-                .anchorPreference(key: Key.self, value: .bounds) { isShown ? Tip(text: text, place: place, target: $0) : nil }
-                .onHover { isHovering = $0 }
+                .anchorPreference(key: Key.self, value: .bounds) { isShown && isOn ? Tip(text: text, place: place, target: $0) : nil }
+                .onHover {
+                    isHovering = $0 && Self.pressedAt != NSEvent.mouseLocation
+                    forget()
+                    guard $0 else { return }
+                    press = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
+                        (isHovering, Self.pressedAt) = (false, NSEvent.mouseLocation)
+                        return event
+                    }
+                }
+                .onDisappear { forget() }
                 .task(id: isHovering) {
                     if isShown { Self.lastSeen = .now }
                     isShown = false
@@ -27,6 +38,11 @@ struct Tip {
                     if Date.now.timeIntervalSince(Self.lastSeen) > 0.4, (try? await Task.sleep(for: .seconds(0.5))) == nil { return }
                     isShown = true
                 }
+        }
+
+        private func forget() {
+            if let press { NSEvent.removeMonitor(press) }
+            press = nil
         }
     }
 }
@@ -85,7 +101,7 @@ private struct QuietFill<S: Shape>: ViewModifier {
 }
 
 extension View {
-    func tip(_ text: String, _ place: Tip.Place = .below) -> some View { modifier(Tip.Source(text: text, place: place)) }
+    func tip(_ text: String, _ place: Tip.Place = .below, isOn: Bool = true) -> some View { modifier(Tip.Source(text: text, place: place, isOn: isOn)) }
 
     /// Liquid Glass, darkened so white text stays readable on any cover.
     @ViewBuilder func glass(in shape: some Shape, shade: Double) -> some View {
@@ -101,19 +117,19 @@ extension View {
 
 /// Every button: grows or lights up a little under the pointer, gives a little when pressed.
 struct Press: ButtonStyle {
-    var lift = 1.0, rest = 1.0
+    var lift = 1.0, rest = 1.0, press = 0.94
 
-    func makeBody(configuration: Configuration) -> some View { Label(configuration: configuration, lift: lift, rest: rest) }
+    func makeBody(configuration: Configuration) -> some View { Label(configuration: configuration, lift: lift, rest: rest, press: press) }
 
     private struct Label: View {
-        let configuration: Configuration, lift, rest: Double
+        let configuration: Configuration, lift, rest, press: Double
         @State private var isOver = false
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         private var isHovering: Bool { isOver && isEnabled }
         var body: some View {
             configuration.label
-                .scaleEffect(configuration.isPressed ? 0.94 : isHovering && !reduceMotion ? lift : 1)
+                .scaleEffect(configuration.isPressed && press < 1 ? press : isHovering && !reduceMotion ? lift : 1)
                 .opacity(isHovering ? 1 : rest)
                 .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
                 .animation(.easeOut(duration: 0.15), value: isHovering)

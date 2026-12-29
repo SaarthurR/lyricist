@@ -73,18 +73,18 @@ struct CoverView: View {
     }
 }
 
-/// Leans away from the pointer. Math from vanilla-tilt.js (MIT, Șandor Sergiu), at most 7°.
+/// Leans away from the pointer. Math from vanilla-tilt.js (MIT, Șandor Sergiu), at most 7°, less where there is something to click.
 struct Tilt: ViewModifier {
     let side: CGFloat
-    var isStill = false
+    var most = 7.0, isStill = false
     @State private var lean = CGPoint.zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
-            .rotation3DEffect(.degrees(isStill ? 0 : -lean.y * 7), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
-            .rotation3DEffect(.degrees(isStill ? 0 : lean.x * 7), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
-            .animation(.spring(response: 0.6, dampingFraction: 0.8), value: isStill)
+            .rotation3DEffect(.degrees(isStill ? 0 : -lean.y * most), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
+            .rotation3DEffect(.degrees(isStill ? 0 : lean.x * most), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+            .animation(.spring(response: 0.6, dampingFraction: 0.8), value: isStill ? 0 : most)
             .onContinuousHover { phase in
                 guard !reduceMotion else { return }
                 switch phase {
