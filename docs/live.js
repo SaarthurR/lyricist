@@ -136,23 +136,25 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     canvas.replaceWith(make(`<video src=preview.mp4 poster=preview.jpg muted loop playsinline ${still?"":"autoplay"}>`));return{resize(){},calm(){}};
   }
   let track=SONGS[0];
-  const FRESH={lyrics:true,words:"smooth",size:1,back:-1,drift:20,glow:true,way:"beat",move:.6,style:0,amount:.34,reach:.34,react:.28,snap:.635};
-  const look={...FRESH};
+  const FRESH={lyrics:true,cover:true,words:"smooth",size:1,back:-1,drift:20,glow:true,way:"beat",move:.6,pace:1,style:0,amount:.34,reach:.34,react:.28,snap:.635};
+  const look=Object.defineProperty({...FRESH},"speed",{get(){return this.way==="ambient"?this.move:this.pace},set(v){this[this.way==="ambient"?"move":"pace"]=v}});
   const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden=true>${d}</svg>`;
+  const VIEWS={both:["Cover and lyrics",'<rect x=1 y=6.5 width=11 height=11 rx=2.5 /><path d="M16 8h6M16 12h4M16 16h5"/>'],lyrics:["Only lyrics",'<path d="M6 8h12M6 12h8.5M6 16h10.5"/>'],cover:["Only the cover",'<rect x=6.5 y=6.5 width=11 height=11 rx=2.5 />'],name:["Only the name",'<path d="M5.5 12h13" stroke-width=3 />']};
   const LOUD=icon('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),MUTE=icon('<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>');
   const MELT=icon('<filter id=melt x=-50% y=-50% width=200% height=200% color-interpolation-filters=sRGB><feGaussianBlur/><feColorMatrix/></filter><path/>'),NEXT='<path d="M2.52 6.65v10.7L11.85 12zM13.85 6.65v10.7L23.17 12z"/>',ROUND='<path d="M10.9 4.58A8 8 0 1 0 16.8 6.1"/><path d="M11 2.7v4l3.1-2z" fill="currentColor" stroke-width="1.2"/>',flip=d=>`<g transform="matrix(-1 0 0 1 24 0)">${d}</g>`,FIFTEEN='<text x="11.92" y="15.35">15</text>';
   const key=(name,cls,d,move="")=>`<button class="ctl ${cls}" aria-label="${name}" data-tip="${name}" data-move="${move}">${d}</button>`;
-  const song=make(`<div class=song><div class=side><a class=cover target=_blank rel=noopener data-tip="Open in Apple Music" data-at=inside><i></i></a><div class=name></div><div class=artist></div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div></div></div></div><div class=words></div></div>`,stage);
-  const corner=make(`<div class=corner><button class=sound></button><button class=ctl aria-label=Settings data-tip=Settings>${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>')}</button></div>`,stage);
-  const[soundButton,gear]=corner.children,playButton=song.querySelector(".play"),bar=song.querySelector(".seek"),times=song.querySelectorAll(".times span");
+  const song=make(`<div class=song><div class=side><a class=cover target=_blank rel=noopener data-tip="Open in Apple Music" data-at=inside><i></i></a><div class=name></div><div class=artist></div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=ends><button class="ctl shuffle" aria-label=Shuffle data-tip=Shuffle aria-pressed=false>${icon('<path d="M3 7h3.2c5 0 6.3 10 11.3 10H21M3 17h3.2c1.9 0 3.2-1.4 4.2-3.2M13.3 10.2C14.3 8.4 15.6 7 17.5 7H21M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/>')}</button><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div><div class="hold volume"><button class=ctl aria-label=Mute></button><div class="tray up"><div><input type=range min=0 max=1 step=.01 aria-label=Volume></div></div></div></div></div></div></div><div class=words></div></div>`,stage);
+  const corner=make(`<div class=corner><button class=sound></button><div class="hold views"><button class=ctl></button><div class="tray down"><i></i>${Object.entries(VIEWS).map(([v,[name,d]])=>`<button data-view=${v} aria-label="${name}" data-tip="${name}" data-at=beside>${icon(d)}</button>`).join("")}</div></div><button class=ctl aria-label=Settings data-tip=Settings>${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>')}</button></div>`,stage);
+  const[soundButton,views,gear]=corner.children,playButton=song.querySelector(".play"),bar=song.querySelector(".seek"),times=song.querySelectorAll(".times span");
 
   // MARK: the song. Silent until asked; if the preview can't load or start, a plain clock runs the same 30 seconds.
   for(const s of SONGS)s.audio=Object.assign(new Audio(s.sound),{muted:true,preload:"none",volume:0});
   const CROSS=1.2,fades=SONGS[0].audio.volume===0;let audio=track.audio;  // a player per song, so one fades into the next; phones that lock the volume switch without a fade
+  let volume=1,mixed=false;const speaker=song.querySelector(".volume"),knob=speaker.querySelector("input");speaker.hidden=!fades;
   function mingle(dt){
     for(const s of SONGS){
       const on=s===track;if(!playing||(on&&!real()))continue;
-      s.level=Math.max(0,Math.min(1,(s.level??0)+(on?dt:-dt)/CROSS));s.audio.volume=Math.sin(s.level*Math.PI/2);
+      s.level=Math.max(0,Math.min(1,(s.level??0)+(on?dt:-dt)/CROSS));s.audio.volume=Math.sin(s.level*Math.PI/2)*volume**2;
       if(!on&&(!s.level||!fades))s.audio.pause();
     }
   }
@@ -171,6 +173,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     for(const film of song.querySelectorAll(".cover video"))playing?film.play().catch(()=>{}):film.pause();
     playButton.setAttribute("aria-label",playing?"Pause":"Play");
     soundButton.innerHTML=(audio.muted?MUTE:LOUD)+"Sound";soundButton.setAttribute("aria-pressed",!audio.muted);
+    const loud=audio.muted?0:volume;knob.value=loud;speaker.style.setProperty("--v",loud);speaker.firstElementChild.innerHTML=loud?icon(`<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11" opacity="${loud>.5?1:.3}"/>`):MUTE;speaker.firstElementChild.setAttribute("aria-label",loud?"Mute":"Turn the sound on");
   }
   const[drops,[blur,edge]]=[playButton.querySelector("path"),playButton.querySelector("filter").children];let melt=+!playing,melting=0;  // PlayPauseIcon.swift: 0 = pause, 1 = play
   function pour(dt){
@@ -198,6 +201,9 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     for(const b of[back,forward])b.addEventListener("click",()=>b.querySelector("g").animate([{transform:"none"},{transform:b.dataset.move}],{duration:500,easing:"cubic-bezier(.3,0,.2,1)"}));
   }
   soundButton.onclick=()=>{const mute=!audio.muted;for(const s of SONGS){s.audio.muted=mute;if(!mute&&s!==track)s.audio.load()}if(!audio.muted){if(!heard++)seek(0);start()}buttons();onSettings?.()};
+  speaker.firstElementChild.onclick=()=>{if(!volume)volume=1;soundButton.onclick()};
+  knob.oninput=()=>{const v=+knob.value;if(audio.muted&&v)soundButton.onclick();volume=v;buttons()};
+  const mixer=song.querySelector(".shuffle");mixer.onclick=()=>{mixed=!mixed;mixer.setAttribute("aria-pressed",mixed);mixer.dataset.tip=mixed?"Shuffle is on":"Shuffle"};
   document.addEventListener("visibilitychange",()=>{if(!playing)return;if(document.hidden)for(const s of SONGS)s.audio.pause();else{stamp=performance.now();audio.play().catch(()=>{})}});
 
   // MARK: the words
@@ -226,7 +232,10 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     s.ask();
     new ResizeObserver(()=>place()).observe(s.list);
   }
-  const hasWords=()=>look.lyrics&&!track.silent;
+  const hasWords=()=>look.lyrics&&!track.silent,viewOf=(cover,words)=>cover?words?"both":"cover":words?"lyrics":"name",view=()=>viewOf(look.cover,hasWords());
+  views.onclick=e=>{
+    const b=e.target.closest("button"),all=Object.keys(VIEWS),to=b.dataset.view??all[(all.indexOf(viewOf(look.cover,look.lyrics))+1)%4];
+    look.cover=to==="both"||to==="cover";look.lyrics=to==="both"||to==="lyrics";stage.style.setProperty("--move","var(--words)");apply()};
   function showWords(){
     list=track.list;lines=track.lines;now=-2;placed=null;place();
     for(const s of SONGS){s.list.classList.toggle("on",s===track);s.list.inert=s!==track}
@@ -259,16 +268,16 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
 
   // MARK: settings, the same ones as the app
   const panel=make(`<div class="panel shut" role=dialog aria-label=Settings></div>`,stage);
-  const TIPS={Size:"How big the words are",Drift:"How fast the colors drift",Brightness:"How strong it shines",Depth:"How far it reaches in",Sensitivity:"How much it reacts to the music","Snap back":"How fast it settles after a beat",Speed:"How fast it moves by itself",Beat:"Pushes out on each kick",Breathe:"Swells with the music",Flow:"The music runs along the edge",Ambient:"Moves by itself"};
+  const TIPS={Size:"How big the words are",Drift:"How fast the colors drift",Brightness:"How strong it shines",Depth:"How far it reaches in",Sensitivity:"How much it reacts to the music","Snap back":"How fast it settles after a beat",Speed:"How fast the shape itself moves, with or without a beat",Beat:"Pushes out on each kick",Breathe:"Swells with the music",Flow:"The music runs along the edge",Ambient:"Moves by itself"};
   const row=(name,inner,tip=TIPS[name])=>`<div class=row><span><span data-tip="${tip}" data-at=beside>${name}</span></span>${inner}</div>`;
   const seg=(key,opts,cls="")=>`<div class="seg ${cls}" role=group style="--n:${opts.length}"><i></i>${opts.map(([n,v])=>`<button data-k=${key} data-v=${v}${TIPS[n]?` data-tip="${TIPS[n]}"`:""}>${n}</button>`).join("")}</div>`;
   const toggle=(key,name)=>`<button class=switch role=switch aria-label="${name}" data-t=${key}></button>`;
-  const slide=(name,key,min)=>row(name,`<div class=slide><input type=range min=${min} max=1 step=.005 data-r=${key} aria-label="${name}"><i></i></div>`);
+  const slide=(name,key,min,max=1)=>row(name,`<div class=slide><input type=range min=${min} max=${max} step=.005 data-r=${key} aria-label="${name}"><i></i></div>`);
   const pic=c=>`<em class=pic data-w=${c}><span class=two>${["Sing it to","me again"].map(l=>`<span>${l.split(" ").map(w=>`<b>${w}</b>`).join(" ")}</span>`).join("")}</span></em>`;
   panel.innerHTML=`<div class=row><strong>Settings</strong><button class=quiet data-a=reset>Reset to defaults</button><button class="quiet x" data-a=close aria-label="Close settings" data-tip=Close><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div>
 <section data-s=lyrics><div class=row><b>Lyrics</b>${toggle("lyrics","Lyrics")}</div><div class=body><div class=tiles>${[["Line","line"],["Smooth","smooth"],["Word","word"]].map(([n,v])=>`<button class=tile data-k=words data-v=${v}>${pic(v)}${n}</button>`).join("")}</div>${row("Size",seg("size",[["Small",.8],["Medium",1],["Large",1.25]]))}</div></section>
 <section><div class=row><b>Background</b></div><div class=body><div class=dots>${[["Album colors",-1],...PRESETS].map(([n,v])=>{const c=(v<0?track.colors.map(rgb):shades(v)).slice(0,3).map(css);return`<button class=dot data-k=back data-v=${v} aria-label="${n}" data-tip="${n}"><i style="background:linear-gradient(135deg,${c})"></i></button>`}).join("")}<label class=dot data-tip="Your own color" style="position:relative;box-sizing:border-box"><i style="background:#ffffff1f">+</i><input type=color aria-label="Your own color" value="#7a3cff"></label></div>${row("Movement",seg("drift",[["Still",0],["Slow",40],["Medium",20],["Fast",8]]),TIPS.Drift)}</div></section>
-<section data-s=glow><div class=row><b>Glow</b>${toggle("glow","Glow")}</div><div class=body><div class=kind>Motion</div><div class="tiles ways">${["Breathe","Beat","Flow","Ambient"].map(n=>`<button class="tile live" data-k=way data-v=${n.toLowerCase()} data-tip="${TIPS[n]}"><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div><div class=kind>Shape</div><div class="tiles shapes">${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class="tile live" data-k=style data-v=${i}><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}<div class=fold data-in="beat breathe flow"><div><div class=beats>${slide("Sensitivity","react",0)}</div></div></div><div class=fold data-in=beat><div><div class=beats>${slide("Snap back","snap",0)}</div></div></div><div class=fold data-in=ambient><div><div class=beats>${row("Speed",seg("move",[["Still",0],["Slow",.6],["Medium",1.2],["Fast",2.4]]))}</div></div></div></div></section>`;
+<section data-s=glow><div class=row><b>Glow</b>${toggle("glow","Glow")}</div><div class=body><div class=kind>Motion</div><div class="tiles ways">${["Breathe","Beat","Flow","Ambient"].map(n=>`<button class="tile live" data-k=way data-v=${n.toLowerCase()} data-tip="${TIPS[n]}"><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div><div class=kind>Shape</div><div class="tiles shapes">${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class="tile live" data-k=style data-v=${i}><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}${slide("Speed","speed",0,2.4)}<div class=fold data-in="beat breathe flow"><div><div class=beats>${slide("Sensitivity","react",0)}</div></div></div><div class=fold data-in=beat><div><div class=beats>${slide("Snap back","snap",0)}</div></div></div></div></section>`;
   // Two lines, both lit until the pointer is on them. Then they are sung in a loop, and the other two dim.
   let sung=null,sungAt=0;const pics=[...panel.querySelectorAll(".pic")].map(el=>({el,tile:el.parentElement,style:el.dataset.w,rows:[...el.querySelectorAll(".two>span")].map(r=>[...r.children])}));
   for(const p of pics){
@@ -287,18 +296,25 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     for(const r of sliders)r.value=look[r.dataset.r];
     panel.querySelector("label.dot").setAttribute("aria-pressed",look.back>=0&&!PRESETS.some(p=>p[1]===look.back));
     for(const f of folds){const shut=!f.dataset.in.split(" ").includes(look.way);f.classList.toggle("shut",shut);f.inert=shut}
-    stage.classList.toggle("nolyrics",!hasWords());layout();
+    const picked=viewOf(look.cover,look.lyrics);stage.dataset.view=view();stage.classList.toggle("nolyrics",!hasWords());song.querySelector(".cover").inert=!look.cover;
+    const[button,tray]=views.children;button.innerHTML=icon(VIEWS[picked][1]);button.setAttribute("aria-label","Layout: "+VIEWS[picked][0]);
+    tray.style.setProperty("--i",Object.keys(VIEWS).indexOf(picked));for(const b of tray.querySelectorAll("button"))b.setAttribute("aria-pressed",b.dataset.view===picked);
+    layout();
   }
   const rings=[...panel.querySelectorAll(".tiles")].map(t=>[t,make("<i class=ring></i>",t)]);
   function layout(){
     for(const[tiles,ring]of rings){const b=tiles.querySelector("[aria-pressed=true]");if(b){ring.style.width=b.offsetWidth+"px";ring.style.height=b.firstElementChild.offsetHeight+"px";ring.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`}}
-    // Sized for the taller of the two, so the panel keeps its scale when Ambient folds one away.
+    // Sized with both folds open, so the panel keeps its scale when one folds away.
     const tall=folds.map(f=>f.firstChild.firstChild.offsetHeight);
-    const full=panel.scrollHeight-folds.reduce((h,f,i)=>h+f.offsetHeight*(1-8/tall[i]),0)+Math.max(tall[0]+tall[1]-16,tall[2]-8);
-    const u=W/1200,z=narrow||short?1:Math.min(1,(H-32)/(full||700)),docked=open&&!narrow;
-    const sw=docked?1200-(332*z+16)/u:1200,column=hasWords()?sw/2:sw;
+    const full=panel.scrollHeight-folds.reduce((h,f,i)=>h+f.offsetHeight*(1-8/tall[i]),0)+tall[0]+tall[1]-16;
+    const u=W/1200,z=narrow||short?1:Math.min(1,(H-32)/(full||700)),docked=open&&!narrow,seen=view(),both=seen==="both";
+    const sw=docked?1200-(332*z+16)/u:1200,column=both?sw/2:sw;
     const set=(k,v)=>stage.style.setProperty(k,v);
-    set("--u",u+"px");set("--z",z);set("--sw",sw);set("--side",Math.max(160,Math.min(hasWords()&&!(short&&docked)?550:700,(short&&docked?sw:column)*.78,narrow?500:420)));
+    set("--u",u+"px");set("--z",z);set("--sw",sw);const side=Math.max(160,Math.min(both&&!(short&&docked)?550:700,(short&&docked?sw:column)*.78,narrow?both?500:440:420));
+    const title=seen==="name"?narrow?110:Math.min(76,Math.max(34,sw*.055)):seen==="lyrics"?18:Math.max(18,side*.0545),by=seen==="name"?title*.4:seen==="lyrics"?14:Math.max(14,side*.038);
+    set("--side",side);set("--bar",look.cover?side:narrow?900:Math.min(470,sw*.6));set("--title",title);set("--by",by);
+    const foot=Math.max(narrow?13:0,18*u)*1.2+Math.max(narrow?11:0,14*u)*1.3+17*u+controls.offsetHeight;  // name, artist and controls at the bottom, under the lyrics
+    set("--sink",H/2-foot/2-(narrow?14:24*u)+"px");set("--clear",100-(foot+48*u)/H*100+"%");
     toL=Math.min(1,Math.max(.5,sw/1470))*look.size*u*(narrow?1.8:1);
   }
   function show(yes){open=yes;stage.style.setProperty("--move","var(--dock)");panel.classList.toggle("shut",!yes);corner.classList.toggle("gone",yes&&!narrow);stage.classList.toggle("open",yes);onToggle?.();if(yes)onSettings?.();layout();yes?panel.querySelector("[data-a=close]").focus({preventScroll:true}):gear.focus({preventScroll:true})}
@@ -347,7 +363,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   let moved=0;for(const n of["pointermove","pointerdown","focusin"])stage.addEventListener(n,()=>{moved=performance.now()});
 
   // The sliders and the glow show the same eased values: close behind a drag, a glide after a click or a reset.
-  let dragged=false;const eased={amount:look.amount,reach:look.reach,react:look.react,snap:look.snap};
+  let dragged=false;const eased={speed:look.speed,amount:look.amount,reach:look.reach,react:look.react,snap:look.snap};
   panel.addEventListener("pointermove",e=>{dragged=e.buttons>0&&e.target.matches("[data-r]")});
   panel.addEventListener("pointerdown",()=>{dragged=false});panel.addEventListener("click",()=>{dragged=false});
   function glide(dt){
@@ -358,7 +374,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     }
     for(const r of sliders){
       const key=r.dataset.r,d=look[key]-eased[key];eased[key]=Math.abs(d)<.0005?look[key]:eased[key]+d*k;
-      r.parentElement.style.setProperty("--v",((eased[key]-r.min)/(1-r.min)).toFixed(4));
+      r.parentElement.style.setProperty("--v",((eased[key]-r.min)/(r.max-r.min)).toFixed(4));
     }
   }
 
@@ -371,7 +387,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   function tick(n){
     requestAnimationFrame(tick);
     const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);mingle(dt);pour(dt);tilt(dt);share=crossfade(share,look.style,dt);
-    const slow=still?1:1-Math.exp(-dt/.3);const calms=look.way==="ambient";ambient=mix(ambient,+calms,slow);if(!calms){swells=mix(swells,+(look.way!=="beat"),slow);flows=mix(flows,+(look.way==="flow"),slow)}speed=mix(speed,calms?still?0:look.move:1,slow);flowT+=dt*speed;if(playing&&!held&&time()>=track.length-CROSS)skip(1);const t=time(),b=Math.min(track.beat.length-1,Math.floor(t*30));
+    const slow=still?1:1-Math.exp(-dt/.3);const calms=look.way==="ambient";ambient=mix(ambient,+calms,slow);if(!calms){swells=mix(swells,+(look.way!=="beat"),slow);flows=mix(flows,+(look.way==="flow"),slow)}speed=mix(speed,still?+!calms:look.speed,slow);flowT+=dt*speed;if(playing&&!held&&time()>=track.length-CROSS)skip(1);const t=time(),b=Math.min(track.beat.length-1,Math.floor(t*30));
     const kick=REST+(1-REST)*hear(playing?track.beat[b]/255:0,eased.react,eased.snap,dt),size=HUSH+(1-HUSH)*(playing?track.swell[b]/255:0),heard=mix(kick,size,swells),beat=mix(heard,breath(flowT),ambient),music=mix(eased.react,.45+.55*eased.react,swells);
     const want=look.glow&&(playing||calms)?1:0;on+=(want-on)*(1-Math.exp(-dt/(want>on?.65:1.15)));
     const drift=moving?NEW:look.drift;if(drift&&!still){spotT+=dt/drift;if(spotT>=1){moving=false;spotT=0;spotsA=spotsB;spotsB=spotsA.map(random)}const k=spotT*spotT*(3-2*spotT);spots=ease(spotsA,spotsB,k)}
@@ -403,7 +419,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     panel.querySelector('[data-v="-1"] i').style.background=`linear-gradient(135deg,${track.colors.slice(0,3).map(n=>css(rgb(n)))})`;
     if(track.silent)track.ask();showWords();apply();onSong?.(track);
   }
-  function skip(by){load(SONGS[(SONGS.indexOf(track)+by+SONGS.length)%SONGS.length]);start()}
+  function skip(by){const step=mixed&&by>0?1+Math.floor(Math.random()*(SONGS.length-1)):by;load(SONGS[(SONGS.indexOf(track)+step+SONGS.length)%SONGS.length]);start()}
   load(track);for(const s of SONGS)new Image().src=s.cover;
   buttons();if(playing)audio.play().catch(()=>{});requestAnimationFrame(tick);
   return{look,time,get open(){return open},calm(yes){calm=yes},resize(w,h,n,room,low){
