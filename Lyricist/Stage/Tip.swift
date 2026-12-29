@@ -107,15 +107,17 @@ struct Press: ButtonStyle {
 
     private struct Label: View {
         let configuration: Configuration, lift, rest: Double
-        @State private var isHovering = false
+        @State private var isOver = false
+        @Environment(\.isEnabled) private var isEnabled
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        private var isHovering: Bool { isOver && isEnabled }
         var body: some View {
             configuration.label
                 .scaleEffect(configuration.isPressed ? 0.94 : isHovering && !reduceMotion ? lift : 1)
                 .opacity(isHovering ? 1 : rest)
                 .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
                 .animation(.easeOut(duration: 0.15), value: isHovering)
-                .onHover { isHovering = $0 }
+                .onHover { isOver = $0 }
         }
     }
 }

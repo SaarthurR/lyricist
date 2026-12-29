@@ -6,3 +6,4 @@
 \b(setTimeout|requestAnimationFrame|requestIdleCallback)\(	timers patch over a race: wait for the real event or state	5	*.js *.html !docs/metal.js
 asyncAfter\(|Timer\.scheduledTimer\(|Thread\.sleep\(|\busleep\(	wait for the real event (notification, completion, delegate call) instead of guessing a delay	3	*.swift !tests/*
 NSAppleEventDescriptor\(bundleIdentifier	after Spotify restarts macOS can send this to the dead process and the app hangs on launch: use processIdentifier	0	*.swift
+\.contextMenu	an action picked in a right-click menu pops without its animation: put it in afterMenu { }, like StageView does	1	*.swift

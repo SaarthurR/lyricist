@@ -28,6 +28,7 @@ enum GlowMove: String, CaseIterable {
 struct Look: DynamicProperty {
     @AppStorage("showLyrics") var showLyrics = true
     @AppStorage("showCover") var showCover = true
+    @AppStorage("coverMoves") var coverMoves = true
     @AppStorage("wordStyle") var wordStyle = WordStyle.smooth
     @AppStorage("lyricSize") var lyricSize = 1.0
     @AppStorage("background") var background = BackgroundColor.album  // 0xRRGGBB, or the album's colors
@@ -55,7 +56,7 @@ struct Look: DynamicProperty {
     }
 
     private var values: [String: Any] {
-        ["showLyrics": showLyrics, "showCover": showCover, "wordStyle": wordStyle.rawValue, "lyricSize": lyricSize, "background": background, "drift": drift,
+        ["showLyrics": showLyrics, "showCover": showCover, "coverMoves": coverMoves, "wordStyle": wordStyle.rawValue, "lyricSize": lyricSize, "background": background, "drift": drift,
          "glowAmbient": glowAmbient, "glowFollows": glowFollows.rawValue, "glowDrift": glowDrift, "glowSpeed": glowSpeed, "glowStyle": glowStyle.rawValue,
          "glowAmount": glowAmount, "glowReach": glowReach, "glowReaction": glowReaction, "glowSnap": glowSnap]
     }
@@ -75,10 +76,14 @@ struct Look: DynamicProperty {
         for key in before.keys { store.removeObject(forKey: key) }
         let standard = Look().values
         if !NSDictionary(dictionary: before).isEqual(to: standard) { store.set(before, forKey: kept) }  // a second reset must not lose what the first one kept
+        store.set(standard, forKey: fresh)
         glide(from: before, to: standard)
     }
 
-    static var canUndoReset: Bool { UserDefaults.standard.dictionary(forKey: kept) != nil }
+    @MainActor static var offersUndo: Bool {  // until something is changed after the reset, also when the settings or the app were closed
+        guard UserDefaults.standard.dictionary(forKey: kept) != nil, let standard = UserDefaults.standard.dictionary(forKey: fresh) else { return false }
+        return gliding?.isRunning == true || NSDictionary(dictionary: Look().values).isEqual(to: standard)
+    }
     @MainActor static func undoReset() {
         gliding?.finish()
         guard let saved = UserDefaults.standard.dictionary(forKey: kept) else { return }
@@ -87,7 +92,7 @@ struct Look: DynamicProperty {
         glide(from: before, to: before.merging(saved) { $1 })
     }
 
-    private static let kept = "beforeReset"
+    private static let kept = "beforeReset", fresh = "afterReset"
     @MainActor private static var gliding: Glide?
     @MainActor private static func glide(from before: [String: Any], to after: [String: Any]) {
         let store = UserDefaults.standard, sliders = ["glowAmount", "glowReach", "glowReaction", "glowSnap", "glowSpeed", "glowDrift"]
@@ -118,6 +123,7 @@ struct Look: DynamicProperty {
         }
     }
 
+    var isRunning: Bool { running != nil }
     func finish() {
         guard let running else { return }
         running.cancel()

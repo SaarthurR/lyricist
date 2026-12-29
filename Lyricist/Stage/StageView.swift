@@ -42,9 +42,9 @@ struct StageView: View {
         .contentShape(.rect)
         .simultaneousGesture(TapGesture().onEnded { settingsOpen = false }, isEnabled: settingsOpen)  // a click beside the settings closes them
         .contextMenu {
-            Button(look.showLyrics ? "Hide Lyrics" : "Show Lyrics") { look.showLyrics.toggle() }
-            Button(look.showCover ? "Hide Cover" : "Show Cover") { look.showCover.toggle() }
-            Button("Settings…") { settingsOpen = true }
+            LyricsMenuItem(now: now)
+            Button(look.showCover ? "Hide Cover" : "Show Cover") { afterMenu { look.showCover.toggle() } }
+            Button("Settings…") { afterMenu { settingsOpen = true } }
         }
         .overlay {
             if look.glowOn {
@@ -58,6 +58,8 @@ struct StageView: View {
             }
         }
         .animation(.easeInOut(duration: 0.4), value: look.glowOn)
+        .overlay(alignment: .top) { if firstRun == .over { StarNote(mayShow: !settingsOpen && isReady) } }
+        .onChange(of: look.coverMoves) { Task { await now.updateMovingCover() } }
         .overlay(alignment: .topTrailing) {  // above the glow, so a bright one can't wash out the settings
             if settingsOpen {
                 SettingsPanel(albumColors: albumColors) { settingsOpen = false }

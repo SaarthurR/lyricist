@@ -20,7 +20,7 @@ final class Demo: Player {
         "So turn it up, turn it over", "let the needle find the line", "I'll be reading from the paper", "that you folded into mine",
         "We left the porch light burning", "and it hasn't gone out yet",
     ]
-    static let lines: [LyricLine] = script?.lines ?? words.enumerated().map { LyricLine(startTime: 2000 + Double($0) * 3200, words: $1) }
+    static let lines: [LyricLine] = UserDefaults.standard.bool(forKey: "demoSilent") ? [] : script?.lines ?? words.enumerated().map { LyricLine(startTime: 2000 + Double($0) * 3200, words: $1) }
 
     private static let launched = Date.now
     private var startedAt = Demo.launched - (Demo.script?.startMS ?? 0) / 1000, heldMS: Double? = nil
@@ -28,6 +28,7 @@ final class Demo: Player {
     let durationMS = script?.durationMS ?? 52_000
     var isPlaying: Bool { heldMS == nil }
     var positionMS: Double? { heldMS ?? (Date.now.timeIntervalSince(startedAt) * 1000).truncatingRemainder(dividingBy: durationMS) }
+    func position() async -> (ms: Double, at: Date)? { positionMS.map { ($0, .now) } }
     var volume = 0.7, isShuffling = false
     func artwork() async -> NSImage? { Demo.coverPath.flatMap(NSImage.init(contentsOfFile:)) }
     func movingCover(for song: Song) async -> URL? { UserDefaults.standard.string(forKey: "demoVideo").map { URL(filePath: $0) } }

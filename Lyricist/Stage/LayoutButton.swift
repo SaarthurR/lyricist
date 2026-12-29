@@ -16,29 +16,44 @@ enum StageLayout: CaseIterable {
     }
 }
 
+/// A menu holds up the screen while it closes, and an animation started then is over before it is seen. This waits for the menu to be gone.
+func afterMenu(_ action: @escaping @MainActor () -> Void) { RunLoop.main.perform(inModes: [.default]) { MainActor.assumeIsolated(action) } }
+
+struct LyricsMenuItem: View {
+    let now: NowPlaying
+    private let look = Look()
+    var body: some View {
+        Button(now.lacksLyrics ? "No Lyrics for This Song" : look.showLyrics ? "Hide Lyrics" : "Show Lyrics") { afterMenu { look.showLyrics.toggle() } }
+            .disabled(now.lacksLyrics)
+    }
+}
+
 struct LayoutButton: View {
+    @Environment(NowPlaying.self) private var now
     private let look = Look()
     @State private var isOpen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let all = StageLayout.allCases, at = all.firstIndex(of: look.layout) ?? 0
-        Button { look.layout = all[(at + 1) % all.count] } label: {
-            LayoutPicture(layout: look.layout).frame(width: 40, height: 40).contentShape(.rect)
+        let all = StageLayout.allCases, shown = StageLayout(cover: look.showCover, lyrics: look.showLyrics && !now.lacksLyrics)
+        let at = all.firstIndex(of: shown) ?? 0, usable = all.filter(canShow)
+        Button { pick(usable[((usable.firstIndex(of: shown) ?? 0) + 1) % usable.count]) } label: {
+            LayoutPicture(layout: shown).frame(width: 40, height: 40).contentShape(.rect)
         }
         .buttonStyle(Press(lift: 1.08, rest: 0.8))
         .accessibilityLabel("Layout")
-        .accessibilityValue(look.layout.title)
+        .accessibilityValue(shown.title)
         .modifier(HoverTray(way: .down, isOpen: $isOpen) {
             VStack(spacing: 0) {
                 ForEach(all, id: \.self) { layout in
-                    Button { look.layout = layout } label: {
+                    Button { pick(layout) } label: {
                         LayoutPicture(layout: layout).frame(width: 40, height: 36).contentShape(.rect)
                     }
-                    .buttonStyle(Press(rest: look.layout == layout ? 1 : 0.55))
-                    .tip(layout.title, .beside)
+                    .buttonStyle(Press(rest: shown == layout ? 1 : canShow(layout) ? 0.55 : 0.2))
+                    .disabled(!canShow(layout))
+                    .tip(canShow(layout) ? layout.title : "No lyrics for this song", .beside)
                     .accessibilityLabel(layout.title)
-                    .accessibilityAddTraits(look.layout == layout ? .isSelected : [])
+                    .accessibilityAddTraits(shown == layout ? .isSelected : [])
                 }
             }
             .background(alignment: .top) {
@@ -47,6 +62,11 @@ struct LayoutButton: View {
             }
             .padding(.vertical, 5)
         })
+    }
+
+    private func canShow(_ layout: StageLayout) -> Bool { !(now.lacksLyrics && layout.hasLyrics) }
+    private func pick(_ layout: StageLayout) {
+        if now.lacksLyrics { look.showCover = layout.hasCover } else { look.layout = layout }  // lyrics come back with the next song that has them
     }
 }
 

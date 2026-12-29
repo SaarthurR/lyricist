@@ -12,7 +12,7 @@ struct Wordmark: View {
             Letters().fill(.white)
             ForEach(Self.shape.dots.indices, id: \.self) { i in
                 let dot = Self.shape.dots[i], side = max(dot.width, dot.height) * 1.12 * scale
-                TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion)) { context in
+                TimelineView(.animation(paused: reduceMotion)) { context in
                     let time = 1.2 + Double(i) * 2.6 + context.date.timeIntervalSince(startedAt) * 0.45
                     Rectangle().colorEffect(ShaderLibrary.liquidMetal(.boundingRect, .float(time)))
                 }

@@ -126,7 +126,17 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
 }
 
 /// Draws at logical (1x) size: the glow is soft, so Retina resolution would only cost GPU time (same call as the original).
-private final class LogicalMTKView: MTKView {
+final class LogicalMTKView: MTKView {
+    var isPicture = false { didSet { keepPace() } }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        keepPace()
+        NotificationCenter.default.removeObserver(self)
+        if let window { NotificationCenter.default.addObserver(self, selector: #selector(keepPace), name: NSWindow.didChangeScreenNotification, object: window) }
+    }
+    @objc private func keepPace() { preferredFramesPerSecond = isPicture ? 30 : max(60, window?.screen?.maximumFramesPerSecond ?? 60) }
+
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
         drawableSize = newSize
@@ -159,7 +169,7 @@ struct MusicGlowView: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeNSView(context: Context) -> MTKView {
+    func makeNSView(context: Context) -> LogicalMTKView {
         let view = LogicalMTKView(frame: .zero, device: context.coordinator.renderer?.device)
         view.colorPixelFormat = .bgra8Unorm
         view.clearColor = MTLClearColorMake(0, 0, 0, 0)
@@ -170,14 +180,14 @@ struct MusicGlowView: NSViewRepresentable {
         return view
     }
 
-    func updateNSView(_ view: MTKView, context: Context) {
+    func updateNSView(_ view: LogicalMTKView, context: Context) {
         let c = context.coordinator
         guard let renderer = c.renderer else { return }
         renderer.style = style
         renderer.ambientSpeed = ambientSpeed.map(Float.init)
         renderer.shapeSpeed = Float(speed)
         renderer.follows = follows
-        view.preferredFramesPerSecond = isPreview || ambientSpeed != nil ? 30 : 60
+        if view.isPicture != isPreview { view.isPicture = isPreview }
         renderer.pretendsToHear = isPretending
         renderer.hearsDemo = !isPreview
         renderer.picked = SIMD4(Float(amount), Float(reach), Float(reaction), Float(snap))
@@ -198,7 +208,7 @@ struct MusicGlowView: NSViewRepresentable {
         c.colored = true
     }
 
-    static func dismantleNSView(_ view: MTKView, coordinator: Coordinator) {
+    static func dismantleNSView(_ view: LogicalMTKView, coordinator: Coordinator) {
         coordinator.capture.stop()
         view.isPaused = true
     }

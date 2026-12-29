@@ -18,6 +18,7 @@ final class NowPlaying {
     private(set) var lineIndex: Int?
     /// Stays as it was until the next song's lyrics are known, so the layout doesn't jump on a skip.
     private(set) var hasLyrics = false
+    private(set) var lacksLyrics = false  // looked for and not found; false while still looking for the first song's
     private(set) var isPlaying = false {
         didSet {
             guard oldValue != isPlaying else { return }
@@ -109,7 +110,7 @@ final class NowPlaying {
     private func clear() {
         loading?.cancel(); following?.cancel(); settling?.cancel()
         isPlaying = false
-        (song, artwork, movingCover, lines, lineIndex, hasLyrics) = (nil, nil, nil, [], nil, false)
+        (song, artwork, movingCover, lines, lineIndex, hasLyrics, lacksLyrics) = (nil, nil, nil, [], nil, false, false)
     }
 
     private func load(_ next: Song) {
@@ -133,12 +134,17 @@ final class NowPlaying {
             let lyrics = await found
             guard !Task.isCancelled else { return }
             lines = lyrics
-            hasLyrics = !lyrics.isEmpty
+            (hasLyrics, lacksLyrics) = (!lyrics.isEmpty, lyrics.isEmpty)
             follow()
-            guard movingCover == nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-            let video = await player.movingCover(for: next)
-            if !Task.isCancelled { movingCover = video }
+            await updateMovingCover()
         }
+    }
+
+    func updateMovingCover() async {
+        guard Look().coverMoves else { return movingCover = nil }
+        guard movingCover == nil, let song, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        let video = await player.movingCover(for: song)
+        if !Task.isCancelled, self.song == song, Look().coverMoves { movingCover = video }
     }
 
     // MARK: Following the song

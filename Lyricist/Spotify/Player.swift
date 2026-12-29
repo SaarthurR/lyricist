@@ -6,6 +6,8 @@ protocol Player: AnyObject {
     var song: Song? { get }
     var durationMS: Double { get }
     var positionMS: Double? { get }
+    /// Without holding up the screen, and when it was read.
+    func position() async -> (ms: Double, at: Date)?
     var isPlaying: Bool { get }
     var volume: Double { get set }
     var isShuffling: Bool { get set }
@@ -50,6 +52,16 @@ final class SpotifyPlayer: Player {
     }
     var durationMS: Double { Double(app?.currentTrack?.duration ?? 0) }
     var positionMS: Double? { Self.isRunning ? app?.playerPosition.map { $0 * 1000 } : nil }
+    private let reads = DispatchQueue(label: "Lyricist.spotify.reads", qos: .userInitiated)
+    func position() async -> (ms: Double, at: Date)? {
+        guard Self.isRunning, let app else { return nil }
+        return await withCheckedContinuation { answer in
+            reads.async {
+                let asked = Date.now, seconds = app.playerPosition
+                answer.resume(returning: seconds.map { ($0 * 1000, asked + Date.now.timeIntervalSince(asked) / 2) })
+            }
+        }
+    }
     var isPlaying: Bool { Self.isRunning && app?.playerState == .playing }
 
     // One after the other, or a fast drag could end on an older value.
