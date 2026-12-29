@@ -5,15 +5,20 @@ import SwiftUI
 struct LoopingVideo: NSViewRepresentable {
     let file: URL
     let isPlaying: Bool
+    var isShown = true  // fades by itself, slowly: the still cover is often another picture
 
     func makeNSView(context: Context) -> VideoView { VideoView(file) }
-    func updateNSView(_ view: VideoView, context: Context) { isPlaying ? view.player.play() : view.player.pause() }
+    func updateNSView(_ view: VideoView, context: Context) {
+        isPlaying ? view.player.play() : view.player.pause()
+        view.isShown = isShown
+    }
 
     final class VideoView: NSView {
         let player = AVQueuePlayer()
         private let looper: AVPlayerLooper
         private let picture = AVPlayerLayer()
         private var ready: NSKeyValueObservation?
+        var isShown = true { didSet { if isShown != oldValue { fade() } } }
 
         init(_ file: URL) {
             looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: file))
@@ -25,13 +30,15 @@ struct LoopingVideo: NSViewRepresentable {
             picture.opacity = 0
             wantsLayer = true
             layer?.addSublayer(picture)
-            ready = picture.observe(\.isReadyForDisplay) { picture, _ in
-                guard picture.isReadyForDisplay else { return }
-                CATransaction.begin()
-                CATransaction.setAnimationDuration(0.8)
-                picture.opacity = 1
-                CATransaction.commit()
-            }
+            ready = picture.observe(\.isReadyForDisplay) { [weak self] _, _ in DispatchQueue.main.async { self?.fade() } }
+        }
+
+        private func fade() {
+            CATransaction.begin()
+            CATransaction.setAnimationDuration(isShown ? 0.8 : NowPlaying.coverFade)
+            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeInEaseOut))
+            picture.opacity = isShown && picture.isReadyForDisplay ? 1 : 0
+            CATransaction.commit()
         }
         required init?(coder: NSCoder) { nil }
 

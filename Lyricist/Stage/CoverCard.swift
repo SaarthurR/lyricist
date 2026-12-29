@@ -21,7 +21,7 @@ struct CoverCard: View {
         TurningCard(angle: angle, fades: reduceMotion, front: front, back: SongList(side: side) { keepOpen() })
             .frame(width: side, height: side)
             .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
-            .modifier(Tilt(side: side, isStill: now.showsSongs || hint != .off))
+            .modifier(Tilt(side: side, isStill: hint != .off))
             .overlay { SwipeHint(stage: hint, side: side, hasWords: !isLesson) }
             .contentShape(.rect)
             .highPriorityGesture(drag)
@@ -58,7 +58,7 @@ struct CoverCard: View {
             .id(now.artwork)  // a new cover is a new view, so it crossfades
             .transition(.opacity.combined(with: .scale(scale: 0.97)))
             if let video = now.movingCover {
-                LoopingVideo(file: video, isPlaying: now.isPlaying)
+                LoopingVideo(file: video, isPlaying: now.isPlaying, isShown: look.coverMoves)
                     .frame(width: side, height: side)
                     .clipShape(.rect(cornerRadius: 12))
                     .id(video)
@@ -230,17 +230,25 @@ private struct SongList: View {
         return ScrollViewReader { reader in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: album.title).font(.system(size: 38 * k, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
-                    Text("^[\(album.songs.count) song](inflect: true), \(Int(album.songs.map(\.durationMS).reduce(0, +) / 60_000)) min")
-                        .font(.system(size: 14 * k, weight: .medium)).opacity(0.6)
-                        .padding(.top, 6 * k).padding(.bottom, 24 * k)
+                    Button { now.player.open(album) } label: {
+                        VStack(alignment: .leading, spacing: 6 * k) {
+                            Text(verbatim: album.title).font(.system(size: 38 * k, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+                            Text("^[\(album.songs.count) song](inflect: true), \(Int(album.songs.map(\.durationMS).reduce(0, +) / 60_000)) min")
+                                .font(.system(size: 14 * k, weight: .medium)).opacity(0.6)
+                        }
+                        .padding(.top, 34 * k).padding(.bottom, 24 * k)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(Press())
+                    .tip("Open in Spotify")
                     ForEach(Array(album.songs.enumerated()), id: \.element.id) { i, song in
                         SongRow(song: song, far: current.map { min(1, Double(abs(i - $0)) / 6) } ?? 0, isCurrent: i == current, isBrowsing: isBrowsing, k: k) {
                             onPlay(); now.play(song, in: album)
                         }
                     }
                 }
-                .padding(.horizontal, 32 * k).padding(.top, 34 * k).padding(.bottom, 70 * k)
+                .padding(.horizontal, 32 * k).padding(.bottom, 70 * k)
             }
             .scrollIndicators(.never)
             .mask {

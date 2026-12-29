@@ -8,6 +8,7 @@ final class NowPlaying {
 
     /// Lines and words are shown this much ahead of the player. 400, from Lyric Fever, covered its slow scroll and lit words early.
     static let leadMS = 100.0
+    nonisolated static let coverFade = 1.4
 
     let player: Player
     private(set) var link = Link.checking
@@ -149,7 +150,10 @@ final class NowPlaying {
     }
 
     func updateMovingCover() async {
-        guard Look().coverMoves else { return movingCover = nil }
+        guard Look().coverMoves else {
+            if (try? await Task.sleep(for: .seconds(Self.coverFade + 0.1))) != nil, !Look().coverMoves { movingCover = nil }
+            return
+        }
         guard movingCover == nil, let song, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
         let video = await player.movingCover(for: song)
         if !Task.isCancelled, self.song == song, Look().coverMoves { movingCover = video }

@@ -51,6 +51,8 @@ final class Demo: Player {
     func next() { seek(toMS: 0) }
     func seek(toMS ms: Double) { if heldMS != nil { heldMS = ms } else { startedAt = .now - ms / 1000 } }
     func open(_ song: Song?) {}
+    func open(_ album: Album) { opened = album.id }
+    private(set) var opened: String?
     func settleClock() {}
 
     private static let sound = UserDefaults.standard.string(forKey: "demoSound").flatMap { path -> AVAudioPCMBuffer? in

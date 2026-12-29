@@ -21,6 +21,7 @@ protocol Player: AnyObject {
     func next()
     func seek(toMS ms: Double)
     func open(_ song: Song?)
+    func open(_ album: Album)
     /// Spotify reports a position that drifts right after a song starts; telling it to play again corrects it.
     func settleClock()
 }
@@ -107,6 +108,9 @@ final class SpotifyPlayer: Player {
     /// Not in the background: the next position read has to see the new spot.
     func seek(toMS ms: Double) { app?.setPlayerPosition?(ms / 1000) }
 
+    func open(_ album: Album) {
+        if let url = URL(string: "spotify:album:\(album.id)") { NSWorkspace.shared.open(url) }
+    }
     func open(_ song: Song?) {
         if let song, song.id.count == 22, let url = URL(string: "spotify:track:\(song.id)") {
             NSWorkspace.shared.open(url)
