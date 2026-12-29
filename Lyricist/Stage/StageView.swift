@@ -22,6 +22,8 @@ struct StageView: View {
 
     private var colors: [Color] { look.background == BackgroundColor.album ? albumColors : BackgroundColor.shades(of: look.background) }
     private var isReady: Bool { now.link == .ready && look.glowAsked && now.song != nil }
+    /// The first moment after opening: no welcome screen for someone whose song is about to show.
+    private var isChecking: Bool { now.link == .checking && firstRun == .over }
     private var isWelcoming: Bool { !isReady || firstRun == .steps || firstRun == .pressed }
 
     var body: some View {
@@ -29,7 +31,7 @@ struct StageView: View {
             let docked = settingsOpen && geo.size.width > 980
             let size = CGSize(width: geo.size.width - (docked ? Self.settingsWidth : 0), height: geo.size.height)
             ZStack {
-                if isWelcoming || firstRun == .landing { welcome(in: size).transition(.opacity) }
+                if isWelcoming && !isChecking || firstRun == .landing { welcome(in: size).transition(.opacity) }
                 if !isWelcoming { song(in: size).transition(landing(in: size)) }
             }
             .frame(width: size.width, height: size.height)

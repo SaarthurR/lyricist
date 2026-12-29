@@ -4,13 +4,13 @@ import SwiftUI
 /// The song, its lyrics and the clock that moves them.
 @MainActor @Observable
 final class NowPlaying {
-    enum Link { case notInstalled, notRunning, unasked, denied, ready }
+    enum Link { case checking, notInstalled, notRunning, unasked, denied, ready }
 
     /// Lines and words are shown this much ahead of the player. 400, from Lyric Fever, covered its slow scroll and lit words early.
     static let leadMS = 100.0
 
     let player: Player
-    private(set) var link = Link.notRunning
+    private(set) var link = Link.checking
     private(set) var song: Song?
     private(set) var artwork: NSImage?
     private(set) var movingCover: URL?
@@ -33,6 +33,7 @@ final class NowPlaying {
 
     @ObservationIgnored private let library = LyricsLibrary()
     @ObservationIgnored private let isDemo: Bool
+    @ObservationIgnored private var checking: Task<Void, Never>?
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var following: Task<Void, Never>?
     @ObservationIgnored private var settling: Task<Void, Never>?
@@ -61,17 +62,24 @@ final class NowPlaying {
 
     func refreshLink() {
         guard !isDemo else { return }
-        let before = link
-        if !SpotifyPlayer.isInstalled { link = .notInstalled }
-        else if !SpotifyPlayer.isRunning { link = .notRunning }
-        else {
-            switch SpotifyPlayer.permission(ask: false) {
-            case noErr: link = .ready
-            case OSStatus(errAEEventNotPermitted): link = .denied
-            case OSStatus(procNotFound): link = .notRunning
-            default: link = .unasked
+        checking?.cancel()
+        guard SpotifyPlayer.isInstalled else { return update(.notInstalled) }
+        guard SpotifyPlayer.isRunning else { return update(.notRunning) }
+        checking = Task {
+            let answer = await Task.detached { SpotifyPlayer.permission(ask: false) }.value
+            guard !Task.isCancelled else { return }
+            switch answer {
+            case noErr: update(.ready)
+            case OSStatus(errAEEventNotPermitted): update(.denied)
+            case OSStatus(procNotFound): update(.notRunning)
+            default: update(.unasked)
             }
         }
+    }
+
+    private func update(_ found: Link) {
+        let before = link
+        link = found
         if link != .ready { clear() } else if before != .ready { refresh() }
     }
 

@@ -22,7 +22,7 @@ struct WelcomeView: View {
     private var step: Step {
         switch now.link {
         case .notInstalled, .notRunning: .spotify
-        case .unasked, .denied: .connect
+        case .checking, .unasked, .denied: .connect
         case .ready: look.glowAsked ? .play : .edges
         }
     }
@@ -121,6 +121,8 @@ struct WelcomeView: View {
     @ViewBuilder private var buttons: some View {
         HStack(spacing: 18) {
             switch now.link {
+            case .checking:
+                EmptyView()
             case .notInstalled:
                 action("Get Spotify") { NSWorkspace.shared.open(URL(string: "https://www.spotify.com/download/mac/")!) }
             case .notRunning:

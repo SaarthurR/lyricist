@@ -5,3 +5,4 @@
 ^\s*#(?!!| ?(shortcut:|type:|noqa|pragma))	comments go stale and excuse hacks: fix the cause, rename, or add a ban or test. Keep only a why the code cannot show	1	*.py !vendor/*
 \b(setTimeout|requestAnimationFrame|requestIdleCallback)\(	timers patch over a race: wait for the real event or state	5	*.js *.html !docs/metal.js
 asyncAfter\(|Timer\.scheduledTimer\(|Thread\.sleep\(|\busleep\(	wait for the real event (notification, completion, delegate call) instead of guessing a delay	3	*.swift !tests/*
+NSAppleEventDescriptor\(bundleIdentifier	after Spotify restarts macOS can send this to the dead process and the app hangs on launch: use processIdentifier	0	*.swift

@@ -33,9 +33,11 @@ final class SpotifyPlayer: Player {
         NSWorkspace.shared.openApplication(at: url, configuration: quietly)
     }
 
-    /// macOS's Automation permission. `ask` shows the system prompt and blocks until it is answered.
+    /// macOS's Automation permission. `ask` shows the system prompt. Blocks until Spotify or the prompt answers: never on the main thread.
+    /// By process, not bundle ID: after Spotify restarts, macOS can still send the bundle ID to the old one, and that never answers.
     nonisolated static func permission(ask: Bool) -> OSStatus {
-        let target = NSAppleEventDescriptor(bundleIdentifier: bundleID)
+        guard let spotify = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first else { return OSStatus(procNotFound) }
+        let target = NSAppleEventDescriptor(processIdentifier: spotify.processIdentifier)
         return AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, ask)
     }
 
