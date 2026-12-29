@@ -30,8 +30,9 @@ struct WelcomeView: View {
     private var steps: [Step] { (step == .spotify || neededSpotify ? [.spotify] : []) + [.connect, .edges, .play] }
 
     /// The pressed button fades first. Starts slow, speeds up, then a long glide to a stop.
-    static let scroll = Animation.timingCurve(0.74, 0, 0.12, 1, duration: 3.8).delay(0.25)
-    private static let buttonFade = Animation.easeOut(duration: 0.3)
+    static let scroll = Animation.timingCurve(0.74, 0, 0.12, 1, duration: 3.8).delay(0.4)
+    private static let buttonFade = Animation.easeInOut(duration: 0.6)
+    private static let lyricsFade = Animation.easeInOut(duration: 1)
     private static let passed = Demo.words + Demo.words
 
     private static func scale(in size: CGSize) -> CGFloat { min(1, max(0.55, size.width / 1470)) }
@@ -74,7 +75,7 @@ struct WelcomeView: View {
     private func next() {
         onScroll(Self.scroll)
         withAnimation(reduceMotion ? .easeInOut(duration: 0.4) : Self.scroll) { hasLeft = true }
-        withAnimation(.easeOut(duration: 0.7).delay(reduceMotion ? 0 : 3.15)) { hasLanded = true }
+        withAnimation(.easeOut(duration: 0.7).delay(reduceMotion ? 0 : 3.3)) { hasLanded = true }
     }
 
     private func stepList(scale: CGFloat, row: CGFloat, away: CGFloat) -> some View {
@@ -83,7 +84,7 @@ struct WelcomeView: View {
             if !reduceMotion, !hasLanded { passing(scale: scale, row: row, from: -40 - CGFloat(Self.passed.count + lit) * row).transition(.opacity) }
             if !reduceMotion, hasLeft, onDone != nil {  // there before the scroll starts, or it would not move with it
                 passing(scale: scale, row: row, from: 36 + CGFloat(steps.count - lit) * row)
-                    .animation(Self.buttonFade) { $0.opacity(isLeaving ? 1 : 0) }
+                    .animation(Self.lyricsFade) { $0.opacity(isLeaving ? 1 : 0) }
             }
             ForEach(Array(steps.enumerated()), id: \.element) { i, item in
                 Text(item == .play && now.song != nil ? "Enjoy the music" : item.rawValue)
