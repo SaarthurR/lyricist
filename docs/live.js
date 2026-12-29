@@ -2,8 +2,13 @@
  * beat follower (GlowMotion.swift) and settings, ported to the web. The glow comes from AppleIntelligenceGlowEffect
  * (MIT, Jacob Mobin) and the background from RandomPathAnimation (Alexey Vorobyov): see licenses/.
  * The words come from LRCLIB while the page runs, like in the app. */
+const ALBUMS={
+  nitrous:{name:"NITROUS",page:"https://music.apple.com/us/album/nitrous/6844289979",songs:[["CENTERSTAGE (feat. Roy Blair)",135],["VOGUE (feat. Tame Impala & FKA Twigs)",188],["$100,000,000",147],["NEW LIFE (feat. ye.)",232],["MSG (feat. SZA)",160],["Are You In Love?",191],["DONCHELLA",172],["Headache",129],["Crème Brûlée (feat. YoungBoy Never Broke Again)",146],["Party With The Boys",155],["2 MUCH $ (feat. THE-DREAM)",186],["SURREAL (feat. SAILORR)",146],["Company Pt. 4 (feat. USHER)",151],["Let's Get Back",126],["War Hero",158],["Leave This Moment (feat. Malcolm Todd)",165]]},
+  hardstone:{name:"HARDSTONE PSYCHO",page:"https://music.apple.com/us/album/hardstone-psycho/1754428698",songs:[["KRYPTONITE",182],["TORE UP",127],["BROTHER STONE (FEAT. KODAK BLACK)",203],["ATTITUDE (FEAT. CHARLIE WILSON & CASH COBAIN)",161],["BANDIT",148],["GLOCK",229],["ICE AGE (FEAT. TRAVIS SCOTT)",218],["4X4",203],["PURPLE RAIN (FEAT. FUTURE & METRO BOOMIN)",208],["NEW DROP",217],["BACKSTREETS (FEAT. TEEZO TOUCHDOWN)",198],["DEEP IN THE WATER",170],["INSIDE (FEAT. TRAVIS SCOTT)",250],["5 TO 10",194],["LAST LAUGH",241],["HARDSTONE NATIONAL ANTHEM",161],["ROCKSTAR GIRL",178],["LOVE IS A DRUG",188],["DONNY DARKO (FEAT. LIL UZI VERT)",117],["GEEKED UP (FEAT. YEAT)",158]]},
+  sos:{name:"SOS",page:"https://music.apple.com/us/album/sos/1658650093",songs:[["SOS",118],["Kill Bill",154],["Seek & Destroy",204],["Low",181],["Love Language",184],["Blind",151],["Used (feat. Don Toliver)",147],["Snooze",202],["Notice Me",161],["Gone Girl",244],["Smoking on my Ex Pack",84],["Ghost in the Machine (feat. Phoebe Bridgers)",219],["F2F",185],["Nobody Gets Me",181],["Conceited",151],["Special",159],["Too Late",164],["Far",181],["Shirt",182],["Open Arms (feat. Travis Scott)",240],["I Hate U",174],["Good Days",278],["Forgiveless (feat. Ol' Dirty Bastard)",142]]},
+};
 const SONGS=[{
-  name:"War Hero",artist:"Don Toliver",cover:"cover.jpg",
+  name:"War Hero",artist:"Don Toliver",cover:"cover.jpg",album:ALBUMS.nitrous,
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1a/95/19/1a9519ee-ec6f-2088-6fe6-72e0222425f8/mzaf_777088622828087552.plus.aac.p.m4a",  // empty = silent, no Sound button
   page:"https://music.apple.com/us/album/war-hero/6844289979?i=6844290383",
   words:"https://lrclib.net/api/get/41963218",
@@ -16,7 +21,7 @@ const SONGS=[{
   colors:[0xb3a6a4,0x7c7a70,0x43403f,0x8e8a85,0x5d5452],glow:[0xfffcfb,0xedebea,0xdbd9d8,0xcccac9],
   paper:"#f4f4f3",  // the page around the app
 },{
-  name:"DEEP IN THE WATER",artist:"Don Toliver",cover:"deep-in-the-water.jpg",
+  name:"DEEP IN THE WATER",artist:"Don Toliver",cover:"deep-in-the-water.jpg",album:ALBUMS.hardstone,
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a3/e6/2a/a3e62a65-1bb5-b532-0282-efe810eec627/mzaf_2654581955484214953.plus.aac.p.m4a",
   page:"https://music.apple.com/us/album/deep-in-the-water/1754428698?i=1754430017",
   words:"https://lrclib.net/api/get/9922679",
@@ -27,7 +32,7 @@ const SONGS=[{
   colors:[0xa37a2d,0x235b63,0xa6b2b9,0x8b9b9b,0x6c8686,0x507679,0x003947,0x081819],glow:[0x0e2f3b,0x5b7478,0x565137,0xa07b41],
   paper:"#d3e4e7",
 },{
-  name:"BANDIT",artist:"Don Toliver",cover:"bandit.jpg",
+  name:"BANDIT",artist:"Don Toliver",cover:"bandit.jpg",album:ALBUMS.hardstone,
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ff/d0/f2/ffd0f28b-7ac2-39d4-80a4-1d837b786f43/mzaf_2623561114685478443.plus.aac.p.m4a",
   page:"https://music.apple.com/us/album/bandit/1754428698?i=1754429229",
   words:"https://lrclib.net/api/get/6307999",
@@ -38,7 +43,7 @@ const SONGS=[{
   colors:[0x6f4415,0x231600,0xc4b9a8,0xae9d8b,0x976d42,0x835c30,0x7a2e00,0x512c00],glow:[0x7a583b,0x9d7a5a,0x5f1a07,0xf7ecde],
   paper:"#f0dfcb",
 },{
-  name:"Kill Bill",artist:"SZA",cover:"sos.jpg",video:"sos.mp4",
+  name:"Kill Bill",artist:"SZA",cover:"sos.jpg",album:ALBUMS.sos,video:"sos.mp4",
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b7/53/eb/b753ebcf-0425-c27e-f008-69ad8708fd1a/mzaf_10828589607655945282.plus.aac.p.m4a",
   page:"https://music.apple.com/us/album/kill-bill/1658650093?i=1658650488",
   words:"https://lrclib.net/api/get/7233154",
@@ -136,14 +141,14 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     canvas.replaceWith(make(`<video src=preview.mp4 poster=preview.jpg muted loop playsinline ${still?"":"autoplay"}>`));return{resize(){},calm(){}};
   }
   let track=SONGS[0];
-  const FRESH={lyrics:true,cover:true,words:"smooth",size:1,back:-1,drift:20,glow:true,way:"beat",move:1.2,pace:1,style:0,amount:.49,reach:.25,react:.28,snap:.635};
+  const FRESH={lyrics:true,cover:true,words:"smooth",size:1,back:-1,drift:20,covers:true,glow:true,way:"beat",move:1.2,pace:1,style:0,amount:.49,reach:.25,react:.28,snap:.635};
   const look=Object.defineProperty({...FRESH},"speed",{get(){return this.way==="ambient"?this.move:this.pace},set(v){this[this.way==="ambient"?"move":"pace"]=v}});
   const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden=true>${d}</svg>`;
   const VIEWS={both:["Cover and lyrics",'<rect x=1 y=6.5 width=11 height=11 rx=2.5 /><path d="M16 8h6M16 12h4M16 16h5"/>'],lyrics:["Only lyrics",'<path d="M6 8h12M6 12h8.5M6 16h10.5"/>'],cover:["Only the cover",'<rect x=6.5 y=6.5 width=11 height=11 rx=2.5 />'],name:["Only the name",'<path d="M5.5 12h13" stroke-width=3 />']};
   const LOUD=icon('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),MUTE=icon('<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>');
   const MELT=icon('<filter id=melt x=-50% y=-50% width=200% height=200% color-interpolation-filters=sRGB><feGaussianBlur/><feColorMatrix/></filter><path/>'),NEXT='<path d="M2.52 6.65v10.7L11.85 12zM13.85 6.65v10.7L23.17 12z"/>',ROUND='<path d="M10.9 4.58A8 8 0 1 0 16.8 6.1"/><path d="M11 2.7v4l3.1-2z" fill="currentColor" stroke-width="1.2"/>',flip=d=>`<g transform="matrix(-1 0 0 1 24 0)">${d}</g>`,FIFTEEN='<text x="11.92" y="15.35">15</text>';
   const key=(name,cls,d,move="")=>`<button class="ctl ${cls}" aria-label="${name}" data-tip="${name}" data-move="${move}">${d}</button>`;
-  const song=make(`<div class=song><div class=side><a class=cover target=_blank rel=noopener data-tip="Open in Apple Music" data-at=inside><i></i></a><div class=name></div><div class=artist></div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=ends><button class="ctl shuffle" aria-label=Shuffle data-tip=Shuffle aria-pressed=false>${icon('<path d="M3 7h3.2c5 0 6.3 10 11.3 10H21M3 17h3.2c1.9 0 3.2-1.4 4.2-3.2M13.3 10.2C14.3 8.4 15.6 7 17.5 7H21M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/>')}</button><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div><div class="hold volume"><button class=ctl aria-label=Mute></button><div class="tray up"><div><input type=range min=0 max=1 step=.01 aria-label=Volume></div></div></div></div></div></div></div><div class=words></div></div>`,stage);
+  const song=make(`<div class=song><div class=side><div class=cover><i><a class=face target=_blank rel=noopener draggable=false data-tip="Open in Apple Music" data-at=inside></a><div class="face back" inert></div></i><span class=swipe aria-hidden=true>Swipe to see the album</span></div><div class=name></div><div class=artist></div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=ends><button class="ctl shuffle" aria-label=Shuffle data-tip=Shuffle aria-pressed=false>${icon('<path d="M3 7h3.2c5 0 6.3 10 11.3 10H21M3 17h3.2c1.9 0 3.2-1.4 4.2-3.2M13.3 10.2C14.3 8.4 15.6 7 17.5 7H21M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/>')}</button><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div><div class="hold volume"><button class=ctl aria-label=Mute></button><div class="tray up"><div><input type=range min=0 max=1 step=.01 aria-label=Volume></div></div></div></div></div></div></div><div class=words></div></div>`,stage);
   const corner=make(`<div class=corner><button class=sound></button><div class="hold views"><button class=ctl></button><div class="tray down"><i></i>${Object.entries(VIEWS).map(([v,[name,d]])=>`<button data-view=${v} aria-label="${name}" data-tip="${name}" data-at=beside>${icon(d)}</button>`).join("")}</div></div><button class=ctl aria-label=Settings data-tip=Settings>${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>')}</button></div>`,stage);
   const[soundButton,views,gear]=corner.children,playButton=song.querySelector(".play"),bar=song.querySelector(".seek"),times=song.querySelectorAll(".times span");
 
@@ -158,7 +163,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
       if(!on&&(!s.level||!fades))s.audio.pause();
     }
   }
-  let playing=!still,base=0,stamp=performance.now(),asked=-1e4,heard=0,gone=false;
+  let playing=!still,base=0,stamp=performance.now(),asked=-1e4,sounded=0,gone=false;
   const real=()=>!audio.paused&&audio.readyState>2;
   const time=()=>{const n=performance.now();
     // currentTime moves in steps: run on our own clock and follow it.
@@ -200,7 +205,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     for(const b of[previous,next])b.addEventListener("click",()=>b.firstElementChild.animate([{transform:"none",easing:"cubic-bezier(.4,0,.3,1)"},{transform:b.dataset.move,offset:.36,easing:"cubic-bezier(.4,0,.2,1)"},{transform:"none"}],{duration:720}));
     for(const b of[back,forward])b.addEventListener("click",()=>b.querySelector("g").animate([{transform:"none"},{transform:b.dataset.move}],{duration:500,easing:"cubic-bezier(.3,0,.2,1)"}));
   }
-  soundButton.onclick=()=>{const mute=!audio.muted;for(const s of SONGS){s.audio.muted=mute;if(!mute&&s!==track)s.audio.load()}if(!audio.muted){if(!heard++)seek(0);start()}buttons();onSettings?.()};
+  soundButton.onclick=()=>{const mute=!audio.muted;for(const s of SONGS){s.audio.muted=mute;if(!mute&&s!==track)s.audio.load()}if(!audio.muted){if(!sounded++)seek(0);start()}buttons();onSettings?.()};
   speaker.firstElementChild.onclick=()=>{if(!volume)volume=1;soundButton.onclick()};
   knob.oninput=()=>{const v=+knob.value;if(audio.muted&&v)soundButton.onclick();volume=v;buttons()};
   const mixer=song.querySelector(".shuffle");mixer.onclick=()=>{mixed=!mixed;mixer.setAttribute("aria-pressed",mixed);mixer.dataset.tip=mixed?"Shuffle is on":"Shuffle"};
@@ -235,7 +240,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const hasWords=()=>look.lyrics&&!track.silent,viewOf=(cover,words)=>cover?words?"both":"cover":words?"lyrics":"name",view=()=>viewOf(look.cover,hasWords());
   views.onclick=e=>{
     const b=e.target.closest("button"),all=Object.keys(VIEWS),to=b.dataset.view??all[(all.indexOf(viewOf(look.cover,look.lyrics))+1)%4];
-    look.cover=to==="both"||to==="cover";look.lyrics=to==="both"||to==="lyrics";stage.style.setProperty("--move","var(--words)");apply()};
+    look.cover=to==="both"||to==="cover";look.lyrics=to==="both"||to==="lyrics";undo=null;stage.style.setProperty("--move","var(--words)");apply()};
   function showWords(){
     list=track.list;lines=track.lines;now=-2;placed=null;place();
     for(const s of SONGS){s.list.classList.toggle("on",s===track);s.list.inert=s!==track}
@@ -274,10 +279,12 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const toggle=(key,name)=>`<button class=switch role=switch aria-label="${name}" data-t=${key}></button>`;
   const slide=(name,key,min,max=1)=>row(name,`<div class=slide><input type=range min=${min} max=${max} step=.005 data-r=${key} aria-label="${name}"><i></i></div>`);
   const pic=c=>`<em class=pic data-w=${c}><span class=two>${["Sing it to","me again"].map(l=>`<span>${l.split(" ").map(w=>`<b>${w}</b>`).join(" ")}</span>`).join("")}</span></em>`;
-  panel.innerHTML=`<div class=row><strong>Settings</strong><button class=quiet data-a=reset>Reset to defaults</button><button class="quiet x" data-a=close aria-label="Close settings" data-tip=Close><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div>
+  panel.innerHTML=`<div class=row><strong>Settings</strong><button class="quiet reset" data-a=reset><span>Reset to defaults</span><span>Undo</span></button><button class="quiet x" data-a=close aria-label="Close settings" data-tip=Close><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div>
 <section data-s=lyrics><div class=row><b>Lyrics</b>${toggle("lyrics","Lyrics")}</div><div class=body><div class=tiles>${[["Line","line"],["Smooth","smooth"],["Word","word"]].map(([n,v])=>`<button class=tile data-k=words data-v=${v}>${pic(v)}${n}</button>`).join("")}</div>${row("Size",seg("size",[["Small",.8],["Medium",1],["Large",1.25]]))}</div></section>
 <section><div class=row><b>Background</b></div><div class=body><div class=dots>${[["Album colors",-1],...PRESETS].map(([n,v])=>{const c=(v<0?track.colors.map(rgb):shades(v)).slice(0,3).map(css);return`<button class=dot data-k=back data-v=${v} aria-label="${n}" data-tip="${n}"><i style="background:linear-gradient(135deg,${c})"></i></button>`}).join("")}<label class=dot data-tip="Your own color" style="position:relative;box-sizing:border-box"><i style="background:#ffffff1f">+</i><input type=color aria-label="Your own color" value="#7a3cff"></label></div>${row("Movement",seg("drift",[["Still",0],["Slow",40],["Medium",20],["Fast",8]]),TIPS.Drift)}</div></section>
-<section data-s=glow><div class=row><b>Glow</b>${toggle("glow","Glow")}</div><div class=body><div class=kind>Motion</div><div class="tiles ways">${["Breathe","Beat","Flow","Ambient"].map(n=>`<button class="tile live" data-k=way data-v=${n.toLowerCase()} data-tip="${TIPS[n]}"><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div><div class=kind>Shape</div><div class="tiles shapes">${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class="tile live" data-k=style data-v=${i}><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}${slide("Speed","speed",0,2.4)}<div class=fold data-in="beat breathe flow"><div><div class=beats>${slide("Sensitivity","react",0)}</div></div></div><div class=fold data-in=beat><div><div class=beats>${slide("Snap back","snap",0)}</div></div></div></div></section>`;
+<section><div class=row><b>Live covers</b>${toggle("covers","Live covers")}</div></section>
+<section data-s=glow><div class=row><b>Glow</b>${toggle("glow","Glow")}</div><div class=body><div class=kind>Motion</div><div class="tiles ways">${["Breathe","Beat","Flow","Ambient"].map(n=>`<button class="tile live" data-k=way data-v=${n.toLowerCase()} data-tip="${TIPS[n]}"><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div><div class=kind>Shape</div><div class="tiles shapes">${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class="tile live" data-k=style data-v=${i}><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}${slide("Speed","speed",0,2.4)}<div class=fold data-in="beat breathe flow"><div><div class=beats>${slide("Sensitivity","react",0)}</div></div></div><div class=fold data-in=beat><div><div class=beats>${slide("Snap back","snap",0)}</div></div></div></div></section>
+<div class=outside>${[["Coffee","Buy me a coffee","https://ko-fi.com/saarthr",'<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3v2.5M12.5 3v2.5"/>'],["Star","Star on GitHub","https://github.com/SaarthurR/lyricist",'<path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/>'],["Report","Report an issue","https://github.com/SaarthurR/lyricist/issues/new",'<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-5l-4 3.5V17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M12 7.5v3.5M12 13.7v.1" class=mark />']].map(([n,tip,to,d])=>`<a href="${to}" target=_blank rel=noopener data-tip="${tip}">${icon(d)}${n}</a>`).join("")}</div>`;
   // Two lines, both lit until the pointer is on them. Then they are sung in a loop, and the other two dim.
   let sung=null,sungAt=0;const pics=[...panel.querySelectorAll(".pic")].map(el=>({el,tile:el.parentElement,style:el.dataset.w,rows:[...el.querySelectorAll(".two>span")].map(r=>[...r.children])}));
   for(const p of pics){
@@ -296,11 +303,13 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     for(const r of sliders)r.value=look[r.dataset.r];
     panel.querySelector("label.dot").setAttribute("aria-pressed",look.back>=0&&!PRESETS.some(p=>p[1]===look.back));
     for(const f of folds){const shut=!f.dataset.in.split(" ").includes(look.way);f.classList.toggle("shut",shut);f.inert=shut}
-    const picked=viewOf(look.cover,look.lyrics);stage.dataset.view=view();stage.classList.toggle("nolyrics",!hasWords());song.querySelector(".cover").inert=!look.cover;
+    const picked=viewOf(look.cover,look.lyrics);stage.dataset.view=view();stage.classList.toggle("nolyrics",!hasWords());song.querySelector(".cover").inert=!look.cover;stage.classList.toggle("nofilm",!look.covers);offerUndo();
     const[button,tray]=views.children;button.innerHTML=icon(VIEWS[picked][1]);button.setAttribute("aria-label","Layout: "+VIEWS[picked][0]);
     tray.style.setProperty("--i",Object.keys(VIEWS).indexOf(picked));for(const b of tray.querySelectorAll("button"))b.setAttribute("aria-pressed",b.dataset.view===picked);
     layout();
   }
+  let undo=null;const resetButton=panel.querySelector(".reset");  // the old settings, until one of them is changed
+  function offerUndo(){resetButton.classList.toggle("undo",!!undo);resetButton.setAttribute("aria-label",undo?"Undo":"Reset to defaults");const w=resetButton.children[+!!undo].offsetWidth;if(w)resetButton.style.width=w+24+"px"}
   const rings=[...panel.querySelectorAll(".tiles")].map(t=>[t,make("<i class=ring></i>",t)]);
   function layout(){
     for(const[tiles,ring]of rings){const b=tiles.querySelector("[aria-pressed=true]");if(b){ring.style.width=b.offsetWidth+"px";ring.style.height=b.firstElementChild.offsetHeight+"px";ring.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`}}
@@ -317,12 +326,12 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     set("--sink",H/2-foot/2-(narrow?14:24*u)+"px");set("--clear",100-(foot+48*u)/H*100+"%");
     toL=Math.min(1,Math.max(.5,sw/1470))*look.size*u*(narrow?1.8:1);
   }
-  function show(yes){open=yes;stage.style.setProperty("--move","var(--dock)");panel.classList.toggle("shut",!yes);corner.classList.toggle("gone",yes&&!narrow);stage.classList.toggle("open",yes);onToggle?.();if(yes)onSettings?.();layout();yes?panel.querySelector("[data-a=close]").focus({preventScroll:true}):gear.focus({preventScroll:true})}
+  function show(yes){open=yes;stage.style.setProperty("--move","var(--dock)");panel.classList.toggle("shut",!yes);corner.classList.toggle("gone",yes&&!narrow);stage.classList.toggle("open",yes);offerUndo();onToggle?.();if(yes)onSettings?.();layout();yes?panel.querySelector("[data-a=close]").focus({preventScroll:true}):gear.focus({preventScroll:true})}
   gear.onclick=()=>show(!open);
   panel.onclick=e=>{const b=e.target.closest("button");if(!b)return;const{k,v,t,a}=b.dataset;if(k==="back"||a==="reset")blend(1);
-    if(k)look[k]=k==="words"||k==="way"?v:JSON.parse(v);else if(t){look[t]=!look[t];stage.style.setProperty("--move","var(--words)")}else if(a==="reset")Object.assign(look,FRESH);else return show(false);
+    const old={...look};if(k||t)undo=null;if(k)look[k]=k==="words"||k==="way"?v:JSON.parse(v);else if(t){look[t]=!look[t];stage.style.setProperty("--move","var(--words)")}else if(a==="reset"){Object.assign(look,undo??FRESH);undo=undo?null:old}else return show(false);
     apply()};
-  panel.oninput=e=>{const r=e.target;if(r.dataset.r)look[r.dataset.r]=+r.value;else{blend(1);look.back=parseInt(r.value.slice(1),16)}apply()};
+  panel.oninput=e=>{const r=e.target;undo=null;if(r.dataset.r)look[r.dataset.r]=+r.value;else{blend(1);look.back=parseInt(r.value.slice(1),16)}apply()};
   addEventListener("keydown",e=>{if(e.key==="Escape"&&open)show(false)});
   // A click anywhere else closes them too, and still does its own job. A drag that ends outside is not a click.
   let press=null;addEventListener("pointerdown",e=>{press=panel.contains(e.target)||gear.contains(e.target)?null:e},true);
@@ -337,7 +346,8 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     tip.style.left=Math.max(8,Math.min(x,m.width-w-8))+"px";tip.style.top=y-m.top+"px";tip.style.transitionDelay=performance.now()-tipSeen<400?"0s":"";tip.classList.add("on");
   };
   const main=stage.closest("main");
-  main.addEventListener("pointerover",e=>{if(e.pointerType==="mouse")showTip(e.target.closest("[data-tip]"))});main.addEventListener("pointerleave",()=>showTip(null));main.addEventListener("wheel",()=>showTip(null),{passive:true});
+  let clicked=[];main.addEventListener("pointerdown",e=>{clicked=[e.clientX,e.clientY];tip.classList.remove("on")},true);  // no tip after a press until the pointer moves on
+  main.addEventListener("pointerover",e=>{if(e.pointerType==="mouse"&&(e.clientX!==clicked[0]||e.clientY!==clicked[1]))showTip(e.target.closest("[data-tip]"))});main.addEventListener("pointerleave",()=>showTip(null));main.addEventListener("wheel",()=>showTip(null),{passive:true});
   // The time a click on the bar would go to.
   const peek=make("<div class=tip aria-hidden=true></div>",main),noPeek=()=>peek.classList.remove("on");peek.style.transitionDelay="0s";
   bar.addEventListener("pointermove",e=>{
@@ -346,21 +356,70 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     peek.textContent=clock(k*track.length);peek.style.left=b.left+k*b.width-m.left-peek.offsetWidth/2+"px";peek.style.top=b.top-m.top-22+"px";peek.classList.add("on")});
   for(const n of["pointerleave","pointerdown"])bar.addEventListener(n,noPeek);
 
-  const cover=song.querySelector(".cover"),art=cover.firstChild,lean=[0,0],leaning=[0,0];let aim=null;
+  const cover=song.querySelector(".cover"),card=cover.firstChild,[art,rear]=card.children,lean=[0,0],leaning=[0,0];let aim=null;
   if(!still){
     cover.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;const b=cover.getBoundingClientRect(),at=(p,from)=>Math.max(-1,Math.min(1,(p-from)/b.width*2-1));aim=[at(e.clientX,b.left),at(e.clientY,b.top)]});
     cover.addEventListener("pointerleave",()=>{aim=null});
   }
-  function tilt(dt){
-    if(!aim&&!art.style.transform)return;
-    const w=2*Math.PI/(aim?.35:.6),z=aim?.8:.7,goal=aim??[0,0];
-    for(let t=dt;t>0;t-=.004){const s=Math.min(t,.004);for(const i of[0,1]){leaning[i]+=(w*w*(goal[i]-lean[i])-2*z*w*leaning[i])*s;lean[i]+=leaning[i]*s}}
+  let angle=0,spin=0,goal=0,spring=[.7,.8],grab=null,most=7,isBack=false;  // CoverCard.swift: a swipe or a drag turns it over
+  const facing=a=>Math.round(a/180)%2!==0;
+  const turnTo=(to,s=[.7,.8])=>{goal=to;spring=s},face=(yes,s)=>{if(facing(goal)!==yes)turnTo(goal+(yes?180:-180),s)};
+  const hold=()=>{lesson=null;learned=true;grab??={from:Math.round(angle/180)*180,x:0,v:0}};
+  const pullCard=(dx,ms)=>{grab.x+=dx;grab.v=grab.v*.6+dx/Math.max(ms,1)*.4;angle=grab.from+Math.max(-180,Math.min(180,grab.x/cover.offsetWidth*180))};
+  const release=()=>{if(!grab)return;const{from,x,v}=grab,far=x+v*180;grab=null;turnTo(Math.abs(far)>cover.offsetWidth*.35?from+(far>0?180:-180):from)};
+  let wheeled=-1e4,coasting=false,down=null,dropped=false;
+  cover.addEventListener("wheel",e=>{
+    const n=performance.now(),gap=n-wheeled,side=Math.abs(e.deltaX)>Math.abs(e.deltaY);if(gap>160)coasting=false;
+    if(!side&&!grab&&!coasting)return;
+    e.preventDefault();e.stopPropagation();wheeled=n;if(coasting)return;
+    hold();pullCard(-e.deltaX*1.4,Math.min(gap,40));if(Math.abs(grab.x)>cover.offsetWidth*.7){coasting=true;release()}
+  },{passive:false});
+  cover.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,at:e.timeStamp};dropped=false});
+  cover.addEventListener("pointermove",e=>{
+    if(!down||!e.buttons)return;const dx=e.clientX-down.x;
+    if(!dropped){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(e.clientY-down.y))return;dropped=true;cover.setPointerCapture(e.pointerId);hold()}
+    if(grab)pullCard(dx,e.timeStamp-down.at);down={x:e.clientX,y:down.y,at:e.timeStamp};
+  });
+  for(const n of["pointerup","pointercancel"])cover.addEventListener(n,()=>{if(dropped)release();down=null});
+  cover.addEventListener("click",e=>{if(dropped){e.preventDefault();e.stopPropagation();dropped=false}},true);
+  cover.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();lesson=null;learned=true;turnTo(goal+(e.key==="ArrowRight"?180:-180))}});
+  let lesson=null,learned=false;const swipeWords=cover.querySelector(".swipe");
+  function teach(n){
+    if(lesson===null)return swipeWords.classList.remove("on");
+    const t=(n-lesson)/1000;swipeWords.classList.toggle("on",t>1.6&&t<7.5);
+    if(t>2.4&&t<5.4)face(true,[1.1,.9]);else if(t>=5.4){face(false,[1.1,.9]);if(t>7.5)lesson=null}
+  }
+  let album=null,listed=null,leftAt=0;
+  function writeAlbum(){
+    if(album!==track.album){
+      album=track.album;const min=Math.round(album.songs.reduce((s,x)=>s+x[1],0)/60);
+      rear.innerHTML=`<b></b><div class=songs tabindex=-1><a class=album href="${album.page}" target=_blank rel=noopener draggable=false><span data-tip="Open in Apple Music"><strong>${album.name}</strong><small>${album.songs.length} songs, ${min} min</small></span></a>${album.songs.map(([name,s])=>{const[,title,rest]=name.match(/^(.+?)(\s+\(.*)?$/);return`<button><span>${title}</span><small>${rest?.trim()??""}</small><time>${clock(s)}</time></button>`}).join("")}</div>`;
+      [...rear.querySelectorAll("button")].forEach((b,i)=>{const s=SONGS.find(s=>s.album===album&&s.name===album.songs[i][0]);b.onclick=()=>{if(!s)return visit(album.page);load(s);start()}});
+    }
+    rear.firstChild.style.backgroundImage=`url(${track.cover})`;
+    const rows=[...rear.querySelectorAll("button")],at=album.songs.findIndex(x=>x[0]===track.name);
+    rows.forEach((b,i)=>{b.classList.toggle("on",i===at);b.style.setProperty("--f",Math.min(1,Math.abs(i-at)/6))});listed=rows[at];center();
+  }
+  const visit=url=>window.open(url,"_blank","noopener");
+  function center(){const box=rear.querySelector(".songs");if(box&&listed)box.scrollTo({top:listed.offsetTop+listed.offsetHeight/2-box.clientHeight/2,behavior:still?"auto":"smooth"})}
+  rear.addEventListener("pointerleave",()=>{leftAt=performance.now()});rear.addEventListener("pointerenter",()=>{leftAt=0});
+  function tilt(dt,n){
+    teach(n);if(leftAt&&n-leftAt>1500){leftAt=0;center()}
+    if(grab&&!down&&n-wheeled>90)release();
+    if(still&&!grab)angle=goal;
+    else if(!grab&&(angle!==goal||spin)){const w=2*Math.PI/spring[0];for(let t=dt;t>0;t-=.004){const s=Math.min(t,.004);spin+=(w*w*(goal-angle)-2*spring[1]*w*spin)*s;angle+=spin*s}if(Math.abs(goal-angle)<.05&&Math.abs(spin)<.5){angle=goal;spin=0}}else spin=0;
+    const over=facing(angle);if(over!==isBack){isBack=over;art.inert=over;rear.inert=!over}
+    if(!aim&&!card.style.transform&&!angle)return;
+    most+=((isBack?1.5:7)-most)*(1-Math.exp(-dt/.15));
+    const w=2*Math.PI/(aim?.35:.6),z=aim?.8:.7,to=aim??[0,0];
+    for(let t=dt;t>0;t-=.004){const s=Math.min(t,.004);for(const i of[0,1]){leaning[i]+=(w*w*(to[i]-lean[i])-2*z*w*leaning[i])*s;lean[i]+=leaning[i]*s}}
     const flat=!aim&&[...lean,...leaning].every(v=>Math.abs(v)<.001);if(flat){lean.fill(0);leaning.fill(0)}
-    art.style.transform=flat?"":`perspective(${2*cover.offsetWidth}px) rotateY(${lean[0]*7}deg) rotateX(${-lean[1]*7}deg)`;
+    const edge=Math.abs(Math.sin(angle*Math.PI/180));card.style.setProperty("--edge",edge.toFixed(3));
+    card.style.transform=flat&&!(angle%360)?"":`perspective(${2*cover.offsetWidth}px) rotateY(${lean[0]*most}deg) rotateX(${-lean[1]*most}deg) scale(${1-.1*edge}) rotateY(${angle}deg)`;
   }
 
   // Two seconds without the pointer (three in the app) and the controls leave, but not before the sound has been found.
-  let moved=0;for(const n of["pointermove","pointerdown","focusin"])stage.addEventListener(n,()=>{moved=performance.now()});
+  let moved=0;for(const n of["pointermove","pointerdown","focusin","wheel"])stage.addEventListener(n,()=>{moved=performance.now()});
 
   // The sliders and the glow show the same eased values: close behind a drag, a glide after a click or a reset.
   let dragged=false;const eased={speed:look.speed,amount:look.amount,reach:look.reach,react:look.react,snap:look.snap};
@@ -383,18 +442,20 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const[wayPictures,shapePictures]=[".ways canvas",".shapes canvas"].map(q=>[...panel.querySelectorAll(q)].map(c=>c.getContext("2d")));
   const tail=()=>{const past=new Array(172).fill(0);let left=0;return(now,dt)=>{for(left+=dt;left>=1/60;left-=1/60){past.pop();past.unshift(now)}return Array.from({length:64},(_,k)=>{const at=k*170/63,j=Math.floor(at);return past[j]+(past[j+1]-past[j])*(at-j)})}};
   const trail=tail(),trailTile=tail();let swells=0,flows=0;
+  let pace=1,kicked=0,swelled=0;  // paused: the glow stands still where it was
   let last=performance.now(),on=0,frame=0,calm=false,turn=0,share=only(look.style),ambient=0,speed=1,flowT=20;
   function tick(n){
     requestAnimationFrame(tick);
-    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);mingle(dt);pour(dt);tilt(dt);share=crossfade(share,look.style,dt);
-    const slow=still?1:1-Math.exp(-dt/.3);const calms=look.way==="ambient";ambient=mix(ambient,+calms,slow);if(!calms){swells=mix(swells,+(look.way!=="beat"),slow);flows=mix(flows,+(look.way==="flow"),slow)}speed=mix(speed,still?+!calms:look.speed,slow);flowT+=dt*speed;if(playing&&!held&&time()>=track.length-CROSS)skip(1);const t=time(),b=Math.min(track.beat.length-1,Math.floor(t*30));
-    const kick=REST+(1-REST)*hear(playing?track.beat[b]/255:0,eased.react,eased.snap,dt),size=HUSH+(1-HUSH)*(playing?track.swell[b]/255:0),heard=mix(kick,size,swells),beat=mix(heard,breath(flowT),ambient),music=mix(eased.react,.45+.55*eased.react,swells);
-    const want=look.glow&&(playing||calms)?1:0;on+=(want-on)*(1-Math.exp(-dt/(want>on?.65:1.15)));
+    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);mingle(dt);pour(dt);tilt(dt,n);share=crossfade(share,look.style,dt);
+    const slow=still?1:1-Math.exp(-dt/.3);const calms=look.way==="ambient";ambient=mix(ambient,+calms,slow);if(!calms){swells=mix(swells,+(look.way!=="beat"),slow);flows=mix(flows,+(look.way==="flow"),slow)}speed=mix(speed,still?+!calms:look.speed,slow);const goes=playing||calms;pace+=(+goes-pace)*(1-Math.exp(-dt/.3));const step=goes||pace>.004?dt*pace:0;flowT+=step*speed;if(playing&&!held&&time()>=track.length-CROSS)skip(1);const t=time(),b=Math.min(track.beat.length-1,Math.floor(t*30));
+    if(playing){kicked=track.beat[b]/255;swelled=track.swell[b]/255}
+    const kick=REST+(1-REST)*hear(kicked,eased.react,eased.snap,step),size=HUSH+(1-HUSH)*swelled,heard=mix(kick,size,swells),beat=mix(heard,breath(flowT),ambient),music=mix(eased.react,.45+.55*eased.react,swells);
+    const want=!look.glow?0:goes?1:on;on+=(want-on)*(1-Math.exp(-dt/(want>on?.65:1.15)));
     const drift=moving?NEW:look.drift;if(drift&&!still){spotT+=dt/drift;if(spotT>=1){moving=false;spotT=0;spotsA=spotsB;spotsB=spotsA.map(random)}const k=spotT*spotT*(3-2*spotT);spots=ease(spotsA,spotsB,k)}
     const goal=target(),p=Math.max(0,Math.min(1,(n-began)/1000/over)),k=over===NEW?p*p*(3-2*p):1-(1-p)**2;shown={back:ease(before.back,goal.back,k),col:ease(before.col,goal.col,k)};
-    const v={t:flowT,halo:ambient*.5,flows:flows*(1-ambient),trail:trail(heard,dt),at:spots,...shown};
+    const v={t:flowT,halo:ambient*.5,flows:flows*(1-ambient),trail:trail(heard,step),at:spots,...shown};
     if(!calm||turn++%2)draw({...v,...eased,react:mix(music,CALM,ambient),beat,on:still?1:on,share});
-    sing(t);showTime(t,dt);singPicture(n);stage.classList.toggle("rest",playing&&!open&&(heard>0||gone)&&n-moved>2000);
+    sing(t);showTime(t,dt);singPicture(n);{const rests=playing&&!open&&(sounded>0||gone)&&lesson===null&&!grab&&n-moved>2000;if(rests&&!stage.classList.contains("rest"))face(false,[.95,.9]);stage.classList.toggle("rest",rests)}
     if(open&&frame++%2===0&&drawWay){
       const kick=hearTile(Math.exp(-3.2*(n/1000*1.2%1)),.4,.15,dt*2),size=HUSH+(1-HUSH)*pretend(n/1000),past=trailTile(size,dt*2),rest=breath(flowT);
       wayPictures.forEach((c,i)=>{drawWay({...v,tile:1,amount:.75,reach:.7,beat:[size,kick,size,rest][i],react:i<3?1:CALM,on:1,flows:+(i===2),trail:past,halo:i===3?.5:0,share:only(look.style)});c.drawImage(wayPicture,0,0)});
@@ -407,7 +468,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     stage.style.setProperty("--move","var(--words)");
     const first=!list;track=to;base=0;stamp=performance.now();if(!first){blend(NEW);spotsA=spots;spotsB=spotsA.map(random);spotT=0;moving=true}
     audio=track.audio;asked=stamp;gone=!!track.broken;soundButton.style.display=gone?"none":"";try{audio.currentTime=0}catch{}
-    cover.href=track.page;cover.setAttribute("aria-label",`Open ${track.name} in Apple Music`);
+    art.href=track.page;art.setAttribute("aria-label",`Open ${track.name} in Apple Music`);
     const quiet=first||still,fade=(el,to,ms,done)=>{if(quiet)return done();el.animate([{opacity:to?0:getComputedStyle(el).opacity},{opacity:to}],{duration:ms,easing:"ease-in-out",fill:"forwards"}).onfinish=done};
     const old=[...art.children],picture=make(`<b style="background-image:url(${track.cover})"></b>`,art);fade(picture,1,800,()=>old.forEach(o=>o.remove()));
     if(track.video&&!still){const film=make(`<video src=${track.video} muted loop playsinline aria-hidden=true></video>`,picture);film.muted=true;film.addEventListener("playing",()=>film.classList.add("on"),{once:true})}
@@ -417,12 +478,12 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
       fade(make(`<span>${track[key]}</span>`,el),1,350,()=>{});
     }
     panel.querySelector('[data-v="-1"] i').style.background=`linear-gradient(135deg,${track.colors.slice(0,3).map(n=>css(rgb(n)))})`;
-    if(track.silent)track.ask();showWords();apply();onSong?.(track);
+    writeAlbum();if(track.silent)track.ask();showWords();apply();onSong?.(track);
   }
   function skip(by){const step=mixed&&by>0?1+Math.floor(Math.random()*(SONGS.length-1)):by;load(SONGS[(SONGS.indexOf(track)+step+SONGS.length)%SONGS.length]);start()}
   load(track);for(const s of SONGS)new Image().src=s.cover;
   buttons();if(playing)audio.play().catch(()=>{});requestAnimationFrame(tick);
-  return{look,time,get open(){return open},calm(yes){calm=yes},resize(w,h,n,room,low){
+  return{look,time,teach(){if(!learned&&!still){learned=true;lesson=performance.now()}},get open(){return open},calm(yes){calm=yes},resize(w,h,n,room,low){
     W=w;H=h;stage.style.height=h+"px";canvas.width=Math.round(w);canvas.height=Math.round(h);
     const out=n||low;if(out!==(narrow||short))(out?stage.parentElement:stage).append(panel);
     narrow=n;short=low;
