@@ -20,7 +20,8 @@ struct LineFill: Equatable {
     private let lineStart: Double
     private let rate: Double
     private static let fadeLead = 60.0
-    private static let sweep = 250.0
+    /// A word sweeps in over its own length, 250 ms at most; under 120 ms it would pop.
+    private static func sweep(_ word: Segment) -> Double { min(max(word.endMS - word.startMS + fadeLead, 120), 250) }
 
     init(text: String, line: LyricLine, nextStartMS: Double?, wordAtATime: Bool) {
         let chars = Array(text)
@@ -43,7 +44,7 @@ struct LineFill: Equatable {
         // Speed up only when the final fade or sweep would miss the last few frames.
         let origin = segments.first?.startMS ?? line.startTimeMS
         let finish = segments.map {
-            wordAtATime ? $0.startMS + Self.fadeLead : min($0.endMS, $0.startMS - Self.fadeLead + Self.sweep)
+            wordAtATime ? $0.startMS + Self.fadeLead : $0.startMS - Self.fadeLead + Self.sweep($0)
         }.max() ?? origin
         if let nextStartMS, nextStartMS > line.startTimeMS {
             let gap = nextStartMS - line.startTimeMS
@@ -103,7 +104,7 @@ struct LineFill: Equatable {
                 // A word reads as sung at its onset, so it sweeps in quickly from just before it starts (250 ms at most)
                 // instead of over its whole held length, which felt late. A soft edge runs up to 2 letters ahead.
                 let from = seg.startMS - Self.fadeLead
-                let p = min(max((t - from) / min(seg.endMS - from, Self.sweep), 0), 1)
+                let p = min(max((t - from) / Self.sweep(seg), 0), 1)
                 let head = p * Double(n)
                 let edge = min(2, Double(n))
                 for i in seg.start..<min(seg.end, count) {

@@ -13,15 +13,23 @@ private var primaryFont:     NSFont { NSFont.boldSystemFont(ofSize: 40 * lyricSc
 private var cellPad:    CGFloat { 20 * lyricScale }
 private var trailInset: CGFloat { 100 * lyricScale }
 
-/// Size of a single wrapped text block at a given width.
+private struct Measure: Hashable { let text: String, points: CGFloat, width: CGFloat }
+private var measured: [Measure: NSSize] = [:]
+
+/// Size of a single wrapped text block at a given width. Remembered: measuring every line again on each line change dropped frames.
 private func textSize(_ text: String, font: NSFont, width: CGFloat) -> NSSize {
     guard width > 0 else { return NSSize(width: 0, height: ceil(font.pointSize * 1.4)) }
+    let key = Measure(text: text, points: font.pointSize, width: width)
+    if let known = measured[key] { return known }
     let attrs: [NSAttributedString.Key: Any] = [.font: font]
     let rect = (text as NSString).boundingRect(
         with: NSSize(width: width, height: .greatestFiniteMagnitude),
         options: [.usesLineFragmentOrigin, .usesFontLeading],
         attributes: attrs)
-    return NSSize(width: ceil(rect.width), height: max(ceil(rect.height), ceil(font.pointSize * 1.2)))
+    let size = NSSize(width: ceil(rect.width), height: max(ceil(rect.height), ceil(font.pointSize * 1.2)))
+    if measured.count > 1000 { measured = [:] }
+    measured[key] = size
+    return size
 }
 
 /// Total height for one lyric cell at the given cell width.
@@ -63,28 +71,30 @@ class LyricCellView: NSView {
     }
 
     // MARK: Word-by-word fill
-    // Each word fills over its own sung time (from the provider's word timing, or spread by length when the
-    // line has none), read off the player clock every frame, so pauses and seeks land on the right word.
-    private var fillTimer: Timer?
+    // Read off the player clock every frame, so pauses and seeks land on the right word.
+    private var ticker: CADisplayLink?
     private var fill: LineFill?
-    private var lastLit: [UInt8] = []
-    var isFilling: Bool { fill != nil }
+    private var lit: [UInt8] = []
+    private var tickedAt: CFTimeInterval = 0
+    /// Set once the next line has started: this one's words fade together from where they are.
+    private var leftAt: CFTimeInterval?
+    private static let restAlpha: CGFloat = 0.35, fadeTime = 0.4
 
-    func startFill(_ newFill: LineFill) {
+    private func startFill(_ newFill: LineFill) {
         stopFill()
         fill = newFill
-        lastLit = []
-        tickFill()
-        let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in self?.tickFill() }
-        RunLoop.main.add(t, forMode: .common)
-        fillTimer = t
+        lit = [UInt8](repeating: 0, count: primaryLabel.stringValue.count)
+        tickedAt = CACurrentMediaTime()
+        renderFill(lit)
+        ticker = (window?.screen ?? .main)?.displayLink(target: self, selector: #selector(tickFill))
+        ticker?.add(to: .main, forMode: .common)
     }
 
-    func stopFill() {
-        fillTimer?.invalidate()
-        fillTimer = nil
+    private func stopFill() {
+        ticker?.invalidate()
+        ticker = nil
         guard fill != nil else { return }
-        fill = nil
+        (fill, leftAt, lit) = (nil, nil, [])
         let text = primaryLabel.stringValue
         primaryLabel.attributedStringValue = NSAttributedString(string: "")
         primaryLabel.stringValue = text
@@ -92,12 +102,31 @@ class LyricCellView: NSView {
         primaryLabel.textColor = .white
     }
 
-    private func tickFill() {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { stopFill() }  // the ticker holds on to the cell
+    }
+
+    @objc private func tickFill() {
         guard let fill else { return }
-        let lit = fill.lit(at: lyricSongTimeMS(), count: primaryLabel.stringValue.count)
-        guard lit != lastLit else { return }  // nothing moved (paused, or between words)
-        lastLit = lit
-        renderFill(lit)
+        // No letter goes all the way in under 0.1 s, so a seek or a late frame glides too.
+        let now = CACurrentMediaTime(), step = min(255, (now - tickedAt) / 0.1 * 255)
+        tickedAt = now
+        let before = lit
+        lit = zip(lit, fill.lit(at: lyricSongTimeMS(), count: lit.count)).map { UInt8(min(max(Double($1), Double($0) - step), Double($0) + step)) }
+        guard let leftAt else {
+            if lit != before { renderFill(lit) }
+            return
+        }
+        let p = min((now - leftAt) / Self.fadeTime, 1)
+        guard p < 1 else {
+            stopFill()
+            alphaValue = lastTargetAlpha  // plain white at this alpha looks the same as the faded words
+            if isHovered { fadeToShownAlpha() }
+            return
+        }
+        let left = 1 - p * p * (3 - 2 * p)
+        renderFill(lit.map { UInt8(Double($0) * left) })
     }
 
     /// Sung characters are white, the rest dim.
@@ -109,7 +138,7 @@ class LyricCellView: NSView {
             let l = i < lit.count ? Double(lit[i]) / 255 : 0
             out.append(NSAttributedString(string: String(ch), attributes: [
                 .font: primaryFont,
-                .foregroundColor: NSColor.white.withAlphaComponent(0.32 + 0.68 * l),
+                .foregroundColor: NSColor.white.withAlphaComponent(Self.restAlpha + (1 - Self.restAlpha) * l),
                 .paragraphStyle: para,
             ]))
         }
@@ -120,15 +149,23 @@ class LyricCellView: NSView {
         guard hovered != isHovered else { return }
         isHovered = hovered
         if lastIsCurrentLine { return }
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.15
-            self.animator().alphaValue = shownAlpha
-        }
+        fadeToShownAlpha()
         lastBlurRadius = hovered ? 0 : baseBlurRadius
         applyBlur(radius: lastBlurRadius)
     }
 
-    private var shownAlpha: CGFloat { isHovered && !lastIsCurrentLine ? max(lastTargetAlpha, hoverAlpha) : lastTargetAlpha }
+    private func fadeToShownAlpha() {
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.15
+            self.animator().alphaValue = shownAlpha
+        }
+    }
+
+    /// While words fill or fade, their own colors carry the brightness and the cell stays at 1.
+    private var shownAlpha: CGFloat {
+        if fill != nil { return 1 }
+        return isHovered && !lastIsCurrentLine ? max(lastTargetAlpha, hoverAlpha) : lastTargetAlpha
+    }
 
     override var isFlipped: Bool { true }
 
@@ -175,13 +212,16 @@ class LyricCellView: NSView {
             primaryLabel.stringValue = primaryText
         }
         if let newFill, isCurrentLine {
+            leftAt = nil
             if newFill != fill { startFill(newFill) }
+        } else if fill != nil, !isCurrentLine, !skipAnimations {
+            leftAt = leftAt ?? CACurrentMediaTime()
         } else {
             stopFill()
         }
 
         // Sung lines stay dim and blur with distance like the coming ones, and fade out the top through the view's edge mask.
-        let baseAlpha: CGFloat = isCurrentLine ? 1.0 : 0.35
+        let baseAlpha: CGFloat = isCurrentLine ? 1.0 : Self.restAlpha
         lastTargetAlpha = baseAlpha
         baseBlurRadius = blurRadius
         let blurRadius = isHovered && !isCurrentLine ? 0 : blurRadius
@@ -202,8 +242,15 @@ class LyricCellView: NSView {
             return
         }
 
-        if focusChanged {
-            let animDuration = 0.4
+        if fill != nil {
+            // Not faded in: the first word would be sung on a line that is still dark.
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = 0
+                self.animator().alphaValue = 1
+            }
+            if fromRadius != blurRadius { animateBlur(from: fromRadius, to: blurRadius, duration: Self.fadeTime) }
+        } else if focusChanged {
+            let animDuration = Self.fadeTime
             DispatchQueue.main.asyncAfter(deadline: .now() + animationDelay) { [weak self] in
                 guard let self else { return }
                 NSAnimationContext.runAnimationGroup { ctx in
@@ -212,7 +259,6 @@ class LyricCellView: NSView {
                     self.animator().alphaValue = self.shownAlpha  // as it is now: the pointer may have left during the delay
                 }
                 guard self.lastBlurRadius == blurRadius else { return }
-                // Only animate blur if there's an actual blur change.
                 if fromRadius != blurRadius {
                     self.animateBlur(from: fromRadius, to: blurRadius, duration: animDuration)
                 } else {
@@ -221,11 +267,7 @@ class LyricCellView: NSView {
             }
         } else {
             alphaValue = targetAlpha
-            if fromRadius != blurRadius {
-                animateBlur(from: fromRadius, to: blurRadius, duration: 0.4)
-            } else {
-                applyBlur(radius: blurRadius)
-            }
+            if fromRadius != blurRadius { animateBlur(from: fromRadius, to: blurRadius, duration: Self.fadeTime) }
         }
 
         layoutLabels()
@@ -246,7 +288,6 @@ class LyricCellView: NSView {
             applyBlur(radius: toRadius)
             return
         }
-        // Install the destination (or a zero-radius placeholder) so CA has a filter to animate.
         let f = CIFilter(name: "CIGaussianBlur")!
         f.setValue(max(toRadius, 0.0), forKey: kCIInputRadiusKey)
         layer.filters = [f]
@@ -260,7 +301,6 @@ class LyricCellView: NSView {
         anim.isRemovedOnCompletion = false
         layer.add(anim, forKey: "blurAnim")
 
-        // Once animation completes, clean up and apply final state.
         DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
             guard let self, self.lastBlurRadius == toRadius else { return }
             self.applyBlur(radius: toRadius)
@@ -578,7 +618,6 @@ struct LyricsView: NSViewRepresentable {
         if animated {
             let scrollDelta = targetY - sv.contentView.bounds.origin.y
 
-            // Snap the scroll view instantly to its final position.
             sv.contentView.scroll(to: target)
             sv.reflectScrolledClipView(sv.contentView)
 
@@ -595,14 +634,9 @@ struct LyricsView: NSViewRepresentable {
                 let cellView = dv.lyricViews[i]
                 guard let layer = cellView.layer else { continue }
 
-                // Cancel any in-flight stagger.
                 layer.removeAnimation(forKey: "staggerTranslation")
 
-                // Stagger outward from the *outgoing* lyric, not the incoming one.
-                // When scrolling down, Lyric 1 (index-1) should lead so it visually
-                // departs first; Lyric 2 (new current) follows.  Using the new current
-                // as the epicenter caused Lyric 2 to fire first and appear to "push"
-                // Lyric 1 upward.
+                // The outgoing line moves first, or the new one seems to push it.
                 let epicenter = scrollDelta > 0 ? max(lo, index - 1) : min(hi, index + 1)
                 let delay = min(Double(abs(i - epicenter)) * staggerDelay, 0.3)
                 // Model is already at identity (final state).
@@ -614,8 +648,6 @@ struct LyricsView: NSViewRepresentable {
                 anim.toValue   = 0.0
                 anim.beginTime = CACurrentMediaTime() + delay
                 anim.duration  = animDuration
-                // Custom bezier: start velocity = c1y/c1x = 0.8/0.4 = 2×, end velocity = 0 (c2y=1.0).
-                // This gives a natural easeOut feel that fully trails to a stop instead of snapping.
                 anim.timingFunction = CAMediaTimingFunction(controlPoints: 0.4, 0.8, 0.6, 1.0)
                 anim.fillMode  = .backwards    // show fromValue before beginTime
                 anim.isRemovedOnCompletion = true

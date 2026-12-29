@@ -146,9 +146,10 @@ final class NowPlaying {
                 let index = lines.lastIndex { $0.startTimeMS <= time }
                 if index != lineIndex { lineIndex = index }
                 // Wake for the next line, or within a second: that is how a seek made in Spotify is noticed.
+                // No tolerance: macOS woke it up to 57 ms late, and the first word was cut short.
                 let next = (index ?? -1) + 1
                 let wait = next < lines.count ? min(1000, max(1, lines[next].startTimeMS - time)) : 500
-                guard (try? await Task.sleep(for: .milliseconds(wait))) != nil else { return }
+                guard (try? await Task.sleep(for: .milliseconds(wait), tolerance: .zero)) != nil else { return }
             }
         }
     }

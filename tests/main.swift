@@ -23,6 +23,23 @@ for wordAtATime in [true, false] {
 let untimed = LineFill(text: "No timing", line: LyricLine(startTime: 0, words: "No timing"), nextStartMS: 200, wordAtATime: false)
 check(untimed.lit(at: 200, count: 9).allSatisfy { $0 == 255 }, "a short line without timing still fills")
 
+// A line change never flashes: a new line starts as bright as it rested, and words of the old one that were not reached stay dim.
+MainActor.assumeIsolated {
+    func brightness(_ cell: LyricCellView, at i: Int) -> CGFloat {
+        let color = cell.primaryLabel.attributedStringValue.attribute(.foregroundColor, at: i, effectiveRange: nil) as? NSColor
+        return cell.alphaValue * (color ?? .white).alphaComponent
+    }
+    let cell = LyricCellView(), late = LyricLine(startTime: 5000, words: "Hello there")
+    cell.configure(primaryText: late.words, isCurrentLine: false, blurRadius: 1.5, skipAnimations: true)
+    let resting = brightness(cell, at: 0)
+    cell.configure(primaryText: late.words, isCurrentLine: true, blurRadius: 0, fill: LineFill(text: late.words, line: late, nextStartMS: 9000, wordAtATime: false))
+    check(abs(brightness(cell, at: 10) - resting) < 0.01, "a new line starts as bright as it rested")
+    cell.configure(primaryText: late.words, isCurrentLine: false, blurRadius: 1.5)
+    check(abs(brightness(cell, at: 10) - resting) < 0.01, "words that were not reached don't flash when the line ends")
+    RunLoop.main.run(until: .now + 0.8)
+    check(abs(brightness(cell, at: 10) - resting) < 0.01 && cell.alphaValue < 0.4, "an old line comes to rest")
+}
+
 // With the beat all the way up, the glow is most of the way there 50 ms after a kick. Snap back decides how fast it lets go.
 func glow(snap: Float) -> [Float] {
     var motion = GlowMotion(), kick = AudioFeatures.silence
