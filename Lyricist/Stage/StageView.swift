@@ -38,7 +38,8 @@ struct StageView: View {
                         .blur(radius: news.isEmpty || reduceMotion ? 0 : 20)
                         .allowsHitTesting(news.isEmpty).accessibilityHidden(!news.isEmpty)
                         .transition(landing(in: size))
-                    if !news.isEmpty { WhatsNewView(features: news, size: size, onDone: closeNews).transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96))) }
+                    if !news.isEmpty { WhatsNewView(features: news, size: size, onSettings: { closeNews(); settingsOpen = true }, onDone: closeNews)
+                            .transition(reduceMotion ? .opacity : .asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.96)), removal: news.contains(.settings) ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))) }
                 }
             }
             .frame(width: size.width, height: size.height)
@@ -47,8 +48,8 @@ struct StageView: View {
             .animation(firstRun == .landing ? scroll : .easeInOut(duration: 1), value: isWelcoming)
         }
         .onChange(of: firstRun == .pressed && isReady) { _, starts in if starts { land() } }
-        .task(id: isReady) {
-            guard isReady, firstRun == .over, (try? await Task.sleep(for: .seconds(1.5))) != nil else { return }
+        .task(id: isReady && firstRun == .over && !settingsOpen) {
+            guard isReady, firstRun == .over, !settingsOpen, (try? await Task.sleep(for: .seconds(look.newsSeen < 0 ? 3.5 : 1.5))) != nil else { return }
             openNews(since: look.newsSeen)
         }
         .onChange(of: now.wantsNews) { if now.wantsNews { openNews(since: 0); now.wantsNews = false } }
@@ -123,7 +124,8 @@ struct StageView: View {
     }
 
     private func land() {
-        look.newsSeen = NewFeature.latest  // nothing is new to someone who just came
+        look.newsSeen = -1  // the tour also shows where the settings are, now or the next time it opens
+        now.loadAlbum()
         if !reduceMotion { moveBackground(scroll) }
         withAnimation(scroll) { firstRun = .landing } completion: {
             withAnimation(.easeOut(duration: 0.7)) { firstRun = .over }  // brings the corner buttons
