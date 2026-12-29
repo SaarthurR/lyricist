@@ -27,6 +27,9 @@ struct LyricistApp: App {
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") { settingsOpen.toggle() }.keyboardShortcut(",")
             }
+            CommandGroup(replacing: .undoRedo) {
+                Button("Undo Reset") { look.undoReset() }.keyboardShortcut("z").disabled(!look.canUndoReset)
+            }
             CommandMenu("Playback") {
                 Button(now.isPlaying ? "Pause" : "Play") { now.togglePlayback() }.keyboardShortcut(.space, modifiers: [])
                 Button("Next") { now.player.next() }.keyboardShortcut(.rightArrow, modifiers: [])

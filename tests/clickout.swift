@@ -43,6 +43,14 @@ final class Offscreen: NSWindow {
             settle(0.3)
             guard box.open == leavesOpen else { print("FAILED: \(what)"); exit(1) }
         }
+        let saved = UserDefaults.standard
+        saved.set(0.77, forKey: "glowAmount"); saved.set("word", forKey: "wordStyle"); saved.set(false, forKey: "showCover")
+        Look().reset(); Look().reset()
+        guard Look().glowAmount == 0.34, Look().showCover else { print("FAILED: reset"); exit(1) }
+        saved.set(0.5, forKey: "glowAmount")
+        Look().undoReset()
+        guard Look().glowAmount == 0.77, Look().wordStyle == .word, !Look().showCover, !Look().canUndoReset else { print("FAILED: undo brings the old settings back"); exit(1) }
+        Look().reset()
         settle(3)
         click(950, 44, leavesOpen: true, "a click on the settings keeps them open")
         click(20, 400, draggedBy: 150, leavesOpen: true, "a drag beside the settings keeps them open")

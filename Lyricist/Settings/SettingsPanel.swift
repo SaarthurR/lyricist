@@ -5,6 +5,7 @@ struct SettingsPanel: View {
     let albumColors: [Color]
     let close: () -> Void
     private let look = Look()
+    @State private var wasReset = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var playing: WordStyle?  // the tile under the pointer
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
@@ -15,8 +16,8 @@ struct SettingsPanel: View {
                 HStack {
                     Text("Settings").font(.system(size: 20, weight: .bold))
                     Spacer()
-                    Button { look.reset() } label: {
-                        Text("Reset to defaults").font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28)
+                    Button { wasReset ? look.undoReset() : look.reset(); wasReset.toggle() } label: {
+                        Text(wasReset ? "Undo reset" : "Reset to defaults").font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28)
                             .quietFill(.capsule)
                     }
                     .buttonStyle(Press())

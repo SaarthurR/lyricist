@@ -56,8 +56,19 @@ struct Look: DynamicProperty {
 
     /// Back to the values above. The glow stays on or off: that is a permission, not a taste.
     func reset() {
-        for key in ["showLyrics", "showCover", "wordStyle", "lyricSize", "background", "drift", "glowAmbient", "glowFollows", "glowDrift", "glowSpeed", "glowStyle", "glowAmount", "glowReach", "glowReaction", "glowSnap"] {
-            UserDefaults.standard.removeObject(forKey: key)
-        }
+        let saved = UserDefaults.standard.dictionaryRepresentation().filter { Self.tastes.contains($0.key) }
+        guard !saved.isEmpty else { return }  // a second reset must not lose what the first one kept
+        UserDefaults.standard.set(saved, forKey: Self.kept)
+        for key in Self.tastes { UserDefaults.standard.removeObject(forKey: key) }
     }
+
+    var canUndoReset: Bool { UserDefaults.standard.dictionary(forKey: Self.kept) != nil }
+    func undoReset() {
+        guard let saved = UserDefaults.standard.dictionary(forKey: Self.kept) else { return }
+        for key in Self.tastes { UserDefaults.standard.set(saved[key], forKey: key) }
+        UserDefaults.standard.removeObject(forKey: Self.kept)
+    }
+
+    private static let kept = "beforeReset"
+    private static let tastes = ["showLyrics", "showCover", "wordStyle", "lyricSize", "background", "drift", "glowAmbient", "glowFollows", "glowDrift", "glowSpeed", "glowStyle", "glowAmount", "glowReach", "glowReaction", "glowSnap"]
 }
