@@ -106,7 +106,7 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   const LOUD=icon('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),MUTE=icon('<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>');
   const MELT=icon('<filter id=melt x=-50% y=-50% width=200% height=200% color-interpolation-filters=sRGB><feGaussianBlur/><feColorMatrix/></filter><path/>'),NEXT='<path d="M4 6v12l8-6zM12 6v12l8-6z"/>',ROUND='<path d="M12 4.5a8 8 0 1 0 7.6 5.5M9.5 1.5l3 3-3 3"/>',flip=d=>`<g transform="matrix(-1 0 0 1 24 0)">${d}</g>`,FIFTEEN='<text x="11.92" y="15.49">15</text>';
   const key=(name,cls,d,move="")=>`<button class="ctl ${cls}" aria-label="${name}" data-tip="${name}" data-move="${move}">${d}</button>`;
-  const song=make(`<div class=song><div class=side><a class=cover href="${SONG.page}" target=_blank rel=noopener aria-label="Open War Hero in Apple Music" data-tip="Open in Apple Music" data-at=inside></a><div class=name>War Hero</div><div class=artist>Don Toliver</div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div></div></div></div><div class=words><div></div></div></div>`,stage);
+  const song=make(`<div class=song><div class=side><a class=cover href="${SONG.page}" target=_blank rel=noopener aria-label="Open War Hero in Apple Music" data-tip="Open in Apple Music" data-at=inside><i></i></a><div class=name>War Hero</div><div class=artist>Don Toliver</div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div></div></div></div><div class=words><div></div></div></div>`,stage);
   const corner=make(`<div class=corner><button class=sound></button><button class=ctl aria-label=Settings data-tip=Settings>${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>')}</button></div>`,stage);
   const[soundButton,gear]=corner.children,playButton=song.querySelector(".play"),list=song.querySelector(".words div"),bar=song.querySelector(".seek"),times=song.querySelectorAll(".times span");
 
@@ -265,6 +265,19 @@ function Lyricist(stage,{still,onSettings,onToggle}){
     peek.textContent=clock(k*SONG.length);peek.style.left=b.left+k*b.width-m.left-peek.offsetWidth/2+"px";peek.style.top=b.top-m.top-22+"px";peek.classList.add("on")});
   for(const n of["pointerleave","pointerdown"])bar.addEventListener(n,noPeek);
 
+  const cover=song.querySelector(".cover"),art=cover.firstChild,lean=[0,0],leaning=[0,0];let aim=null;
+  if(!still){
+    cover.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;const b=cover.getBoundingClientRect(),at=(p,from)=>Math.max(-1,Math.min(1,(p-from)/b.width*2-1));aim=[at(e.clientX,b.left),at(e.clientY,b.top)]});
+    cover.addEventListener("pointerleave",()=>{aim=null});
+  }
+  function tilt(dt){
+    if(!aim&&!art.style.transform)return;
+    const w=2*Math.PI/(aim?.35:.6),z=aim?.8:.7,goal=aim??[0,0];
+    for(let t=dt;t>0;t-=.004){const s=Math.min(t,.004);for(const i of[0,1]){leaning[i]+=(w*w*(goal[i]-lean[i])-2*z*w*leaning[i])*s;lean[i]+=leaning[i]*s}}
+    const flat=!aim&&[...lean,...leaning].every(v=>Math.abs(v)<.001);if(flat){lean.fill(0);leaning.fill(0)}
+    art.style.transform=flat?"":`perspective(${2*cover.offsetWidth}px) rotateY(${lean[0]*7}deg) rotateX(${-lean[1]*7}deg)`;
+  }
+
   // Three seconds without the pointer and the controls leave, but not before the sound has been found.
   let moved=0;for(const n of["pointermove","pointerdown","focusin"])stage.addEventListener(n,()=>{moved=performance.now()});
 
@@ -292,7 +305,7 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   let last=performance.now(),on=0,frame=0,calm=false,turn=0,share=only(look.style),ambient=0,speed=1,flowT=20;
   function tick(n){
     requestAnimationFrame(tick);
-    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);pour(dt);share=crossfade(share,look.style,dt);
+    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);pour(dt);tilt(dt);share=crossfade(share,look.style,dt);
     const slow=still?1:1-Math.exp(-dt/.3);const calms=look.way==="ambient";ambient=mix(ambient,+calms,slow);if(!calms){swells=mix(swells,+(look.way!=="beat"),slow);flows=mix(flows,+(look.way==="flow"),slow)}speed=mix(speed,calms?still?0:look.move:1,slow);flowT+=dt*speed;const t=time(),b=Math.min(SONG.beat.length-1,Math.floor(t*30));
     const kick=REST+(1-REST)*hear(playing?SONG.beat[b]/255:0,eased.react,eased.snap,dt),size=HUSH+(1-HUSH)*(playing?SONG.swell[b]/255:0),heard=mix(kick,size,swells),beat=mix(heard,breath(flowT),ambient),music=mix(eased.react,.45+.55*eased.react,swells);
     const want=look.glow&&(playing||calms)?1:0;on+=(want-on)*(1-Math.exp(-dt/(want>on?.65:1.15)));

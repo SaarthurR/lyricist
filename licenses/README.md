@@ -9,7 +9,7 @@
 | [AppleMusicStylePlayer](https://github.com/f728743/AppleMusicStylePlayer), Alexey Vorobyov | MIT, `AppleMusicStylePlayer.txt` | the drifting gradient in `Lyricist/Background` |
 | [AppleIntelligenceGlowEffect](https://github.com/jacobamobin/AppleIntelligenceGlowEffect), Jacob Mobin | MIT, `AppleIntelligenceGlowEffect.txt` | audio capture and the glow renderer in `Lyricist/Glow` |
 | Nowsee, Sergey (Sergio-prog) | MIT, `Nowsee.txt` | `LogFrequencyMap` |
-| [vanilla-tilt.js](https://github.com/micku7zu/vanilla-tilt.js), Șandor Sergiu | MIT, `vanilla-tilt.txt` | the math of the tilting cover |
+| [vanilla-tilt.js](https://github.com/micku7zu/vanilla-tilt.js), Șandor Sergiu | MIT, `vanilla-tilt.txt` | the math of the tilting cover, in the app and on the web page |
 | [RSPlayPauseButton](https://github.com/raphaelschaad/RSPlayPauseButton), Raphael Schaad | public domain | play and pause as two halves: `PlayPauseIcon.swift` and `docs/live.js` |
 | [gooey-react](https://github.com/luukdv/gooey-react), Luuk de Vlieger | MIT, `gooey-react.txt` | how those halves melt together, in the same two files |
 | [WebGL-Fluid-Simulation](https://github.com/PavelDoGreat/WebGL-Fluid-Simulation), Pavel Dobryakov | MIT, `WebGL-Fluid-Simulation.txt` | how the metal dots of the web page swirl: `fluid` in `docs/index.html` |
