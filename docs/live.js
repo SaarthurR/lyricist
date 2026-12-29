@@ -321,7 +321,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     art.style.transform=flat?"":`perspective(${2*cover.offsetWidth}px) rotateY(${lean[0]*7}deg) rotateX(${-lean[1]*7}deg)`;
   }
 
-  // Three seconds without the pointer and the controls leave, but not before the sound has been found.
+  // Two seconds without the pointer (three in the app) and the controls leave, but not before the sound has been found.
   let moved=0;for(const n of["pointermove","pointerdown","focusin"])stage.addEventListener(n,()=>{moved=performance.now()});
 
   // The sliders and the glow show the same eased values: close behind a drag, a glide after a click or a reset.
@@ -356,7 +356,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     const goal=target(),p=Math.max(0,Math.min(1,(n-began)/1000/over)),k=over===NEW?p*p*(3-2*p):1-(1-p)**2;shown={back:ease(before.back,goal.back,k),col:ease(before.col,goal.col,k)};
     const v={t:flowT,halo:ambient*.5,flows:flows*(1-ambient),trail:trail(heard,dt),at:spots,...shown};
     if(!calm||turn++%2)draw({...v,...eased,react:mix(music,CALM,ambient),beat,on:still?1:on,share});
-    sing(t);showTime(t,dt);singPicture(n);stage.classList.toggle("rest",playing&&!open&&(heard>0||gone)&&n-moved>3000);
+    sing(t);showTime(t,dt);singPicture(n);stage.classList.toggle("rest",playing&&!open&&(heard>0||gone)&&n-moved>2000);
     if(open&&frame++%2===0&&drawWay){
       const kick=hearTile(Math.exp(-3.2*(n/1000*1.2%1)),.4,.15,dt*2),size=HUSH+(1-HUSH)*pretend(n/1000),past=trailTile(size,dt*2),rest=breath(flowT);
       wayPictures.forEach((c,i)=>{drawWay({...v,tile:1,amount:.75,reach:.7,beat:[kick,size,size,rest][i],react:i<3?1:CALM,on:1,flows:+(i===2),trail:past,halo:i===3?.5:0,share:only(look.style)});c.drawImage(wayPicture,0,0)});
