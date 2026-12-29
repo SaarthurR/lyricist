@@ -12,6 +12,8 @@ struct LyricistApp: App {
     @State private var updater = Updater()
     private let look = Look()
 
+    init() { Look.settle() }
+
     var body: some Scene {
         Window("Lyricist", id: "stage") {
             StageView(settingsOpen: $settingsOpen)
@@ -28,7 +30,7 @@ struct LyricistApp: App {
                 Button("Settings…") { settingsOpen.toggle() }.keyboardShortcut(",")
             }
             CommandGroup(replacing: .undoRedo) {
-                Button("Undo Reset") { look.undoReset() }.keyboardShortcut("z").disabled(!look.canUndoReset)
+                Button("Undo Reset") { Look.undoReset() }.keyboardShortcut("z")
             }
             CommandMenu("Playback") {
                 Button(now.isPlaying ? "Pause" : "Play") { now.togglePlayback() }.keyboardShortcut(.space, modifiers: [])

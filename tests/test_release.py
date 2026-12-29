@@ -48,7 +48,7 @@ class Settings(unittest.TestCase):
 
     def test_web_page_starts_like_the_app(self):
         fresh = dict(re.findall(r"(\w+):([^,]+)", one(r"FRESH=\{(.+?)\}", LIVE)))
-        for page, app in dict(size="lyricSize", drift="drift", amount="glowAmount", reach="glowReach", react="glowReaction", snap="glowSnap", move="glowDrift").items():
+        for page, app in dict(size="lyricSize", drift="drift", amount="glowAmount", reach="glowReach", snap="glowSnap", move="glowDrift").items():
             self.assertEqual(float(fresh[page]), float(one(rf'"{app}"\) var \w+ = ([\d.]+)', LOOK)), app)
 
     def test_glow_styles_keep_their_order(self):

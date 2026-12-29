@@ -44,13 +44,21 @@ final class Offscreen: NSWindow {
             guard box.open == leavesOpen else { print("FAILED: \(what)"); exit(1) }
         }
         let saved = UserDefaults.standard
-        saved.set(0.77, forKey: "glowAmount"); saved.set("word", forKey: "wordStyle"); saved.set(false, forKey: "showCover")
-        Look().reset(); Look().reset(); settle(1)
-        guard Look().glowAmount == 0.34, Look().showCover else { print("FAILED: reset"); exit(1) }
+        saved.dictionaryRepresentation().keys.filter { ["glow", "show", "word", "settled", "beforeReset"].contains(where: $0.hasPrefix) }.forEach(saved.removeObject)
+        func expect(_ ok: Bool, _ what: String) { if !ok { print("FAILED: \(what)"); exit(1) } }
+        saved.set(0.77, forKey: "glowAmount")
+        Look.settle()
+        expect(Look().glowAmount == 0.77 && Look().glowReach == 0.34 && Look().glowFollows == .beat, "an update keeps what was picked and what was never touched")
+        saved.removeObject(forKey: "glowReach")
+        Look.settle()
+        expect(Look().glowReach == 0.25, "a setting written down later gets today's default")
+        saved.set("word", forKey: "wordStyle"); saved.set(false, forKey: "showCover")
+        Look.reset(); Look.reset(); settle(1)
+        expect(Look().glowAmount == 0.49 && Look().showCover && saved.object(forKey: "glowAmount") != nil, "reset")
         saved.set(0.5, forKey: "glowAmount")
-        Look().undoReset(); settle(1)
-        guard Look().glowAmount == 0.77, Look().wordStyle == .word, !Look().showCover, !Look().canUndoReset else { print("FAILED: undo brings the old settings back"); exit(1) }
-        Look().reset()
+        Look.undoReset(); settle(1)
+        expect(Look().glowAmount == 0.77 && Look().wordStyle == .word && !Look().showCover && !Look.canUndoReset, "undo brings the old settings back")
+        Look.reset(); settle(1)
         settle(3)
         click(950, 44, leavesOpen: true, "a click on the settings keeps them open")
         click(20, 400, draggedBy: 150, leavesOpen: true, "a drag beside the settings keeps them open")

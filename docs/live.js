@@ -136,7 +136,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     canvas.replaceWith(make(`<video src=preview.mp4 poster=preview.jpg muted loop playsinline ${still?"":"autoplay"}>`));return{resize(){},calm(){}};
   }
   let track=SONGS[0];
-  const FRESH={lyrics:true,cover:true,words:"smooth",size:1,back:-1,drift:20,glow:true,way:"beat",move:.6,pace:1,style:0,amount:.34,reach:.34,react:.28,snap:.635};
+  const FRESH={lyrics:true,cover:true,words:"smooth",size:1,back:-1,drift:20,glow:true,way:"beat",move:1.2,pace:1,style:0,amount:.49,reach:.25,react:.28,snap:.635};
   const look=Object.defineProperty({...FRESH},"speed",{get(){return this.way==="ambient"?this.move:this.pace},set(v){this[this.way==="ambient"?"move":"pace"]=v}});
   const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden=true>${d}</svg>`;
   const VIEWS={both:["Cover and lyrics",'<rect x=1 y=6.5 width=11 height=11 rx=2.5 /><path d="M16 8h6M16 12h4M16 16h5"/>'],lyrics:["Only lyrics",'<path d="M6 8h12M6 12h8.5M6 16h10.5"/>'],cover:["Only the cover",'<rect x=6.5 y=6.5 width=11 height=11 rx=2.5 />'],name:["Only the name",'<path d="M5.5 12h13" stroke-width=3 />']};

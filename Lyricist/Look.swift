@@ -36,12 +36,12 @@ struct Look: DynamicProperty {
     @AppStorage("glowAsked") var glowAsked = false
     @AppStorage("glowAmbient") var glowAmbient = false  // the picked style over a soft halo, moving by itself instead of with the music
     @AppStorage("glowFollows") var glowFollows = GlowMove.breathe
-    @AppStorage("glowDrift") var glowDrift = 0.6  // how fast Ambient moves, 0 = still
+    @AppStorage("glowDrift") var glowDrift = 1.2  // how fast Ambient moves, 0 = still
     @AppStorage("glowSpeed") var glowSpeed = 1.0
     @AppStorage("glowStyle") var glowStyle = GlowStyle.wave
-    @AppStorage("glowAmount") var glowAmount = 0.34
-    @AppStorage("glowReach") var glowReach = 0.34
-    @AppStorage("glowReaction") var glowReaction = 0.28
+    @AppStorage("glowAmount") var glowAmount = 0.49
+    @AppStorage("glowReach") var glowReach = 0.25
+    @AppStorage("glowReaction") var glowReaction = 0.11
     @AppStorage("glowSnap") var glowSnap = 0.635  // how fast the glow lets go after a hit; past this it turns into a spike (GlowMotion.spikesFrom)
 
     var glowMove: GlowMove {
@@ -54,39 +54,51 @@ struct Look: DynamicProperty {
         nonmutating set { (showCover, showLyrics) = (newValue.hasCover, newValue.hasLyrics) }
     }
 
-    /// Back to the values above. The glow stays on or off: that is a permission, not a taste.
-    @MainActor func reset() {
-        Self.gliding?.finish()
-        let saved = UserDefaults.standard.dictionaryRepresentation().filter { Self.tastes.contains($0.key) }
-        guard !saved.isEmpty else { return }  // a second reset must not lose what the first one kept
-        UserDefaults.standard.set(saved, forKey: Self.kept)
-        glide(to: [:])
+    private var values: [String: Any] {
+        ["showLyrics": showLyrics, "showCover": showCover, "wordStyle": wordStyle.rawValue, "lyricSize": lyricSize, "background": background, "drift": drift,
+         "glowAmbient": glowAmbient, "glowFollows": glowFollows.rawValue, "glowDrift": glowDrift, "glowSpeed": glowSpeed, "glowStyle": glowStyle.rawValue,
+         "glowAmount": glowAmount, "glowReach": glowReach, "glowReaction": glowReaction, "glowSnap": glowSnap]
     }
 
-    var canUndoReset: Bool { UserDefaults.standard.dictionary(forKey: Self.kept) != nil }
-    @MainActor func undoReset() {
-        guard let saved = UserDefaults.standard.dictionary(forKey: Self.kept) else { return }
-        Self.gliding?.finish()
-        UserDefaults.standard.removeObject(forKey: Self.kept)
-        glide(to: saved)
-    }
-
-    @MainActor private static var gliding: Glide?
-    @MainActor private func glide(to wanted: [String: Any]) {
+    /// Writes down every setting at launch, also the untouched ones. An update that brings new defaults then changes nothing for anyone who has the app.
+    static func settle() {
         let store = UserDefaults.standard
-        let sliders = ["glowAmount": (glowAmount, 0.34), "glowReach": (glowReach, 0.34), "glowReaction": (glowReaction, 0.28),
-                       "glowSnap": (glowSnap, 0.635), "glowSpeed": (glowSpeed, 1), "glowDrift": (glowDrift, 0.6)]
-        for key in Self.tastes where sliders[key] == nil { store.set(wanted[key], forKey: key) }
-        let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        Self.gliding = Glide(seconds: still ? 0 : 0.7) { part in
-            for (key, (from, standard)) in sliders {
-                if part == 1 { store.set(wanted[key], forKey: key) } else { store.set(from + ((wanted[key] as? Double ?? standard) - from) * part, forKey: key) }
-            }
-        }
+        let upTo25: [String: Any] = ["glowAmount": 0.34, "glowReach": 0.34, "glowReaction": 0.28, "glowDrift": 0.6, "glowFollows": "beat"]
+        let isOld = Look().glowAsked && !store.bool(forKey: "settled")
+        for (key, value) in Look().values where store.object(forKey: key) == nil { store.set(isOld ? upTo25[key] ?? value : value, forKey: key) }
+        store.set(true, forKey: "settled")
+    }
+
+    @MainActor static func reset() {  // the glow stays on or off: that is a permission, not a taste
+        gliding?.finish()
+        let store = UserDefaults.standard, before = Look().values
+        for key in before.keys { store.removeObject(forKey: key) }
+        let standard = Look().values
+        if !NSDictionary(dictionary: before).isEqual(to: standard) { store.set(before, forKey: kept) }  // a second reset must not lose what the first one kept
+        glide(from: before, to: standard)
+    }
+
+    static var canUndoReset: Bool { UserDefaults.standard.dictionary(forKey: kept) != nil }
+    @MainActor static func undoReset() {
+        gliding?.finish()
+        guard let saved = UserDefaults.standard.dictionary(forKey: kept) else { return }
+        UserDefaults.standard.removeObject(forKey: kept)
+        let before = Look().values
+        glide(from: before, to: before.merging(saved) { $1 })
     }
 
     private static let kept = "beforeReset"
-    private static let tastes = ["showLyrics", "showCover", "wordStyle", "lyricSize", "background", "drift", "glowAmbient", "glowFollows", "glowDrift", "glowSpeed", "glowStyle", "glowAmount", "glowReach", "glowReaction", "glowSnap"]
+    @MainActor private static var gliding: Glide?
+    @MainActor private static func glide(from before: [String: Any], to after: [String: Any]) {
+        let store = UserDefaults.standard, sliders = ["glowAmount", "glowReach", "glowReaction", "glowSnap", "glowSpeed", "glowDrift"]
+        for (key, value) in after { store.set(sliders.contains(key) ? before[key] : value, forKey: key) }
+        gliding = Glide(seconds: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.7) { part in
+            for key in sliders {
+                guard let from = before[key] as? Double, let to = after[key] as? Double else { continue }
+                store.set(part == 1 ? to : from + (to - from) * part, forKey: key)
+            }
+        }
+    }
 }
 
 @MainActor private final class Glide {

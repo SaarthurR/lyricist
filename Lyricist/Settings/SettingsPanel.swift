@@ -6,7 +6,6 @@ struct SettingsPanel: View {
     let close: () -> Void
     private let look = Look()
     @State private var wasReset = false
-    @State private var resets = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var playing: WordStyle?  // the tile under the pointer
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
@@ -17,17 +16,18 @@ struct SettingsPanel: View {
                 HStack {
                     Text("Settings").font(.system(size: 20, weight: .bold))
                     Spacer(minLength: 0)
-                    if wasReset {
-                        Button { look.undoReset(); wasReset = false } label: {
-                            Text("Undo").font(.system(size: 12, weight: .medium)).underline(pattern: .solid, color: .white.opacity(0.4)).fixedSize()
-                                .frame(height: 28).padding(.horizontal, 3).contentShape(.rect)
+                    Button {
+                        if wasReset { Look.undoReset(); wasReset = false } else { Look.reset(); wasReset = Look.canUndoReset }
+                    } label: {
+                        ZStack {
+                            if wasReset {
+                                Text("Undo").underline(pattern: .solid, color: .white.opacity(0.45)).fixedSize().transition(.blurReplace)
+                            } else {
+                                Text("Reset to defaults").fixedSize().transition(.blurReplace)
+                            }
                         }
-                        .buttonStyle(Press(rest: 0.75))
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: 10)))
-                    }
-                    Button { look.reset(); wasReset = look.canUndoReset; resets += 1 } label: {
-                        Text("Reset to defaults").font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28)
-                            .quietFill(.capsule)
+                        .font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28)
+                        .quietFill(.capsule)
                     }
                     .buttonStyle(Press())
                     Button(action: close) {
@@ -36,8 +36,8 @@ struct SettingsPanel: View {
                     }
                     .buttonStyle(Press()).keyboardShortcut(.cancelAction).accessibilityLabel("Close settings").tip("Close")
                 }
-                .animation(wasReset ? .spring(response: 0.5, dampingFraction: 0.9) : .easeInOut(duration: 0.6), value: wasReset)
-                .task(id: resets) {
+                .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.86), value: wasReset)
+                .task(id: wasReset) {
                     guard wasReset, (try? await Task.sleep(for: .seconds(8))) != nil else { return }
                     wasReset = false
                 }
