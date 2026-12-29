@@ -6,6 +6,7 @@ struct SettingsPanel: View {
     let close: () -> Void
     private let look = Look()
     @State private var wasReset = false
+    @State private var resets = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var playing: WordStyle?  // the tile under the pointer
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
@@ -15,9 +16,17 @@ struct SettingsPanel: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text("Settings").font(.system(size: 20, weight: .bold))
-                    Spacer()
-                    Button { wasReset ? look.undoReset() : look.reset(); wasReset.toggle() } label: {
-                        Text(wasReset ? "Undo reset" : "Reset to defaults").font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28)
+                    Spacer(minLength: 0)
+                    if wasReset {
+                        Button { look.undoReset(); wasReset = false } label: {
+                            Text("Undo").font(.system(size: 12, weight: .medium)).underline(pattern: .solid, color: .white.opacity(0.4)).fixedSize()
+                                .frame(height: 28).padding(.horizontal, 3).contentShape(.rect)
+                        }
+                        .buttonStyle(Press(rest: 0.75))
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: 10)))
+                    }
+                    Button { look.reset(); wasReset = look.canUndoReset; resets += 1 } label: {
+                        Text("Reset to defaults").font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28)
                             .quietFill(.capsule)
                     }
                     .buttonStyle(Press())
@@ -26,6 +35,11 @@ struct SettingsPanel: View {
                             .quietFill(.circle)
                     }
                     .buttonStyle(Press()).keyboardShortcut(.cancelAction).accessibilityLabel("Close settings").tip("Close")
+                }
+                .animation(wasReset ? .spring(response: 0.5, dampingFraction: 0.9) : .easeInOut(duration: 0.6), value: wasReset)
+                .task(id: resets) {
+                    guard wasReset, (try? await Task.sleep(for: .seconds(8))) != nil else { return }
+                    wasReset = false
                 }
                 lyrics
                 background

@@ -55,20 +55,61 @@ struct Look: DynamicProperty {
     }
 
     /// Back to the values above. The glow stays on or off: that is a permission, not a taste.
-    func reset() {
+    @MainActor func reset() {
+        Self.gliding?.finish()
         let saved = UserDefaults.standard.dictionaryRepresentation().filter { Self.tastes.contains($0.key) }
         guard !saved.isEmpty else { return }  // a second reset must not lose what the first one kept
         UserDefaults.standard.set(saved, forKey: Self.kept)
-        for key in Self.tastes { UserDefaults.standard.removeObject(forKey: key) }
+        glide(to: [:])
     }
 
     var canUndoReset: Bool { UserDefaults.standard.dictionary(forKey: Self.kept) != nil }
-    func undoReset() {
+    @MainActor func undoReset() {
         guard let saved = UserDefaults.standard.dictionary(forKey: Self.kept) else { return }
-        for key in Self.tastes { UserDefaults.standard.set(saved[key], forKey: key) }
+        Self.gliding?.finish()
         UserDefaults.standard.removeObject(forKey: Self.kept)
+        glide(to: saved)
+    }
+
+    @MainActor private static var gliding: Glide?
+    @MainActor private func glide(to wanted: [String: Any]) {
+        let store = UserDefaults.standard
+        let sliders = ["glowAmount": (glowAmount, 0.34), "glowReach": (glowReach, 0.34), "glowReaction": (glowReaction, 0.28),
+                       "glowSnap": (glowSnap, 0.635), "glowSpeed": (glowSpeed, 1), "glowDrift": (glowDrift, 0.6)]
+        for key in Self.tastes where sliders[key] == nil { store.set(wanted[key], forKey: key) }
+        let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        Self.gliding = Glide(seconds: still ? 0 : 0.7) { part in
+            for (key, (from, standard)) in sliders {
+                if part == 1 { store.set(wanted[key], forKey: key) } else { store.set(from + ((wanted[key] as? Double ?? standard) - from) * part, forKey: key) }
+            }
+        }
     }
 
     private static let kept = "beforeReset"
     private static let tastes = ["showLyrics", "showCover", "wordStyle", "lyricSize", "background", "drift", "glowAmbient", "glowFollows", "glowDrift", "glowSpeed", "glowStyle", "glowAmount", "glowReach", "glowReaction", "glowSnap"]
+}
+
+@MainActor private final class Glide {
+    private let move: (Double) -> Void
+    private var running: Task<Void, Never>?
+
+    init(seconds: Double, move: @escaping (Double) -> Void) {
+        self.move = move
+        let start = Date.now
+        running = Task {
+            while !Task.isCancelled {
+                let t = seconds > 0 ? min(1, Date.now.timeIntervalSince(start) / seconds) : 1
+                move(t == 1 ? 1 : 1 - pow(1 - t, 4))
+                if t == 1 { running = nil; return }
+                try? await Task.sleep(for: .milliseconds(8))
+            }
+        }
+    }
+
+    func finish() {
+        guard let running else { return }
+        running.cancel()
+        self.running = nil
+        move(1)
+    }
 }

@@ -45,10 +45,10 @@ final class Offscreen: NSWindow {
         }
         let saved = UserDefaults.standard
         saved.set(0.77, forKey: "glowAmount"); saved.set("word", forKey: "wordStyle"); saved.set(false, forKey: "showCover")
-        Look().reset(); Look().reset()
+        Look().reset(); Look().reset(); settle(1)
         guard Look().glowAmount == 0.34, Look().showCover else { print("FAILED: reset"); exit(1) }
         saved.set(0.5, forKey: "glowAmount")
-        Look().undoReset()
+        Look().undoReset(); settle(1)
         guard Look().glowAmount == 0.77, Look().wordStyle == .word, !Look().showCover, !Look().canUndoReset else { print("FAILED: undo brings the old settings back"); exit(1) }
         Look().reset()
         settle(3)
