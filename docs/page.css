@@ -9,51 +9,57 @@ video,canvas{display:block}
 .code:hover,.code:focus-visible{opacity:1}
 .code{color:inherit}.code svg{width:22px;height:22px;fill:currentColor}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
+/* The app's springs: settings, lyrics on and off, controls coming back. */
+:root{--dock:.5s cubic-bezier(.3,1.1,.4,1);--words:.6s cubic-bezier(.3,1.1,.4,1);--back:.55s cubic-bezier(.3,1.1,.4,1);--move:var(--words)}
+@supports(transition-timing-function:linear(0,1)){:root{--dock:0.62s linear(0,.060,.191,.343,.490,.617,.722,.803,.865,.910,.942,.964,.979,.989,.995,.998,1.000,1.001,1.001,1.001,1);--words:0.8s linear(0,.058,.188,.342,.492,.624,.733,.818,.882,.927,.959,.980,.993,1.001,1.004,1.006,1.006,1.006,1.005,1.004,1.003,1.002,1);--back:0.68s linear(0,.060,.190,.342,.488,.615,.720,.802,.864,.909,.942,.964,.979,.989,.995,.998,1.000,1.001,1.001,1.002,1)}}
 /* The app, live. Sizes come from the app itself (StageView, CoverView, SettingsPanel) at 1200 x 750; --u is one of its points. */
 .stage{position:relative;width:100%;border-radius:16px;overflow:hidden;overflow:clip;background:#6f6b66;color:#fff;box-shadow:0 1px 2px #0002,0 56px 80px -36px #0007;user-select:none;-webkit-user-select:none}
 .stage>canvas,.stage>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .stage button,.panel button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out,background .15s,opacity .2s,color .15s}
 .stage button:active,.panel button:active{transform:scale(.94)}
 .stage :focus-visible,.panel :focus-visible{outline:2px solid #fff;outline-offset:2px}
-.song{position:absolute;inset:0 auto 0 0;width:calc(var(--sw)*var(--u));display:flex;transition:width .5s cubic-bezier(.3,1.1,.4,1)}
-.side{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:flex-grow .6s cubic-bezier(.3,1.1,.4,1)}
-.cover{display:block;width:calc(var(--side)*var(--u));aspect-ratio:1;border-radius:calc(12*var(--u));transition:width .5s cubic-bezier(.3,1.1,.4,1)}
+.song{position:absolute;inset:0 auto 0 0;width:calc(var(--sw)*var(--u));display:flex;transition:width var(--move)}
+.side{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:flex-grow var(--move)}
+.cover{display:block;width:calc(var(--side)*var(--u));aspect-ratio:1;border-radius:calc(12*var(--u));transition:width var(--move),translate var(--back)}
 .cover b{position:absolute;inset:0;border-radius:inherit;background:center/cover}
 .cover i{display:block;position:relative;aspect-ratio:1;border-radius:inherit;box-shadow:0 calc(12*var(--u)) calc(48*var(--u)) #0005}
 .name{font-weight:700;font-size:calc(max(18,var(--side)*.0545)*var(--u));line-height:1.2;margin-top:calc(var(--side)*.065*var(--u))}
-.name,.artist{transition:font-size .5s cubic-bezier(.3,1.1,.4,1),margin-top .5s cubic-bezier(.3,1.1,.4,1)}
+.name,.artist{transition:font-size var(--move),margin-top var(--move),translate var(--back)}
 .artist{font-weight:500;font-size:calc(max(14,var(--side)*.038)*var(--u));line-height:1.3;opacity:.75;margin-top:calc(5*var(--u))}
 .stage .ctl{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;opacity:.8}
 .stage .ctl:focus-visible{opacity:1}
 .ctl svg,.sound svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
 .keys{display:flex;align-items:center;gap:8px}
-.stage .play svg{fill:currentColor;width:24px;height:24px;overflow:visible}
-.stage .skip svg{fill:currentColor;stroke-width:1.5;width:20px;height:20px}
-.stage .jump svg{translate:0 -.5px;width:24px;height:24px;overflow:visible}.jump svg>g{transform-origin:12px 12.5px}.jump text{fill:currentColor;stroke:none;font:700 7.5px system-ui;text-anchor:middle}
-.controls{display:grid;grid-template-rows:1fr;width:calc(var(--side)*var(--u));transition:grid-template-rows .55s cubic-bezier(.3,1.05,.4,1),opacity .3s,width .5s cubic-bezier(.3,1.1,.4,1)}
-.controls>div{min-height:0;overflow:hidden;padding:0 6px;margin:0 -6px;display:flex;flex-direction:column;align-items:center}
-.rest .controls{grid-template-rows:0fr;opacity:0;transition-duration:.9s}
-.times{width:100%;display:flex;justify-content:space-between;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;opacity:.6;margin:4px 0 8px}
+.stage .play svg{fill:currentColor;width:33px;height:33px;overflow:visible}
+.stage .skip svg{fill:currentColor;width:27px;height:27px;overflow:visible}
+.stage .jump svg{translate:0 -.56px;width:27px;height:27px;overflow:visible}.jump svg>g{transform-origin:12px 12.5px}.jump text{fill:currentColor;stroke:none;font:700 7.1px system-ui;text-anchor:middle}
+.controls{width:calc(var(--side)*var(--u));transition:width var(--move),opacity var(--back),translate var(--back)}
+.controls>div{display:flex;flex-direction:column;align-items:center}
+/* CoverView.swift: the controls fade where they are, the cover and the title glide to the middle past them. */
+.rest{--back:.9s ease-in-out}.rest,.rest *{cursor:none!important}
+.rest :is(.cover,.name,.artist){translate:0 var(--drop)}
+.rest .controls{opacity:0;translate:0 calc(12*var(--u));pointer-events:none}
+.times{width:100%;display:flex;justify-content:space-between;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;opacity:.6;line-height:15px;margin:6px 0 14px}
 .corner{position:absolute;top:12px;right:calc((1200 - var(--sw))*var(--u) + 12px);display:flex;gap:4px;align-items:center}
 .stage .sound{display:flex;align-items:center;gap:7px;height:32px;padding:0 13px 0 11px;border-radius:16px;background:#00000047;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-size:13px;font-weight:600}
 .stage .sound:hover{background:#0006}
 .sound svg{width:16px;height:16px}
-.rest .corner{opacity:0;transition:opacity .9s ease-in-out}
-.corner{transition:opacity .3s,right .5s cubic-bezier(.3,1.1,.4,1)}
+.rest .corner{opacity:0}
+.corner{transition:opacity var(--back),right var(--move)}
 .corner.gone{opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
-.words{flex:1 1 0;min-width:0;position:relative;overflow:hidden;-webkit-mask:linear-gradient(#0000,#000,#0000);mask:linear-gradient(#0000,#000,#0000);transition:flex-grow .6s cubic-bezier(.3,1.1,.4,1),opacity .4s}
+.words{flex:1 1 0;min-width:0;position:relative;overflow:hidden;-webkit-mask:linear-gradient(#0000,#000,#0000);mask:linear-gradient(#0000,#000,#0000);transition:flex-grow var(--move),opacity var(--move)}
 .nolyrics .words{flex-grow:0;opacity:0;pointer-events:none}
-.words div{position:absolute;top:50%;left:0;right:0;opacity:0;transition:transform .7s cubic-bezier(.3,1.05,.4,1),opacity .25s}
-.words div.on{opacity:1;transition:transform .7s cubic-bezier(.3,1.05,.4,1),opacity .5s .2s}
-.stage .words button{display:block;width:100%;padding:calc(20*var(--l)) calc(100*var(--l)) calc(20*var(--l)) calc(20*var(--l));font-weight:700;font-size:calc(40*var(--l));line-height:1.19;opacity:.35;transition:opacity .4s,filter .4s}
+.words div{position:absolute;top:calc(50% - 75*var(--u));left:0;right:0;opacity:0;transition:opacity .25s}.narrow .words div{top:50%}
+.words div.on{opacity:1;transition:opacity .5s .2s}
+.stage .words button{display:block;width:100%;padding:calc(20*var(--l)) calc(100*var(--l)) calc(20*var(--l)) calc(20*var(--l));font-weight:700;font-size:calc(40*var(--l));line-height:1.19;opacity:.35;transition:opacity .4s ease-in-out,filter .4s ease-in-out}
 .stage .words button:active{transform:none}
 .stage .words button.on{opacity:1}
 .stage .words button:not(.on):hover{opacity:.8;filter:none!important}
 .fill{color:#0000;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(90deg,#fff calc(var(--p)*(100% + 1.1em) - 1.1em),#ffffff52 calc(var(--p)*(100% + 1.1em)));padding:.1em 0;margin:-.1em 0;-webkit-box-decoration-break:clone}
 .panel{box-sizing:border-box;width:332px;padding:20px;border-radius:22px;background:linear-gradient(160deg,#ffffff14,#fff0 40%),#0000004d;backdrop-filter:blur(28px) saturate(1.8);-webkit-backdrop-filter:blur(28px) saturate(1.8);box-shadow:inset 0 1px 0 #ffffff47,inset 0 0 0 .5px #ffffff38,inset 0 -1px 0 #ffffff14,0 16px 40px #0005;color:#fff;font-size:13px;line-height:1.2;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .stage .panel{position:absolute;top:16px;right:16px;transform-origin:top right;transform:scale(var(--z))}
-.panel{transition:opacity .3s,translate .5s cubic-bezier(.3,1.1,.4,1),visibility 0s}
-.panel.shut{opacity:0;translate:24px 0;visibility:hidden;transition:opacity .2s,translate .3s,visibility 0s .3s}
+.panel{transition:opacity var(--dock),translate var(--dock),visibility 0s}
+.panel.shut{opacity:0;translate:24px 0;visibility:hidden;transition:opacity var(--dock),translate var(--dock),visibility 0s .5s}
 .app>.panel{position:absolute;top:calc(100% + 24px);width:100%;max-height:var(--room);overflow-y:auto;background:#1e1d1d;scrollbar-width:none}
 .app>.panel.shut{translate:0 24px}
 .panel section{display:flex;flex-direction:column;gap:14px;margin-top:18px}
@@ -107,11 +113,11 @@ video,canvas{display:block}
 .tip{pointer-events:none;height:24px;padding:0 9px;border-radius:12px;background:#0009;backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);box-shadow:inset 0 .5px 0 #ffffff59,inset 0 0 0 .5px #ffffff26,0 2px 8px #0003;color:#fff;font-size:12px;font-weight:500;line-height:24px;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:0}
 .tip{position:absolute;z-index:9;left:0;top:0;user-select:none;-webkit-user-select:none}
 .tip.on{opacity:1;transition:opacity .12s ease-out .5s}
-/* The time bar, as in TimelineBar.swift: thin, a small dot, both grow under the pointer. */
-.time{flex:none;width:100%;height:14px;margin:calc(18*var(--u)) 0 0}
-.time:before,.time:after{border-radius:3px;transition:height .15s ease-out}
+/* The time bar, as TimelineBar.swift draws it: 8 points high with a dot as high, 12 under the pointer. */
+.time{flex:none;width:100%;height:14px;margin:calc(20*var(--u)) 0 0}
+.stage .time:before,.stage .time:after{height:8px;border-radius:6px;transition:height .15s ease-out}
 .time:after{background:#fff9;width:calc(var(--v)*100%)}
-.time:hover:before,.time:hover:after,.time:has(input:active):before,.time:has(input:active):after{height:6px}
+.stage .time:hover:before,.stage .time:hover:after,.stage .time:has(input:active):before,.stage .time:has(input:active):after{height:12px}
 .time>i{right:0;height:12px}
 .time>i:before{width:12px;height:12px;margin-left:-6px;background:#ffffffe6;box-shadow:0 0 2px #0006;transform:scale(.667);transition:transform .15s ease-out}
 .time:hover>i:before,.time:has(input:active)>i:before{transform:none;background:#ffffffe6}

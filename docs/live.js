@@ -129,7 +129,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const look={...FRESH};
   const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden=true>${d}</svg>`;
   const LOUD=icon('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),MUTE=icon('<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>');
-  const MELT=icon('<filter id=melt x=-50% y=-50% width=200% height=200% color-interpolation-filters=sRGB><feGaussianBlur/><feColorMatrix/></filter><path/>'),NEXT='<path d="M4 6v12l8-6zM12 6v12l8-6z"/>',ROUND='<path d="M10.9 4.58A8 8 0 1 0 16.8 6.1"/><path d="M11 2.7v4l3.1-2z" fill="currentColor" stroke-width="1.2"/>',flip=d=>`<g transform="matrix(-1 0 0 1 24 0)">${d}</g>`,FIFTEEN='<text x="11.92" y="15.49">15</text>';
+  const MELT=icon('<filter id=melt x=-50% y=-50% width=200% height=200% color-interpolation-filters=sRGB><feGaussianBlur/><feColorMatrix/></filter><path/>'),NEXT='<path d="M2.52 6.65v10.7L11.85 12zM13.85 6.65v10.7L23.17 12z"/>',ROUND='<path d="M10.9 4.58A8 8 0 1 0 16.8 6.1"/><path d="M11 2.7v4l3.1-2z" fill="currentColor" stroke-width="1.2"/>',flip=d=>`<g transform="matrix(-1 0 0 1 24 0)">${d}</g>`,FIFTEEN='<text x="11.92" y="15.35">15</text>';
   const key=(name,cls,d,move="")=>`<button class="ctl ${cls}" aria-label="${name}" data-tip="${name}" data-move="${move}">${d}</button>`;
   const song=make(`<div class=song><div class=side><a class=cover target=_blank rel=noopener data-tip="Open in Apple Music" data-at=inside><i></i></a><div class=name></div><div class=artist>Don Toliver</div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div></div></div></div><div class=words></div></div>`,stage);
   const corner=make(`<div class=corner><button class=sound></button><button class=ctl aria-label=Settings data-tip=Settings>${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>')}</button></div>`,stage);
@@ -206,17 +206,24 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   }
   const hasWords=()=>look.lyrics&&!track.silent;
   function showWords(){
-    list=track.list;lines=track.lines;now=-2;
-    list.style.transition="none";place();list.offsetWidth;list.style.transition="";
+    list=track.list;lines=track.lines;now=-2;placed=null;place();
     for(const s of SONGS){s.list.classList.toggle("on",s===track);s.list.inert=s!==track}
   }
   function sing(t){
     let i=-1;while(i+1<lines.length&&lines[i+1].from<=t+.06)i++;
     if(i!==now){now=i;
-      lines.forEach((l,j)=>{const d=Math.abs(j-Math.max(i,0));l.el.className=j===i?"on":"";l.el.style.filter=j===i?"":`blur(calc(${i<0?3:Math.min(d*1.5,6)}*var(--l)*.8))`;if(j!==i)plain(l.spans)});place();}
+      lines.forEach((l,j)=>{const d=Math.abs(j-Math.max(i,0));l.el.className=j===i?"on":"";l.el.style.filter=j===i?"":`blur(calc(${i<0?6:Math.min(d*1.5,6)}*var(--l)*.8))`;if(j!==i)plain(l.spans)});place(true);}
     const l=lines[i];if(l)light(l.spans,l.starts,t,look.words);
   }
-  const place=()=>{const l=lines[Math.max(now,0)]?.el;if(l)list.style.transform=`translateY(${-(l.offsetTop+l.offsetHeight/2)}px)`};
+  let placed=null;
+  function place(moves){
+    const i=Math.max(now,0),l=lines[i]?.el;if(!l)return;
+    const y=l.offsetTop+l.offsetHeight/2,by=y-(placed??y);placed=y;list.style.transform=`translateY(${-y}px)`;
+    if(moves!==true||still||Math.abs(by)<1)return;
+    lines.forEach(({el},j)=>{el.getAnimations().filter(a=>a.id==="glide").forEach(a=>a.cancel());
+      el.animate([{transform:`translateY(${by}px)`},{transform:"none"}],{id:"glide",duration:420,delay:Math.min(Math.abs(j-(by>0?i-1:i+1))*30,300),easing:"cubic-bezier(.4,.8,.6,1)",fill:"backwards"})});
+  }
+  const controls=song.querySelector(".controls");new ResizeObserver(()=>stage.style.setProperty("--drop",controls.offsetHeight/2+"px")).observe(controls);
 
   // MARK: colors and the drifting spots
   const random=()=>[Math.random(),Math.random()];
@@ -270,10 +277,10 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     set("--u",u+"px");set("--z",z);set("--sw",sw);set("--side",Math.max(160,Math.min(hasWords()&&!(short&&docked)?550:700,(short&&docked?sw:column)*.78,narrow?500:420)));
     toL=Math.min(1,Math.max(.5,sw/1470))*look.size*u*(narrow?1.8:1);
   }
-  function show(yes){open=yes;panel.classList.toggle("shut",!yes);corner.classList.toggle("gone",yes&&!narrow);stage.classList.toggle("open",yes);onToggle?.();if(yes)onSettings?.();layout();yes?panel.querySelector("[data-a=close]").focus({preventScroll:true}):gear.focus({preventScroll:true})}
+  function show(yes){open=yes;stage.style.setProperty("--move","var(--dock)");panel.classList.toggle("shut",!yes);corner.classList.toggle("gone",yes&&!narrow);stage.classList.toggle("open",yes);onToggle?.();if(yes)onSettings?.();layout();yes?panel.querySelector("[data-a=close]").focus({preventScroll:true}):gear.focus({preventScroll:true})}
   gear.onclick=()=>show(!open);
   panel.onclick=e=>{const b=e.target.closest("button");if(!b)return;fade=.25;const{k,v,t,a}=b.dataset;
-    if(k)look[k]=k==="words"||k==="way"?v:JSON.parse(v);else if(t)look[t]=!look[t];else if(a==="reset")Object.assign(look,FRESH);else return show(false);
+    if(k)look[k]=k==="words"||k==="way"?v:JSON.parse(v);else if(t){look[t]=!look[t];stage.style.setProperty("--move","var(--words)")}else if(a==="reset")Object.assign(look,FRESH);else return show(false);
     apply()};
   panel.oninput=e=>{const r=e.target;fade=.25;if(r.dataset.r)look[r.dataset.r]=+r.value;else look.back=parseInt(r.value.slice(1),16);apply()};
   addEventListener("keydown",e=>{if(e.key==="Escape"&&open)show(false)});
@@ -323,8 +330,8 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     const k=still?1:1-Math.exp(-dt/(dragged?.025:.07));
     if(l!==toL){ // the line being sung stays where it is while the words grow
       l=!l||still||Math.abs(toL-l)<.002?toL:l+(toL-l)*(1-Math.exp(-dt/.09));
-      stage.style.setProperty("--l",l+"px");list.style.transition="none";place();
-    }else if(list.style.transition){list.offsetWidth;list.style.transition=""}
+      stage.style.setProperty("--l",l+"px");place();
+    }
     for(const r of sliders){
       const key=r.dataset.r,d=look[key]-eased[key];eased[key]=Math.abs(d)<.0005?look[key]:eased[key]+d*k;
       r.parentElement.style.setProperty("--v",((eased[key]-r.min)/(1-r.min)).toFixed(4));
@@ -357,6 +364,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   }
   // MARK: from song to song, also when one ends. As in the app, a new song blends slowly and the spots move on.
   function load(to){
+    stage.style.setProperty("--move","var(--words)");
     const first=!list;track=to;base=0;stamp=performance.now();fade=1.1;spotsA=spots;spotsB=spotsA.map(random);spotT=0;
     gone=false;soundButton.style.display="";audio.src=track.sound;
     cover.href=track.page;cover.setAttribute("aria-label",`Open ${track.name} in Apple Music`);
