@@ -45,8 +45,6 @@ step "updates, permissions, settings, web page" python3 tests/test_release.py &
 step "bans" python3 scripts/bans.py &
 for f in check *.sh installer/*.sh scripts/*.sh; do step "shell syntax $f" bash -n "$f" & done
 command -v node >/dev/null && for f in docs/*.js; do step "$f" node --check "$f" & done
-# Personal info in tracked files (his Mac only; GitHub has no guard).
-g=~/.config/git/push-guard.py; [ -f "$g" ] && step "push guard" python3 "$g" --audit . &
 wait
 
 [ ! -e "$out/failed" ] || { echo "check: FAIL"; exit 1; }

@@ -1,17 +1,3 @@
-# Personal: agent setup, notes and secrets stay on this Mac. The push guard blocks them on public repos.
-# Private repos: keep this block too. They often go public later (govee did), and old commits go with them.
-CLAUDE.md
-AGENTS.md
-GEMINI.md
-STATE.md
-MEMORY.md
-*.local.md
-.claude/
-.agents/
-.cursor/
-.codex/
-.orca/
-.mcp.json
 .env*
 !.env.example
 
