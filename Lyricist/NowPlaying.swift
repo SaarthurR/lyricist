@@ -25,6 +25,10 @@ final class NowPlaying {
         }
     }
 
+    private(set) var album: Album?
+    var wantsNews = false  // asked for in the menu
+    var showsSongs = false  // the cover is turned over
+    var albumColors = StageView.restingColors
     private(set) var volume = 1.0
     private(set) var isShuffling = false
 
@@ -41,6 +45,7 @@ final class NowPlaying {
     @ObservationIgnored private var following: Task<Void, Never>?
     @ObservationIgnored private var settling: Task<Void, Never>?
     @ObservationIgnored private var confirming: Task<Void, Never>?
+    @ObservationIgnored private var findingAlbum: (song: String, task: Task<Void, Never>)?
     @ObservationIgnored private var beforeMute = 0.5
     @ObservationIgnored private var observers: [Any] = []
 
@@ -110,12 +115,15 @@ final class NowPlaying {
         loading?.cancel(); following?.cancel(); settling?.cancel()
         isPlaying = false
         (song, artwork, movingCover, lines, lineIndex, hasLyrics) = (nil, nil, nil, [], nil, false)
+        album = nil
     }
 
     private func load(_ next: Song) {
         if song?.album != next.album || song?.artist != next.artist { movingCover = nil }
         song = next
         (lines, lineIndex) = ([], nil)
+        if album?.songs.contains(where: { $0.id == next.id }) == false { album = nil }
+        if showsSongs { loadAlbum() }
         loading?.cancel(); following?.cancel(); settling?.cancel()
         settling = Task {
             guard (try? await Task.sleep(for: .seconds(2))) != nil else { return }
@@ -139,6 +147,22 @@ final class NowPlaying {
             let video = await player.movingCover(for: next)
             if !Task.isCancelled { movingCover = video }
         }
+    }
+
+    func loadAlbum() {
+        guard let song, album == nil, findingAlbum?.song != song.id else { return }
+        findingAlbum?.task.cancel()
+        findingAlbum = (song.id, Task {
+            let found = await player.album(of: song)
+            guard !Task.isCancelled else { return }
+            if found != nil { findingAlbum = nil }  // no luck: not again for this song
+            if self.song == song { album = found }
+        })
+    }
+
+    func play(_ entry: Album.Entry, in album: Album) {
+        player.play(entry, in: album)
+        if isDemo { refresh() }
     }
 
     // MARK: Following the song

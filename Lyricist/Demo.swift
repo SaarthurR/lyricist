@@ -24,13 +24,24 @@ final class Demo: Player {
 
     private static let launched = Date.now
     private var startedAt = Demo.launched - (Demo.script?.startMS ?? 0) / 1000, heldMS: Double? = nil
-    let song: Song? = Song(id: "demo", title: script?.title ?? "Porch Light", artist: script?.artist ?? "The Folded Paper", album: "Demo")
+    private(set) var song: Song? = Song(id: "demo", title: script?.title ?? "Porch Light", artist: script?.artist ?? "The Folded Paper", album: "Demo")
     let durationMS = script?.durationMS ?? 52_000
     var isPlaying: Bool { heldMS == nil }
     var positionMS: Double? { heldMS ?? (Date.now.timeIntervalSince(startedAt) * 1000).truncatingRemainder(dividingBy: durationMS) }
     var volume = 0.7, isShuffling = false
     func artwork() async -> NSImage? { Demo.coverPath.flatMap(NSImage.init(contentsOfFile:)) }
     func movingCover(for song: Song) async -> URL? { UserDefaults.standard.string(forKey: "demoVideo").map { URL(filePath: $0) } }
+    func album(of song: Song) async -> Album? {
+        let titles = [song.title] + Demo.words.prefix(11).map(\.capitalized)
+        return Album(id: "demo", title: "Letters by the River", songs: titles.enumerated().map {
+            .init(id: $0 == 0 ? "demo" : "demo\($0)", title: $1, durationMS: 150_000 + Double($0 * 7919 % 97) * 1000, isPlayable: true)
+        })
+    }
+    func play(_ entry: Album.Entry, in album: Album) {
+        song = Song(id: entry.id, title: entry.title, artist: song?.artist ?? "", album: "Demo")
+        startedAt = .now
+        if heldMS != nil { heldMS = nil }
+    }
     func togglePlayback() {
         let now = positionMS ?? 0
         if heldMS == nil { heldMS = now } else { heldMS = nil; startedAt = .now - now / 1000 }

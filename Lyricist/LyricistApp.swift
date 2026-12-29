@@ -2,6 +2,11 @@ import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        guard SmallWindow.shared.isOpen else { return true }
+        SmallWindow.shared.close()
+        return false
+    }
 }
 
 @main
@@ -20,12 +25,16 @@ struct LyricistApp: App {
                 .environment(now)
                 .environment(updater)
                 .frame(minWidth: 720, minHeight: 520)
-                .task { now.refresh() }
+                .task {
+                    now.refresh()
+                    if UserDefaults.standard.bool(forKey: "small") { SmallWindow.shared.open(now, inPlaceOf: StageView.window) }
+                }
         }
         .defaultSize(width: 1280, height: 800)
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(after: .appInfo) { Button("Check for Updates…") { updater.check() } }
+            CommandGroup(after: .appInfo) { Button("What's New") { now.wantsNews = true }.disabled(now.song == nil) }
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") { settingsOpen.toggle() }.keyboardShortcut(",")
             }
@@ -43,6 +52,12 @@ struct LyricistApp: App {
                 Divider()
                 Button(look.showLyrics ? "Hide Lyrics" : "Show Lyrics") { look.showLyrics.toggle() }.keyboardShortcut("l", modifiers: [])
                 Button(look.showCover ? "Hide Cover" : "Show Cover") { look.showCover.toggle() }.keyboardShortcut("c", modifiers: [])
+                Button(now.showsSongs ? "Show the Cover" : "Show the Album's Songs") { now.showsSongs.toggle(); now.loadAlbum() }
+                    .keyboardShortcut("a", modifiers: []).disabled(!look.showCover || now.song == nil)
+                Button(SmallWindow.shared.isOpen ? "Big Window" : "Small Window") {
+                    SmallWindow.shared.isOpen ? SmallWindow.shared.close() : SmallWindow.shared.open(now, inPlaceOf: StageView.window)
+                }
+                .keyboardShortcut("m", modifiers: [])
             }
         }
     }

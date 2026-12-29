@@ -44,6 +44,9 @@ struct Look: DynamicProperty {
     @AppStorage("glowReaction") var glowReaction = 0.11
     @AppStorage("glowSnap") var glowSnap = 0.635  // how fast the glow lets go after a hit; past this it turns into a spike (GlowMotion.spikesFrom)
 
+    @AppStorage("newsSeen") var newsSeen = 0  // the build whose new features were shown last
+    @AppStorage("turnHints") var turnHints = 0  // how often the cover showed that it turns; turning it once is enough
+
     var glowMove: GlowMove {
         get { glowAmbient ? .ambient : glowFollows }
         nonmutating set { if newValue == .ambient { glowAmbient = true } else { (glowFollows, glowAmbient) = (newValue, false) } }
