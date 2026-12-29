@@ -14,7 +14,7 @@ const SONGS=[{
   beat:Uint8Array.from(atob("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD9/////7TYhjt1SwBELgAAAAAAABwABgBLKQAEAAAtGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////9n/t8yOi4AVVgAWAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////532w0uhgApDRgAAAAADAAB1VwAAAAA/JwAkCQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADr/////////5uPLfZ4XVAAiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////+L/4HK7jhxaRQAAEwAAJwBbcwBZAAA2GwApGgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABy/////////9zzcLJFfCkyLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////////2IrToDOEdQAWLAAADzcAPgBmNgAtHQA5HgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4////////8P/i8Z+ikoAJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////5ryx2y1lSlYZQAADgAAGAB9SQAAAAAwFwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/////////lpsWxoqYmMgA="),c=>c.charCodeAt(0)),
   swell:Uint8Array.from(atob("BxMcICMoKy0vLy8vLy4vLy8vLzAwMDZrsuP///j3+fLs4tfR9f//////////9OXZ0drx9vn/+/bw7Obf2NPNxLmuo5mRioF4cWt7nKiloJybmJCLhYB+iI6Um6Gjop6blpGKi6KrqKy0tbOuqKSemJGJgXpya2ReWFJNR0trjau1tK+pop2cmJGQnaWjoaKioaWinJaOhn95dG5oYVtVUEpFRV11h5WgpKSjoZ+blZKYpbCxsLCwr6ymoJ2al5ORjYZ/d3SDjY+NiYaLoqeloZuWkYyFfnl0bWhkYV1aZ2tpZmJeXYCdq6yopqekoJyWkKOysrGurKuoo5yVkI2On6+9w8fFwb+8urmzq6KcmJONiIWCgH98eX+Tqrm8tKqmoZmPhoGDlaakp6avwMG9ta2qsbrBvrm0sK6trKuoo56XjoV9eXl0bWdhW1hndIKVnJ2hnJWQjo2Kh4uNioiIiYqIhoWBfXp1b2hiXVhUUFJWXnB7enl3dXRycG5sa2djZGZmZGJhZW5zcnBub3Fva2dgWlZSTUhnrMTg+f////////////////728fXv5+Xi4N7c2NTRzsrHw7+6ta+mmYyAdWtiWlJLRT86NzUxLSklIyYkIB4bHElcaHeIkJmboaChoaCgn52al5SVkYR5b2ZdVU5HQTw3Mi4qJiMgMlZhb4GNlpygoqOjo6KhoJ6bmJuqpaKjpqetrqyrqainpqOhnZqWjYJ3bWRbU0xGQDs2MS8tKSYjIB4gHhsZFx5KWWN2gY2Sl5mbnJybm5mXlJGNjoh8cmhfV1BJQz04My8rJyQhHjpZYHKAi5OYm5yenp2dnJqYlZKWoJuZnJ6gqaqpqKalpKKgnZqWk4p/dGphWVFLRD45NDAwLSkmIyAeIB0bGRciS1didICKkZaXmZmamZmXlJKOjIuEeG5lXFVOR0E7NjIuKiYjIB09VmBwfomQlZiampqampmXlZKOlZ2Zl5qcoKampKOioaCfnZqXlJCGe3BnXlZPSEI9NzMvNTg3My8sLSsoJCEeLlZjdH+JkJWVmJiZmJudnZyalpWXjYF3bWReXFlUTUdEQj05NTMxU2hyfoyVm5+hoKGhoJ+fnpuXlJyjn6Cfn6GqqqmopqWlo6CdmpWRi4F4bmhlYlxVTkdBPUdHRUQ/O0JIRUE8N0ZiaHB9g4uQlZaVlJOTlJU="),c=>c.charCodeAt(0)),
   colors:[0xb3a6a4,0x7c7a70,0x43403f,0x8e8a85,0x5d5452],glow:[0xfffcfb,0xedebea,0xdbd9d8,0xcccac9],
-  paper:"#f4f4f3",ink:"#18181a",  // the page around the app
+  paper:"#f4f4f3",  // the page around the app
 },{
   name:"DEEP IN THE WATER",cover:"deep-in-the-water.jpg",
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a3/e6/2a/a3e62a65-1bb5-b532-0282-efe810eec627/mzaf_2654581955484214953.plus.aac.p.m4a",
@@ -25,7 +25,7 @@ const SONGS=[{
   beat:Uint8Array.from(atob("////////xtA4rDWDH1JPAgAAHCsAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAD//76HqcenF8N5gW1bbQCXb106KyEAAAAAEy8iAAAAKUEtAAAvMiIAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAH3//5l2wbxhAAAAAAAA/////zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAspQzkiAAAAHyIeBhYAACwuIxIOBwArCC8sHxcAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAXHBEGCgAAAAsACAAA////tzYAAAAAAAAAAAAA///uroAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYkHhIBAAAhECUdCgAAABoNAAAAAAAUDwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALYYB4Zi0tIwAAAAAAAMr////VfgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZEQbFRYlABUvDw8ABwAAAwoAAgoIAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK0QsHAApCxsAAA4ACgBWAB8AFxQkHgAwACUAAAAAEQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADXiyVxlhIACWoU9XRdTQESAbldCMRQAAAAAGTEtAAAkOSQDAAAlODMAAAAAAAAAAAAAAAAAAAALAAAAAAAAAAAAAP//pFymq6EAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACRQUD4bAgArJywBHRcAADc5LhgUDQAzNDYAKiMAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAoFJRwVAAAACREAAQD////gsAAAAAAAAAAAAAD///+z0QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADSkpHQsAAAo0NyoTDwAAHw4SAAAAAAAfEQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQboyJcTQfAAAAAAAAAP////+4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXaUgbFyUSADYaGQoACAABCwIIAQsAACEAAAAAAAAAAAA="),c=>c.charCodeAt(0)),
   swell:Uint8Array.from(atob("FWuy4//////////////////////////////////78+/s6ujl4dvW0MrMz8/NysS9tKuimo+Li4qHg397e5KfoaGfnJaVl5eWlJORlZucm5iVkpGRkZCNjo+Wm5yenZmXlpeWkoyHgHt7eXh6enp5dXFsaWRdV1RibnJ+hYmSjomDe3Nqotj+//////ju4NTIu6+knpiUkIyHgH14cWxsbW1vcnFvbGdjXVhYV1lXVVJRUFBOTkxKSEdIS0xNTUxRX2NoaWhueHl5eHd1c3iAf3x6eXd3dXNwbWlkYmhmY2praWdnY19kZWBrseP/////9OXYx7eqnZGf1O////3r2s2/s6iflIqEf3l0b2tlYV1YV1lZWFZWUk1IREE9Pz88OTYyLzk/RkpJSEVFQj88Ojg2NDc9Pj06ODY+Pz47ODUzMS8uLCwrKi81NDMyMC0qLCwqLTQyMjAuLC0sKSYjIycnJygnLS4rKSckIDd9nrnEvq+im5KKgnpxaGJeWldTUExKSEVDR0hJSlBOSkZBPjs3NjQzMCwpKzc7PT49PTw8QEZFQ0A+PD0+PTw6OTs8Pj8+Pj08Oz4+P0A/Pj07OTg1Mi8sKikpKSwsLTI2Nzc4NzQ2Ozs6Ojs7PDw8PDs6ODU0Njg5Ojo7Ozs6Ojk4NzY0MzEvLS0wMjIxMC4rKCUiHxwaGhsiLzU4ODYyMDAwLy0sKyotLy8vLi4tNj4/QUBCQkJBRU5UWFlaWFZTUU5LSEhKSUhGQ0ZFQ0JAPj06NjIwLy0sLTM+P0RGQ0BGR0VFQ0FLgp+2xcK3q6OYjIR8c2tkXlhTTklEQD05NTIvLCkrKickIR8dIS01NDIuKyclJCMiISAfHiMqMjg4NjU9SU9PTk1QUU5NTk9RU1laWVdWVlVVVlZSTklFSEpIR0hGQkVKSU5ZXF19tMzh5N/SxLqwpp2VjYepxdLW18/As6eckomBeXJqY1xWUEtIRUI+OjczLy4rJyQhHhwbHh0cHBsaGBcWFRUXHiQsKyopKCgnJicsMTU2NTtAPjo3NjQyMC0rKCYlIyQmJycmJCIkJyUjKCclIyEeHBoYFhQTExQVFRUYHx0aGBYUE1GInri4rp+WjYJ4b2dgWVNOSUQ/Ozc2MzAuKykmJSYjIiQkIyEiJiYqKSclLC4tLCsrKikpLC4tLSwsLC0tKyopLTUzMS4="),c=>c.charCodeAt(0)),
   colors:[0xa37a2d,0x235b63,0xa6b2b9,0x8b9b9b,0x6c8686,0x507679,0x003947,0x081819],glow:[0x0e2f3b,0x5b7478,0x565137,0xa07b41],
-  paper:"#d6e4e6",ink:"#0c313a",
+  paper:"#e2ebec",
 },{
   name:"BANDIT",cover:"bandit.jpg",
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ff/d0/f2/ffd0f28b-7ac2-39d4-80a4-1d837b786f43/mzaf_2623561114685478443.plus.aac.p.m4a",
@@ -36,7 +36,7 @@ const SONGS=[{
   beat:Uint8Array.from(atob("tndPin+BLD5DAHP//3gAAAAAAAAAAAAA////wHBuNy0ACS4ACgAAAAAAAAAAk5xwGjEADwAAAAAAAAAAAAAAAAAArjZzPAAWNwAAAAAJAABuFTwAGgAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////21viTJjLxAAAAAAAAAAxapYRnWAAAAABQAAAAAAAAAAAAAAt5YeaF0IAAAVFAAAAABtPw0mBBUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA///////1spiIMHpGNhwAAAAAAAAA3amdiGFJBwAAAAAAAAAAAAAAAAAAvIYjZ1UAFAAAAAAAAACENUcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////K84Aeejw6MQAAAAAAAAAA/IqBU3MXAAAJAAAAAAAAAAAAAACBu2kXNVITAAAoBgAAAGpNTi0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////9ruiWKhbVQ5ARsAAAAAAAB01qJhlSVgAAAAAAAAAAAAAAAAAADgi3iJIAAgFwAAAAAAAGg9AAAAABEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////8//2c2lwS1MSGAAAAAAAAAD/vGKOF2kAAAAAAAAAAAAAAAAAAADdl0caUzsAAAANDwAAAGFOAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD////////ToIGhfkNhIx4CAAAAAADsnptKfREqAAAAAAAAAAAAAAAAAADoi2QkYAkKEgAAAAAAAFMOTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////brmVj5cIEIJAAAAAAAAAAD7wHeQVVoAAAAAAAAAAAAAAAAAAI7VlhUhUFUAAAARAAAAMGhWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),c=>c.charCodeAt(0)),
   swell:Uint8Array.from(atob("Cjlkjqi8uri3xvH////////////////////////////////////////////////////////58+zm39jRycG5squlsLm6uri3trSxr6yqp6StsbCysK+tqqekoJ2ZlpGNiIN9eHRwa2ZhXFZTUlBLR0M+Ojg0MS0qJiQiIB8eGxkXFRMSEA8NMF96h4+XlpeXlJKQjYqFgn14dXFugI2Uk5aYl5aVkpCMioeEgHx3c21uiZKXnJ2dm5qamZeTkZSlp6uqqaimo6GdmpaSjYmFgHx2cW1pZWFcVlBOTUlFQj46NjMwLSomIyAgHhwaGBYVFBMSExIQO15ygomJiouKiIWDgX59eXZybmtrg46VmZuamZiVk4+NiYaCf3p2cWxxh42TlpaWlJORkI6LiIyYnaCfnZuZl5SRjoqHhIB9eHRvamZiXlhTTUpIR0I9OTQwLSonJSIfHBsaGBYUEhEQDg0MCwoUSGV8iIiLjIyLiYeFgYB+e3dybmpviI6RlJSTkpGPjIqGg4B9eXZxbGd0iI6TlZSUkpKRkI6LiZKfo6SjoqGem5mWk4+NioeCfXh1cWtlYFpUTklEPjk0MCwoJSIfHBoYFhQSEA8ODQwSERAODQwdT26Bh4qMi4uJh4WDgX58eHNva2dyho2UlpuamZeUkY6Lh4SAfHhzbml8j5ecnJubmpiWlJKRj5qgoJ+dnJqZl5WSjouGgn15dXNva2VhXFZQSkhLSERAOzg0MS0qJiMgHh0bGRcVExIREA4NDAssXXeEioyNjYyKiIWEgX99eXZyb2p9kJmboJ+enJqXlZGOioeDfnp0b2yJl5yeoaGgnp2cm5eTk6SprKqopqSgnpqXk5CMiYWAe3VxbGhjXVdSTUxLR0I/OjUxLionJCEeHBkXFRMSEA8NDAsLCgo1W3B+hIaIh4eFhIJ/fHl2c3Buamd6io+VlpaVlJKPjIqHhIF9enZxa26JlJmdnp6dm5mYlZKPkZ+kpKSioJ6bmJWSjouIhIB7dnJuamVhXFZQTExNSkdEQj04NTEuKiclJCMgHRsZFxUTERAODRNEZX2IjI6NjYuJiIWDgX17dnJva2+Ikp2goqGgnpuXlJGNioaBfHZxa3SRmJyfo6OioJ6dmpeTmqiqqqimpKGenJiVkY6LhoF8eHRwa2VgW1VPTUtJR0VDQT46NTEtKiclIyE="),c=>c.charCodeAt(0)),
   colors:[0x6f4415,0x231600,0xc4b9a8,0xae9d8b,0x976d42,0x835c30,0x7a2e00,0x512c00],glow:[0x7a583b,0x9d7a5a,0x5f1a07,0xf7ecde],
-  paper:"#f0dfcc",ink:"#54200c",
+  paper:"#f4e8dc",
 }];
 const FRAG=`#version 300 es
 precision highp float;precision highp int;
@@ -124,7 +124,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   if(!draw){ // no WebGL 2: the film instead
     canvas.replaceWith(make(`<video src=preview.mp4 poster=preview.jpg muted loop playsinline ${still?"":"autoplay"}>`));return{resize(){},calm(){}};
   }
-  let track=SONGS[0],fade=.25;  // how slowly the colors change: a pick in the settings is quick, a new song is not
+  let track=SONGS[0];
   const FRESH={lyrics:true,words:"smooth",size:1,back:-1,drift:20,glow:true,way:"beat",move:.6,style:0,amount:.34,reach:.34,react:.28,snap:.635};
   const look={...FRESH};
   const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden=true>${d}</svg>`;
@@ -227,10 +227,12 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
 
   // MARK: colors and the drifting spots
   const random=()=>[Math.random(),Math.random()];
-  let spotsA=Array.from({length:8},random),spotsB=spotsA.map(random),spotT=0,spots=spotsA;
+  let spotsA=Array.from({length:8},random),spotsB=spotsA.map(random),spotT=0,spots=spotsA,moving=false;
   const eight=c=>Array.from({length:8},(_,i)=>c[i%c.length]);
   const target=()=>({back:eight(look.back<0?track.colors.map(rgb):shades(look.back)),col:look.back<0?track.glow.map(rgb):lit(look.back)});
-  let shown=target();
+  let shown=target(),before=shown,began=-1e4,over=1;
+  const NEW=5;  // BackgroundView.swift: a new song blends for 5 s and starts slowly, a pick in the settings takes 1 and starts at once
+  const blend=seconds=>{before=shown;began=performance.now();over=seconds};
   const ease=(a,b,k)=>a.map((c,i)=>c.map((v,j)=>v+(b[i][j]-v)*k));
 
   // MARK: settings, the same ones as the app
@@ -279,10 +281,10 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   }
   function show(yes){open=yes;stage.style.setProperty("--move","var(--dock)");panel.classList.toggle("shut",!yes);corner.classList.toggle("gone",yes&&!narrow);stage.classList.toggle("open",yes);onToggle?.();if(yes)onSettings?.();layout();yes?panel.querySelector("[data-a=close]").focus({preventScroll:true}):gear.focus({preventScroll:true})}
   gear.onclick=()=>show(!open);
-  panel.onclick=e=>{const b=e.target.closest("button");if(!b)return;fade=.25;const{k,v,t,a}=b.dataset;
+  panel.onclick=e=>{const b=e.target.closest("button");if(!b)return;const{k,v,t,a}=b.dataset;if(k==="back"||a==="reset")blend(1);
     if(k)look[k]=k==="words"||k==="way"?v:JSON.parse(v);else if(t){look[t]=!look[t];stage.style.setProperty("--move","var(--words)")}else if(a==="reset")Object.assign(look,FRESH);else return show(false);
     apply()};
-  panel.oninput=e=>{const r=e.target;fade=.25;if(r.dataset.r)look[r.dataset.r]=+r.value;else look.back=parseInt(r.value.slice(1),16);apply()};
+  panel.oninput=e=>{const r=e.target;if(r.dataset.r)look[r.dataset.r]=+r.value;else{blend(1);look.back=parseInt(r.value.slice(1),16)}apply()};
   addEventListener("keydown",e=>{if(e.key==="Escape"&&open)show(false)});
   // A click anywhere else closes them too, and still does its own job. A drag that ends outside is not a click.
   let press=null;addEventListener("pointerdown",e=>{press=panel.contains(e.target)||gear.contains(e.target)?null:e},true);
@@ -350,8 +352,8 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     const slow=still?1:1-Math.exp(-dt/.3);const calms=look.way==="ambient";ambient=mix(ambient,+calms,slow);if(!calms){swells=mix(swells,+(look.way!=="beat"),slow);flows=mix(flows,+(look.way==="flow"),slow)}speed=mix(speed,calms?still?0:look.move:1,slow);flowT+=dt*speed;if(playing&&!held&&time()>=track.length)skip(1);const t=time(),b=Math.min(track.beat.length-1,Math.floor(t*30));
     const kick=REST+(1-REST)*hear(playing?track.beat[b]/255:0,eased.react,eased.snap,dt),size=HUSH+(1-HUSH)*(playing?track.swell[b]/255:0),heard=mix(kick,size,swells),beat=mix(heard,breath(flowT),ambient),music=mix(eased.react,.45+.55*eased.react,swells);
     const want=look.glow&&(playing||calms)?1:0;on+=(want-on)*(1-Math.exp(-dt/(want>on?.65:1.15)));
-    if(look.drift&&!still){spotT+=dt/look.drift;if(spotT>=1){spotT=0;spotsA=spotsB;spotsB=spotsA.map(random)}const k=spotT*spotT*(3-2*spotT);spots=ease(spotsA,spotsB,k)}
-    const goal=target(),k=1-Math.exp(-dt/fade);shown={back:ease(shown.back,goal.back,k),col:ease(shown.col,goal.col,k)};
+    const drift=moving?NEW:look.drift;if(drift&&!still){spotT+=dt/drift;if(spotT>=1){moving=false;spotT=0;spotsA=spotsB;spotsB=spotsA.map(random)}const k=spotT*spotT*(3-2*spotT);spots=ease(spotsA,spotsB,k)}
+    const goal=target(),p=Math.max(0,Math.min(1,(n-began)/1000/over)),k=over===NEW?p*p*(3-2*p):1-(1-p)**2;shown={back:ease(before.back,goal.back,k),col:ease(before.col,goal.col,k)};
     const v={t:flowT,halo:ambient*.5,flows:flows*(1-ambient),trail:trail(heard,dt),at:spots,...shown};
     if(!calm||turn++%2)draw({...v,...eased,react:mix(music,CALM,ambient),beat,on:still?1:on,share});
     sing(t);showTime(t,dt);singPicture(n);stage.classList.toggle("rest",playing&&!open&&(heard>0||gone)&&n-moved>3000);
@@ -365,15 +367,17 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   // MARK: from song to song, also when one ends. As in the app, a new song blends slowly and the spots move on.
   function load(to){
     stage.style.setProperty("--move","var(--words)");
-    const first=!list;track=to;base=0;stamp=performance.now();fade=1.1;spotsA=spots;spotsB=spotsA.map(random);spotT=0;
+    const first=!list;track=to;base=0;stamp=performance.now();if(!first){blend(NEW);spotsA=spots;spotsB=spotsA.map(random);spotT=0;moving=true}
     gone=false;soundButton.style.display="";audio.src=track.sound;
     cover.href=track.page;cover.setAttribute("aria-label",`Open ${track.name} in Apple Music`);
-    const name=song.querySelector(".name");name.textContent=track.name;
+    const name=song.querySelector(".name"),was=[...name.children],title=make(`<span>${track.name}</span>`,name);
     const picture=make(`<b style="background-image:url(${track.cover})"></b>`,art),old=[...art.children].slice(0,-1);
     if(!first&&!still){
-      picture.animate([{opacity:0,transform:"scale(.97)"},{opacity:1,transform:"none"}],{duration:600,easing:"ease-in-out"}).onfinish=()=>old.forEach(o=>o.remove());
-      name.animate([{opacity:0},{opacity:1}],{duration:350,easing:"ease-in-out"});
-    }else old.forEach(o=>o.remove());
+      picture.animate([{opacity:0,transform:"scale(.97)"},{opacity:1,transform:"none"}],{duration:600,easing:"ease-in-out"});
+      for(const o of old)o.animate([{opacity:0,transform:"scale(.97)"}],{duration:600,easing:"ease-in-out",fill:"forwards"}).onfinish=()=>o.remove();
+      title.animate([{opacity:0},{opacity:1}],{duration:350,easing:"ease-in-out"});
+      for(const w of was){w.className="was";w.animate([{opacity:0}],{duration:350,easing:"ease-in-out",fill:"forwards"}).onfinish=()=>w.remove()}
+    }else[...old,...was].forEach(o=>o.remove());
     panel.querySelector('[data-v="-1"] i').style.background=`linear-gradient(135deg,${track.colors.slice(0,3).map(n=>css(rgb(n)))})`;
     showWords();apply();onSong?.(track);
   }

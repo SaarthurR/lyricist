@@ -1,7 +1,7 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Lyricist</title><link rel=icon href=icon.png><meta name=description content="A beautiful, minimal music player for Spotify on your Mac."><link rel=stylesheet href=page.css>
 <style>
-:root{--paper:#f4f4f3;--ink:#18181a}
+:root{--paper:#f4f4f3}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none}body{background:var(--paper)}
 main{-webkit-tap-highlight-color:transparent;position:relative;height:100svh;overflow:hidden}
 h1{position:absolute;top:0;left:0;width:100%;text-align:center;line-height:1.2;letter-spacing:-.05em;padding-right:.08em;white-space:nowrap;will-change:transform,opacity,filter}
@@ -15,7 +15,7 @@ h1 i{position:absolute;pointer-events:none}
 </div></div></main>
 <script src=metal.js></script><script src=live.js></script><script>
 const still=matchMedia("(prefers-reduced-motion: reduce)").matches,h=document.querySelector("h1"),app=document.querySelector(".app"),stage=document.querySelector(".stage");
-const live=Lyricist(stage,{still,onSettings:()=>go(1),onToggle:()=>size(true),onSong:s=>{for(const k of["paper","ink"])document.documentElement.style.setProperty("--"+k,s[k])}});
+const live=Lyricist(stage,{still,onSettings:()=>go(1),onToggle:()=>size(true),onSong:s=>{document.documentElement.style.setProperty("--paper",s.paper)}});
 
 // Two resting places: 0 = the name, 1 = the app. A pull moves with the fingers, then gets heavier; far enough, it lets go to the other one.
 const FAR=420,QUIET=160; // px of scroll that commits; ms without scroll that counts as letting go
