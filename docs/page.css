@@ -28,6 +28,7 @@ video,canvas{display:block}
 /* CoverCard.swift: two faces, darker and with a sweep of light on edge. */
 .face{pointer-events:auto;transform:translateZ(.5px);position:absolute;inset:0;border-radius:inherit;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 calc(12*var(--u)) calc(48*var(--u)) #0005;color:inherit;text-decoration:none;font-style:normal}
 .face:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:var(--edge,0);background:linear-gradient(115deg,#0000 25%,#ffffff59 50%,#0000 75%),#00000080}
+.cover i:not(.turned)>.back,.turned>.face:not(.back){visibility:hidden} /* Safari shows the back through the front */
 .back{transform:rotateY(180deg) translateZ(.5px);overflow:hidden;background:#292929;container-type:size;--k:max(.6px,100cqw/550)}
 .stage .back>b{inset:-15%;border-radius:0;filter:blur(calc(88*var(--k))) saturate(1.35) brightness(.58);will-change:transform}
 .back:before{content:"";position:absolute;z-index:1;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px #ffffff26,inset 0 1px 0 #ffffff30}

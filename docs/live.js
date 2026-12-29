@@ -408,7 +408,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     if(grab&&!down&&n-wheeled>90)release();
     if(still&&!grab)angle=goal;
     else if(!grab&&(angle!==goal||spin)){const w=2*Math.PI/spring[0];for(let t=dt;t>0;t-=.004){const s=Math.min(t,.004);spin+=(w*w*(goal-angle)-2*spring[1]*w*spin)*s;angle+=spin*s}if(Math.abs(goal-angle)<.05&&Math.abs(spin)<.5){angle=goal;spin=0}}else spin=0;
-    const over=facing(angle);if(over!==isBack){isBack=over;art.inert=over;rear.inert=!over}
+    const over=facing(angle);if(over!==isBack){isBack=over;art.inert=over;rear.inert=!over;card.classList.toggle("turned",over)}
     if(!aim&&!card.style.transform&&!angle)return;
     most+=((isBack?1.5:7)-most)*(1-Math.exp(-dt/.15));
     const w=2*Math.PI/(aim?.35:.6),z=aim?.8:.7,to=aim??[0,0];
