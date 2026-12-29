@@ -6,8 +6,8 @@ import SwiftUI
 final class NowPlaying {
     enum Link { case notInstalled, notRunning, unasked, denied, ready }
 
-    /// Lines and words are shown this much ahead of the player, so they land with the voice.
-    static let leadMS = 400.0
+    /// Lines and words are shown this much ahead of the player. 400, from Lyric Fever, covered its slow scroll and lit words early.
+    static let leadMS = 100.0
 
     let player: Player
     private(set) var link = Link.notRunning
