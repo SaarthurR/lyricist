@@ -27,6 +27,7 @@ enum GlowMove: String, CaseIterable {
 /// Everything settings can change. Saved as it changes.
 struct Look: DynamicProperty {
     @AppStorage("showLyrics") var showLyrics = true
+    @AppStorage("showCover") var showCover = true
     @AppStorage("wordStyle") var wordStyle = WordStyle.smooth
     @AppStorage("lyricSize") var lyricSize = 1.0
     @AppStorage("background") var background = BackgroundColor.album  // 0xRRGGBB, or the album's colors
@@ -36,6 +37,7 @@ struct Look: DynamicProperty {
     @AppStorage("glowAmbient") var glowAmbient = false  // the picked style over a soft halo, moving by itself instead of with the music
     @AppStorage("glowFollows") var glowFollows = GlowMove.breathe
     @AppStorage("glowDrift") var glowDrift = 0.6  // how fast Ambient moves, 0 = still
+    @AppStorage("glowSpeed") var glowSpeed = 1.0
     @AppStorage("glowStyle") var glowStyle = GlowStyle.wave
     @AppStorage("glowAmount") var glowAmount = 0.34
     @AppStorage("glowReach") var glowReach = 0.34
@@ -47,9 +49,14 @@ struct Look: DynamicProperty {
         nonmutating set { if newValue == .ambient { glowAmbient = true } else { (glowFollows, glowAmbient) = (newValue, false) } }
     }
 
+    var layout: StageLayout {
+        get { StageLayout(cover: showCover, lyrics: showLyrics) }
+        nonmutating set { (showCover, showLyrics) = (newValue.hasCover, newValue.hasLyrics) }
+    }
+
     /// Back to the values above. The glow stays on or off: that is a permission, not a taste.
     func reset() {
-        for key in ["showLyrics", "wordStyle", "lyricSize", "background", "drift", "glowAmbient", "glowFollows", "glowDrift", "glowStyle", "glowAmount", "glowReach", "glowReaction", "glowSnap"] {
+        for key in ["showLyrics", "showCover", "wordStyle", "lyricSize", "background", "drift", "glowAmbient", "glowFollows", "glowDrift", "glowSpeed", "glowStyle", "glowAmount", "glowReach", "glowReaction", "glowSnap"] {
             UserDefaults.standard.removeObject(forKey: key)
         }
     }

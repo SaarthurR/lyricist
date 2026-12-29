@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Song timeline: elapsed · thin bar · remaining. Drag or click the bar to seek.
 struct TimelineBar: View {
-    var hidesRemaining = false  // the volume slider stands there
+    var hidesRemaining = false
     @Environment(NowPlaying.self) private var now
     @State private var dragFraction: Double?
     @State private var hoverX: CGFloat?

@@ -13,7 +13,7 @@ private final class AudioRing {
     var cursor = 0
     var total = 0
     var lastRead = 0
-    var gain: Float = 1
+    var volume: Float = 1
     init() { storage.initialize(repeating: 0, count: 8192); rightStorage.initialize(repeating: 0, count: 8192) }
     deinit {
         storage.deinitialize(count: 8192); storage.deallocate()
@@ -43,13 +43,13 @@ private final class AudioRing {
         }
         total &+= frames
     }
-    func latest() -> (left: [Float], right: [Float], gain: Float)? {
+    func latest() -> (left: [Float], right: [Float], volume: Float)? {
         lock.lock(); defer { lock.unlock() }
         guard total >= 2048, total != lastRead else { return nil }
         lastRead = total
         let start = (cursor - 2048 + capacity) % capacity
-        return ((0..<2048).map { storage[(start + $0) % capacity] * gain },
-                (0..<2048).map { rightStorage[(start + $0) % capacity] * gain }, gain)
+        return ((0..<2048).map { storage[(start + $0) % capacity] },
+                (0..<2048).map { rightStorage[(start + $0) % capacity] }, volume)
     }
 }
 
@@ -60,11 +60,9 @@ final class AudioCapture {
     private var session: AudioTapSession?
     private var bundleID: String?
     private var generation = 0
-    // shortcut: the glow hears Spotify after its volume, undone here with the usual cubic curve; measure the real one if the glow weakens
     var volume = 1.0 {
-        didSet { if volume != oldValue { captureQueue.async { [self, gain] in session?.setGain(gain) } } }
+        didSet { if volume != oldValue { captureQueue.async { [self, volume] in session?.setVolume(volume) } } }
     }
-    private var gain: Float { Float(pow(max(volume, 0.1), -3)) }
 
     /// Brings up macOS's question about the sound now. With nothing playing it would only come with the first song.
     /// Listens to any app (every name starts with ""), because a quiet Spotify has nothing to listen to, and stops at once.
@@ -83,7 +81,7 @@ final class AudioCapture {
         guard let newID else { return }
         bundleID = newID
         let token = generation
-        captureQueue.async { [self, gain] in
+        captureQueue.async { [self, volume] in
             let next = AudioTapSession()
             do {
                 try next.start(bundlePrefix: newID) { [weak self] features in
@@ -92,7 +90,7 @@ final class AudioCapture {
                         self.onFeatures?(features)
                     }
                 }
-                next.setGain(gain)
+                next.setVolume(volume)
                 session = next
             } catch {
                 next.stop()
@@ -164,8 +162,7 @@ private final class AudioTapSession {
         let buffer = AudioRing(); ring = buffer
         try check(AudioDeviceCreateIOProcIDWithBlock(&ioProc, device, nil) { _, input, _, _, _ in buffer.push(input) })
         try check(AudioDeviceStart(device, ioProc))
-        var analyzer = AudioFeatureAnalyzer(), gain: Float = 1
-        let sampleRate = format.mSampleRate
+        let hearing = SteadyHearing(), sampleRate = format.mSampleRate
         let clock = DispatchSource.makeTimerSource(queue: queue)
         clock.schedule(deadline: .now(), repeating: 1.0 / 60, leeway: .milliseconds(1))
         var lastFrame = AudioFeatures.silence
@@ -173,8 +170,7 @@ private final class AudioTapSession {
         clock.setEventHandler {
             let now = ProcessInfo.processInfo.systemUptime
             if let samples = buffer.latest() {
-                if samples.gain != gain { gain = samples.gain; analyzer = AudioFeatureAnalyzer() }  // it measures against the loudest part so far
-                lastFrame = analyzer.analyze(left: samples.left, right: samples.right, sampleRate: sampleRate, elapsed: Float(now - lastSampleTime))
+                lastFrame = hearing.hear(left: samples.left, right: samples.right, volume: samples.volume, sampleRate: sampleRate, elapsed: Float(now - lastSampleTime))
                 lastSampleTime = now
             } else if now - lastSampleTime > 0.10 { lastFrame = .silence }
             deliver(lastFrame)
@@ -182,7 +178,7 @@ private final class AudioTapSession {
         timer = clock; clock.resume()
     }
 
-    func setGain(_ gain: Float) { ring?.lock.withLock { ring?.gain = gain } }
+    func setVolume(_ volume: Double) { ring?.lock.withLock { ring?.volume = Float(volume) } }
 
     func stop() {
         timer?.cancel(); timer = nil

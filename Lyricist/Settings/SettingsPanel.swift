@@ -11,7 +11,7 @@ struct SettingsPanel: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text("Settings").font(.system(size: 20, weight: .bold))
                     Spacer()
@@ -89,22 +89,19 @@ struct SettingsPanel: View {
             }
             slider("Brightness", look.$glowAmount, 0.05...1, tip: "How strong it shines")
             slider("Depth", look.$glowReach, 0.1...1, tip: "How far it reaches in")
-            VStack(spacing: 0) {  // Ambient doesn't hear the music
-                VStack(spacing: 0) {
-                    slider("Sensitivity", look.$glowReaction, 0...1, tip: "How much it reacts to the music")
-                    slider("Snap back", look.$glowSnap, 0...1, tip: "How fast it settles after a beat").padding(.top, 14)
-                        .modifier(Fold(isFolded: look.glowFollows != .beat))
-                }
-                .modifier(Fold(isFolded: look.glowAmbient))
-                choice("Speed", look.$glowDrift, [("Still", 0), ("Slow", 0.6), ("Medium", 1.2), ("Fast", 2.4)], tip: "How fast it moves by itself")
-                    .modifier(Fold(isFolded: !look.glowAmbient))
+            slider("Speed", look.glowAmbient ? look.$glowDrift : look.$glowSpeed, 0...2.4, tip: "How fast the shape itself moves, with or without a beat")
+            VStack(spacing: 0) {
+                slider("Sensitivity", look.$glowReaction, 0...1, tip: "How much it reacts to the music")
+                slider("Snap back", look.$glowSnap, 0...1, tip: "How fast it settles after a beat").padding(.top, 12)
+                    .modifier(Fold(isFolded: look.glowFollows != .beat))
             }
+            .modifier(Fold(isFolded: look.glowAmbient))
         }
         .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9), value: look.glowMove)
     }
 
     private func glowPicture(_ style: GlowStyle, _ move: GlowMove) -> some View {
-        MusicGlowView(style: style, ambientSpeed: move == .ambient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: move, amount: 0.75, reach: 0.7, reaction: 1, isPreview: true, previewColors: glowColors)
+        MusicGlowView(style: style, ambientSpeed: move == .ambient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: move, amount: 0.75, reach: 0.7, reaction: 1, speed: reduceMotion ? 0 : look.glowSpeed, isPreview: true, previewColors: glowColors)
             .background(LinearGradient(colors: Array(pictureColors.prefix(3)), startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.55))
             .background(.black)
     }
@@ -123,7 +120,7 @@ struct SettingsPanel: View {
 
     private func section(_ name: String, isOn: Binding<Bool>? = nil, @ViewBuilder content: () -> some View) -> some View {
         let isOff = isOn?.wrappedValue == false
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(name).font(.system(size: 14, weight: .semibold))
                 Spacer()
@@ -131,7 +128,7 @@ struct SettingsPanel: View {
                     Toggle(name, isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.small).tint(.green)
                 }
             }
-            VStack(alignment: .leading, spacing: 14) { content() }
+            VStack(alignment: .leading, spacing: 12) { content() }
                 .opacity(isOff ? 0.35 : 1)
                 .disabled(isOff)
         }

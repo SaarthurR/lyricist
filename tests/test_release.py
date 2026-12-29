@@ -40,7 +40,7 @@ class Permissions(unittest.TestCase):
 
 
 class Settings(unittest.TestCase):
-    KEYS = "showLyrics wordStyle lyricSize background drift glowOn glowAsked glowAmbient glowFollows glowDrift glowStyle glowAmount glowReach glowReaction glowSnap".split()
+    KEYS = "showLyrics showCover wordStyle lyricSize background drift glowOn glowAsked glowAmbient glowFollows glowDrift glowSpeed glowStyle glowAmount glowReach glowReaction glowSnap".split()
 
     def test_saved_settings_keep_their_names(self):
         missing = set(self.KEYS) - set(re.findall(r'@AppStorage\("(\w+)"\)', LOOK))

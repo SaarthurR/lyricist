@@ -66,6 +66,22 @@ check(loudestHit { 0.6 * exp(-$0.truncatingRemainder(dividingBy: 0.5) / 0.09) * 
 check(loudestHit { 0.35 * tone(55, $0) } < 0.05, "a held bass note doesn't")
 for hz in [Float(180), 440] { check(loudestHit { 0.3 * note($0) * tone(hz, $0) } < 0.15, "singing at \(hz) Hz doesn't") }
 
+for curve in [{ (v: Float) in v * v * v }, { v in exp(6.908 * v) / 1000 }, { v in v }] {
+    let hearing = SteadyHearing(), rate: Float = 48_000
+    func volume(_ t: Float) -> Float { t < 4 ? 1 : max(0.3, 1 - ((t - 4) * 30).rounded(.down) / 30) }
+    var steady: [Float] = [], moving: [Float] = [], after: [Float] = [], last: Float?
+    for frame in 0..<540 {
+        let t = Float(frame) / 60, heard = curve(volume(t - 0.15))
+        let part = (0..<2048).map { i -> Float in let s = t + Float(i) / rate; return heard * 0.25 * (1 + 0.3 * sin(s * 9)) * (tone(220, s) + tone(700, s)) }
+        let swell = hearing.hear(left: part, right: part, volume: volume(t), sampleRate: 48_000, elapsed: 1.0 / 60).swell
+        if t > 2, t < 4 { steady.append(swell) } else if t >= 4, t < 6 { moving.append(swell); check(abs(swell - last!) < 0.12, "the glow doesn't jump while the volume moves") } else if t > 7 { after.append(swell) }
+        last = swell
+    }
+    func mean(_ x: [Float]) -> Float { x.reduce(0, +) / Float(x.count) }
+    check(moving.max()! < steady.max()! + 0.2, "the glow doesn't flare while the volume moves")
+    check(abs(mean(after) - mean(steady)) < 0.2, "the glow is as big as before once the volume is down")
+}
+
 // Glow styles crossfade: always one full glow in total, done in about a third of a second, also when the pick changes halfway.
 var shares = GlowMotion.only(0, of: 8)
 for frame in 0..<60 {

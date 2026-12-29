@@ -48,6 +48,41 @@ public final class AudioFeatureAnalyzer {
     }
 }
 
+/// Spotify turns itself down before the glow hears it, and a little later than the slider moves. So the glow holds still meanwhile, then compares the sound with before and carries on where it was.
+public final class SteadyHearing {
+    private let analyzer = AudioFeatureAnalyzer()
+    private var volume: Float?, trim: Float = 1
+    private var level: Float = 0, before: Float = 0
+    private var held = AudioFeatures.silence, last = AudioFeatures.silence
+    private var sinceChange: Float?, sum: Float = 0, count: Float = 0
+    private static let lands: Float = 0.4, holds: Float = 0.9
+    public init() { }
+
+    public func hear(left: [Float], right: [Float], volume next: Float, sampleRate: Double, elapsed: Float) -> AudioFeatures {
+        if next != volume {
+            if volume != nil {
+                if sinceChange == nil { before = level; held = last; held.onset = 0 }
+                sinceChange = 0; sum = 0; count = 0
+            }
+            volume = next
+        }
+        func power(_ x: [Float]) -> Float { x.reduce(0) { $0 + $1 * $1 } / Float(max(1, x.count)) }
+        let raw = (power(left) + power(right)) / 2, curve = pow(max(next, 0.05), -3)
+        if let since = sinceChange {
+            sinceChange = since + elapsed
+            if since > Self.lands { sum += raw; count += 1 }
+            guard since + elapsed >= Self.holds else { return held }
+            sinceChange = nil
+            let now = sum / max(1, count) * curve * curve
+            if next == 1 { trim = 1 } else if now > 1e-7, before > 1e-7 { trim = max(0.1, min(10, sqrt(before / now))) }
+        }
+        let gain = curve * trim, power = raw * gain * gain
+        if power > 1e-7 { level += (power - level) * (level == 0 ? 1 : 1 - exp(-elapsed / 1)) }
+        last = analyzer.analyze(left: left.map { $0 * gain }, right: right.map { $0 * gain }, sampleRate: sampleRate, elapsed: elapsed)
+        return last
+    }
+}
+
 /// How big the sound wave is, against the song's loudest part so far: quiet parts stay small, full ones get big.
 private struct SwellMeter {
     private var slow: Float = 0, top: Float = -16, size: Float = 0

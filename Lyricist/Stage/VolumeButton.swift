@@ -3,12 +3,9 @@ import SwiftUI
 struct VolumeButton: View {
     @Environment(NowPlaying.self) private var now
     @Binding var isOpen: Bool
-    @State private var isOver = false
     @State private var isOverSlider = false
     @State private var isDragging = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private static let length = 96.0
-    private var wantsOpen: Bool { isOver || isOverSlider || isDragging }
 
     var body: some View {
         Button { now.toggleMute() } label: {
@@ -19,19 +16,7 @@ struct VolumeButton: View {
                 .contentShape(.rect)
         }
         .buttonStyle(Press(lift: 1.08, rest: 0.8))
-        .onHover { isOver = $0 }
-        .overlay(alignment: .bottom) {
-            if isOpen {
-                slider.padding(.bottom, 40)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.85, anchor: .bottom)))
-            }
-        }
-        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: isOpen)
-        .task(id: wantsOpen) {
-            guard (try? await Task.sleep(for: .seconds(wantsOpen ? 0.12 : 0.25))) != nil else { return }
-            isOpen = wantsOpen
-        }
-        .onDisappear { isOpen = false }
+        .modifier(HoverTray(way: .up, isOpen: $isOpen, isHeld: isDragging) { slider })
         .accessibilityElement()
         .accessibilityLabel("Volume")
         .accessibilityValue("\(Int((now.volume * 100).rounded())) percent")
@@ -54,7 +39,6 @@ struct VolumeButton: View {
                 .onChanged { isDragging = true; now.setVolume(1 - ($0.location.y - 14) / Self.length) }
                 .onEnded { _ in isDragging = false }
         )
-        .glass(in: .capsule, shade: 0.4)
         .onHover { isOverSlider = $0 }
     }
 }

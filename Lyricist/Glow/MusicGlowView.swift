@@ -35,6 +35,7 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
     private var shares: [Float]?
     /// Set: the glow moves by itself at this speed and doesn't hear the music. nil: it follows the music.
     var ambientSpeed: Float?
+    var shapeSpeed: Float = 1
     var follows = GlowMove.beat
     private var swelling: Float?, flowing: Float?, trail = [Float](repeating: 0, count: 172), trailTime: Float = 0
     private var ambient: Float?  // 0...1, eased
@@ -71,7 +72,7 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
         eased = look
         let glide = 1 - exp(-dt / 0.3), calm = ambient.map { $0 + ((ambientSpeed == nil ? 0 : 1) - $0) * glide } ?? (ambientSpeed == nil ? 0 : 1)
         ambient = calm
-        speed += ((ambientSpeed ?? 1) - speed) * glide
+        speed += ((ambientSpeed ?? shapeSpeed) - speed) * glide
         clock += dt * speed
         func share(_ now: Float?, _ isPicked: Bool) -> Float { now.map { $0 + ((isPicked ? 1 : 0) - $0) * glide } ?? (isPicked ? 1 : 0) }
         let swell = share(swelling, follows != .beat), flow = share(flowing, follows == .flow)
@@ -141,7 +142,7 @@ struct MusicGlowView: NSViewRepresentable {
     var follows = GlowMove.beat
     var amount = 0.18, reach = 0.48, reaction = 0.5, snap = 0.15
     var background = BackgroundColor.album  // a picked background color also colors the glow
-    var volume = 1.0  // the player's own
+    var volume = 1.0, speed = 1.0
     /// A small picture of the style: runs by itself and never listens to audio.
     var isPreview = false
     private var isPretending: Bool { isPreview || Demo.coverPath != nil }
@@ -174,6 +175,7 @@ struct MusicGlowView: NSViewRepresentable {
         guard let renderer = c.renderer else { return }
         renderer.style = style
         renderer.ambientSpeed = ambientSpeed.map(Float.init)
+        renderer.shapeSpeed = Float(speed)
         renderer.follows = follows
         view.preferredFramesPerSecond = isPreview || ambientSpeed != nil ? 30 : 60
         renderer.pretendsToHear = isPretending

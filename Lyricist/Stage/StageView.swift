@@ -43,6 +43,7 @@ struct StageView: View {
         .simultaneousGesture(TapGesture().onEnded { settingsOpen = false }, isEnabled: settingsOpen)  // a click beside the settings closes them
         .contextMenu {
             Button(look.showLyrics ? "Hide Lyrics" : "Show Lyrics") { look.showLyrics.toggle() }
+            Button(look.showCover ? "Hide Cover" : "Show Cover") { look.showCover.toggle() }
             Button("Settings…") { settingsOpen = true }
         }
         .overlay {
@@ -50,7 +51,7 @@ struct StageView: View {
                 MusicGlowView(bundleID: now.isPlaying && !look.glowAmbient ? SpotifyPlayer.bundleID : nil, artwork: now.artwork, style: look.glowStyle,
                               ambientSpeed: look.glowAmbient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: look.glowFollows,
                               amount: look.glowAmount, reach: look.glowReach, reaction: look.glowReaction, snap: look.glowSnap,
-                              background: look.background, volume: now.volume)
+                              background: look.background, volume: now.volume, speed: reduceMotion ? 0 : look.glowSpeed)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                     .transition(.opacity)
@@ -108,25 +109,33 @@ struct StageView: View {
     }
 
     private func song(in size: CGSize) -> some View {
-        let showsLyrics = look.showLyrics && now.hasLyrics
-        return HStack(spacing: 0) {
-            CoverView(size: size, sharesRoom: showsLyrics, controlsVisible: controlsVisible)
-                .frame(width: showsLyrics ? size.width / 2 : size.width)
-            if showsLyrics {
-                lyrics(in: size).frame(width: size.width / 2).transition(.opacity)
+        let layout = StageLayout(cover: look.showCover, lyrics: look.showLyrics && now.hasLyrics)
+        return ZStack {
+            if layout.hasLyrics {
+                lyrics(in: size, clearsControls: layout == .lyrics && controlsVisible)
+                    .frame(width: size.width / 2)  // always, so no line wraps anew on the way
+                    .offset(x: layout == .both ? size.width / 4 : 50 * lyricScale(in: size))
+                    .transition(.opacity)
             }
+            CoverView(size: size, layout: layout, controlsVisible: controlsVisible)
+                .frame(width: layout == .both ? size.width / 2 : size.width)
+                .offset(x: layout == .both ? -size.width / 4 : 0)
         }
-        .animation(.spring(response: 0.6, dampingFraction: 0.85), value: showsLyrics)
+        .animation(reduceMotion ? .easeInOut(duration: 0.3) : .spring(response: 0.6, dampingFraction: 0.85), value: layout)
     }
 
-    private func lyrics(in size: CGSize) -> some View {
+    private func lyricScale(in size: CGSize) -> CGFloat { min(1, max(0.5, size.width / 1470)) * look.lyricSize }
+
+    private func lyrics(in size: CGSize, clearsControls: Bool) -> some View {
         LyricsView(lyrics: now.lines, currentIndex: now.lineIndex, padding: size.height / 2,
-                   scale: min(1, max(0.5, size.width / 1470)) * look.lyricSize,
+                   scale: lyricScale(in: size),
                    wordFill: look.wordStyle != .line, wordAtATime: look.wordStyle == .word,
                    songTimeMS: { now.lyricTimeMS() }, onSeek: now.seek(toLine:))
             .opacity(now.lines.isEmpty ? 0 : 1)  // the last song's lyrics fade out before the next ones come in
             .allowsHitTesting(!now.lines.isEmpty)
-            .mask(LinearGradient(colors: [.clear, .black, .clear], startPoint: .top, endPoint: .bottom))
+            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: clearsControls ? 0.42 : 0.5),
+                                         .init(color: .clear, location: clearsControls ? 1 - 190 / size.height : 1), .init(color: .clear, location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
             .animation(.easeInOut(duration: 0.5), value: now.lines.isEmpty)
     }
 
@@ -139,6 +148,7 @@ struct StageView: View {
                     }
                     .buttonStyle(Press()).tip("Restart into the new version")
                 }
+                LayoutButton()
                 IconButton("Full Screen", symbol: "arrow.up.left.and.arrow.down.right", size: 14) { Self.window?.toggleFullScreen(nil) }
                 IconButton("Settings", symbol: "slider.horizontal.3", size: 15) { settingsOpen = true }
             }

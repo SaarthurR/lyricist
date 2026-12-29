@@ -7,7 +7,7 @@ protocol Player: AnyObject {
     var durationMS: Double { get }
     var positionMS: Double? { get }
     var isPlaying: Bool { get }
-    var volume: Double { get set }  // 0...1
+    var volume: Double { get set }
     var isShuffling: Bool { get set }
     func artwork() async -> NSImage?
     /// A video of the album's cover, for the albums that have one.
