@@ -71,7 +71,7 @@ struct StageView: View {
             }
         }
         .animation(.easeInOut(duration: 0.4), value: look.glowOn)
-        .overlay(alignment: .top) { if firstRun == .over { StarNote(mayShow: !settingsOpen && isReady) } }
+        .overlay(alignment: .top) { if firstRun == .over { StarNote(mayShow: !settingsOpen && isReady && news.isEmpty && !SmallWindow.shared.isOpen) } }
         .onChange(of: look.coverMoves) { Task { await now.updateMovingCover() } }
         .overlay(alignment: .topTrailing) {  // above the glow, so a bright one can't wash out the settings
             if settingsOpen {

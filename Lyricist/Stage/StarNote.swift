@@ -21,6 +21,7 @@ struct StarNote: View {  // asks once, ever: half a minute into the 20th song
     @AppStorage("songsHeard") private var songsHeard = 0
     @AppStorage("starAsked") private var wasAsked = false
     @State private var isShown = false
+    @State private var isFree = false  // mayShow as it is now: the task below keeps the one it started with
     @State private var isLit = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -48,12 +49,12 @@ struct StarNote: View {  // asks once, ever: half a minute into the 20th song
             }
         }
         .animation(.spring(response: 0.7, dampingFraction: 0.9), value: isShown)
-        .onChange(of: mayShow) { if !mayShow { isShown = false } }
+        .onChange(of: mayShow, initial: true) { isFree = mayShow; if !mayShow { isShown = false } }
         .task(id: now.song?.id) {
             isShown = false
             guard !wasAsked, now.song != nil, (try? await Task.sleep(for: .seconds(30))) != nil else { return }
             songsHeard += 1
-            guard songsHeard >= 20, mayShow, now.isPlaying, NSApp.isActive else { return }
+            guard songsHeard >= 20, isFree, now.isPlaying, NSApp.isActive else { return }
             (isShown, wasAsked) = (true, true)
             guard (try? await Task.sleep(for: .seconds(15))) != nil else { return }
             isShown = false

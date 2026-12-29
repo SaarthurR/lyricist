@@ -56,7 +56,8 @@ final class SpotifyPlayer: Player {
     var positionMS: Double? { Self.isRunning ? app?.playerPosition.map { $0 * 1000 } : nil }
     private let reads = DispatchQueue(label: "Lyricist.spotify.reads", qos: .userInitiated)
     func position() async -> (ms: Double, at: Date)? {
-        guard Self.isRunning, let app else { return nil }
+        guard Self.isRunning, let found = app else { return nil }
+        nonisolated(unsafe) let app = found  // only asked from the queue below
         return await withCheckedContinuation { answer in
             reads.async {
                 let asked = Date.now, seconds = app.playerPosition
