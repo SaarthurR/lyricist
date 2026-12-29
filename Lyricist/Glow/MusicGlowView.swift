@@ -141,6 +141,7 @@ struct MusicGlowView: NSViewRepresentable {
     var follows = GlowMove.beat
     var amount = 0.18, reach = 0.48, reaction = 0.5, snap = 0.15
     var background = BackgroundColor.album  // a picked background color also colors the glow
+    var volume = 1.0  // the player's own
     /// A small picture of the style: runs by itself and never listens to audio.
     var isPreview = false
     private var isPretending: Bool { isPreview || Demo.coverPath != nil }
@@ -178,6 +179,7 @@ struct MusicGlowView: NSViewRepresentable {
         renderer.pretendsToHear = isPretending
         renderer.hearsDemo = !isPreview
         renderer.picked = SIMD4(Float(amount), Float(reach), Float(reaction), Float(snap))
+        c.capture.volume = volume
         if !isPretending { c.capture.reconcile(bundleID: bundleID) }
         renderer.playing = isPreview || ambientSpeed != nil || bundleID != nil
         if renderer.playing { renderer.wake(view) }

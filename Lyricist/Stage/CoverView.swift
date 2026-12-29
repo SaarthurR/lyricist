@@ -6,6 +6,7 @@ struct CoverView: View {
     let size: CGSize
     let sharesRoom: Bool
     let controlsVisible: Bool
+    @State private var volumeOpen = false
 
     var body: some View {
         let column = sharesRoom ? size.width / 2 : size.width
@@ -59,15 +60,20 @@ struct CoverView: View {
 
             if controlsVisible {
                 VStack(spacing: 14) {
-                    TimelineBar().frame(width: side)
-                    HStack(spacing: 8) {
-                        IconButton("Previous", symbol: "backward.fill", size: 18, slide: -9) { now.player.previous() }
-                        IconButton("Back 15 seconds", symbol: "gobackward", size: 20, spin: -360) { now.skip(seconds: -15) }
-                        PlayButton(isPlaying: now.isPlaying) { now.togglePlayback() }
-                        IconButton("Forward 15 seconds", symbol: "goforward", size: 20, spin: 360) { now.skip(seconds: 15) }
-                        IconButton("Next", symbol: "forward.fill", size: 18, slide: 9) { now.player.next() }
+                    TimelineBar(hidesRemaining: volumeOpen).frame(width: side)
+                    ZStack {
+                        HStack(spacing: 8) {
+                            IconButton("Previous", symbol: "backward.fill", size: 18, slide: -9) { now.player.previous() }
+                            IconButton("Back 15 seconds", symbol: "gobackward", size: 20, spin: -360) { now.skip(seconds: -15) }
+                            PlayButton(isPlaying: now.isPlaying) { now.togglePlayback() }
+                            IconButton("Forward 15 seconds", symbol: "goforward", size: 20, spin: 360) { now.skip(seconds: 15) }
+                            IconButton("Next", symbol: "forward.fill", size: 18, slide: 9) { now.player.next() }
+                        }
+                        HStack { ShuffleButton(); Spacer(); VolumeButton(isOpen: $volumeOpen) }.padding(.leading, -11).padding(.trailing, -9)  // the icons, not their hit areas, end with the bar
                     }
+                    .frame(width: max(side, 330))
                 }
+                .onAppear { now.readSettings() }
                 .padding(.top, 20)
                 .transition(.opacity.combined(with: .offset(y: 12)))
             }

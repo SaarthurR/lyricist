@@ -25,6 +25,9 @@ final class NowPlaying {
         }
     }
 
+    private(set) var volume = 1.0
+    private(set) var isShuffling = false
+
     private struct Clock {
         var ms = 0.0, at = Date.now
         func running(at date: Date) -> Double { ms + date.timeIntervalSince(at) * 1000 }
@@ -38,6 +41,7 @@ final class NowPlaying {
     @ObservationIgnored private var following: Task<Void, Never>?
     @ObservationIgnored private var settling: Task<Void, Never>?
     @ObservationIgnored private var confirming: Task<Void, Never>?
+    @ObservationIgnored private var beforeMute = 0.5
     @ObservationIgnored private var observers: [Any] = []
 
     init(player: Player = SpotifyPlayer(), isDemo: Bool = false) {
@@ -96,6 +100,7 @@ final class NowPlaying {
     func refresh() {
         guard link == .ready else { return }
         isPlaying = player.isPlaying
+        readSettings()
         if let position = player.positionMS { clock = Clock(ms: position + Self.leadMS) }
         let now = player.song
         if now != song, let now { load(now) } else if now == nil { clear() } else { follow() }
@@ -174,6 +179,27 @@ final class NowPlaying {
             guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
             refresh()
         }
+    }
+
+    /// Volume and shuffle can be changed in Spotify too, and it doesn't say so.
+    func readSettings() {
+        guard link == .ready else { return }
+        (volume, isShuffling) = (player.volume, player.isShuffling)
+    }
+
+    func setVolume(_ wanted: Double) {
+        let next = (max(0, min(1, wanted)) * 100).rounded() / 100
+        guard next != volume else { return }
+        (volume, player.volume) = (next, next)
+    }
+
+    func toggleMute() {
+        if volume > 0 { beforeMute = volume; setVolume(0) } else { setVolume(beforeMute) }
+    }
+
+    func toggleShuffle() {
+        isShuffling.toggle()
+        player.isShuffling = isShuffling
     }
 
     func seek(toMS ms: Double) {

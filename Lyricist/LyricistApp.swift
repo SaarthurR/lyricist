@@ -32,6 +32,10 @@ struct LyricistApp: App {
                 Button("Next") { now.player.next() }.keyboardShortcut(.rightArrow, modifiers: [])
                 Button("Previous") { now.player.previous() }.keyboardShortcut(.leftArrow, modifiers: [])
                 Divider()
+                Button("Volume Up") { now.setVolume(now.volume + 0.05) }.keyboardShortcut(.upArrow, modifiers: [])
+                Button("Volume Down") { now.setVolume(now.volume - 0.05) }.keyboardShortcut(.downArrow, modifiers: [])
+                Button(now.isShuffling ? "Turn Shuffle Off" : "Shuffle") { now.toggleShuffle() }.keyboardShortcut("s", modifiers: [])
+                Divider()
                 Button(look.showLyrics ? "Hide Lyrics" : "Show Lyrics") { look.showLyrics.toggle() }.keyboardShortcut("l", modifiers: [])
             }
         }

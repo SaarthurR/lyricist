@@ -28,6 +28,7 @@ final class Demo: Player {
     let durationMS = script?.durationMS ?? 52_000
     var isPlaying: Bool { heldMS == nil }
     var positionMS: Double? { heldMS ?? (Date.now.timeIntervalSince(startedAt) * 1000).truncatingRemainder(dividingBy: durationMS) }
+    var volume = 0.7, isShuffling = false
     func artwork() async -> NSImage? { Demo.coverPath.flatMap(NSImage.init(contentsOfFile:)) }
     func movingCover(for song: Song) async -> URL? { UserDefaults.standard.string(forKey: "demoVideo").map { URL(filePath: $0) } }
     func togglePlayback() {

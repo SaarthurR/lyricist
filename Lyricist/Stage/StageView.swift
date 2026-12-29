@@ -50,7 +50,7 @@ struct StageView: View {
                 MusicGlowView(bundleID: now.isPlaying && !look.glowAmbient ? SpotifyPlayer.bundleID : nil, artwork: now.artwork, style: look.glowStyle,
                               ambientSpeed: look.glowAmbient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: look.glowFollows,
                               amount: look.glowAmount, reach: look.glowReach, reaction: look.glowReaction, snap: look.glowSnap,
-                              background: look.background)
+                              background: look.background, volume: now.volume)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                     .transition(.opacity)

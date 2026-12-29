@@ -7,6 +7,8 @@ protocol Player: AnyObject {
     var durationMS: Double { get }
     var positionMS: Double? { get }
     var isPlaying: Bool { get }
+    var volume: Double { get set }  // 0...1
+    var isShuffling: Bool { get set }
     func artwork() async -> NSImage?
     /// A video of the album's cover, for the albums that have one.
     func movingCover(for song: Song) async -> URL?
@@ -49,6 +51,23 @@ final class SpotifyPlayer: Player {
     var durationMS: Double { Double(app?.currentTrack?.duration ?? 0) }
     var positionMS: Double? { Self.isRunning ? app?.playerPosition.map { $0 * 1000 } : nil }
     var isPlaying: Bool { Self.isRunning && app?.playerState == .playing }
+
+    // One after the other, or a fast drag could end on an older value.
+    private let settings = DispatchQueue(label: "Lyricist.spotify.settings", qos: .userInitiated)
+    var volume: Double {
+        get { Self.isRunning ? Double(app?.soundVolume ?? 100) / 100 : 1 }
+        set {
+            guard Self.isRunning, let app else { return }
+            settings.async { app.setSoundVolume?(Int((newValue * 100).rounded())) }
+        }
+    }
+    var isShuffling: Bool {
+        get { Self.isRunning && app?.shuffling == true }
+        set {
+            guard Self.isRunning, let app else { return }
+            settings.async { app.setShuffling?(newValue) }
+        }
+    }
 
     func artwork() async -> NSImage? {
         guard let address = app?.currentTrack?.artworkUrl, let url = URL(string: address),
