@@ -171,7 +171,7 @@ private struct SungLine: View {
 
     var body: some View {
         let fill = LineFill(text: line.words, line: line, nextStartMS: nextStartMS, wordAtATime: look.wordStyle == .word)
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: !now.isPlaying || look.wordStyle == .line)) { _ in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !now.isPlaying || look.wordStyle == .line)) { _ in
             Text(look.wordStyle == .line ? AttributedString(line.words) : lit(fill))
                 .font(.system(size: 18, weight: .bold))
                 .lineLimit(2)
