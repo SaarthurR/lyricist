@@ -3,7 +3,7 @@
  * (MIT, Jacob Mobin) and the background from RandomPathAnimation (Alexey Vorobyov): see licenses/.
  * The words come from LRCLIB while the page runs, like in the app. */
 const SONGS=[{
-  name:"War Hero",cover:"cover.jpg",
+  name:"War Hero",artist:"Don Toliver",cover:"cover.jpg",
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1a/95/19/1a9519ee-ec6f-2088-6fe6-72e0222425f8/mzaf_777088622828087552.plus.aac.p.m4a",  // empty = silent, no Sound button
   page:"https://music.apple.com/us/album/war-hero/6844289979?i=6844290383",
   words:"https://lrclib.net/api/get/41963218",
@@ -16,7 +16,7 @@ const SONGS=[{
   colors:[0xb3a6a4,0x7c7a70,0x43403f,0x8e8a85,0x5d5452],glow:[0xfffcfb,0xedebea,0xdbd9d8,0xcccac9],
   paper:"#f4f4f3",  // the page around the app
 },{
-  name:"DEEP IN THE WATER",cover:"deep-in-the-water.jpg",
+  name:"DEEP IN THE WATER",artist:"Don Toliver",cover:"deep-in-the-water.jpg",
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a3/e6/2a/a3e62a65-1bb5-b532-0282-efe810eec627/mzaf_2654581955484214953.plus.aac.p.m4a",
   page:"https://music.apple.com/us/album/deep-in-the-water/1754428698?i=1754430017",
   words:"https://lrclib.net/api/get/9922679",
@@ -25,9 +25,9 @@ const SONGS=[{
   beat:Uint8Array.from(atob("////////xtA4rDWDH1JPAgAAHCsAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAD//76HqcenF8N5gW1bbQCXb106KyEAAAAAEy8iAAAAKUEtAAAvMiIAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAH3//5l2wbxhAAAAAAAA/////zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAspQzkiAAAAHyIeBhYAACwuIxIOBwArCC8sHxcAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAXHBEGCgAAAAsACAAA////tzYAAAAAAAAAAAAA///uroAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYkHhIBAAAhECUdCgAAABoNAAAAAAAUDwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALYYB4Zi0tIwAAAAAAAMr////VfgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZEQbFRYlABUvDw8ABwAAAwoAAgoIAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK0QsHAApCxsAAA4ACgBWAB8AFxQkHgAwACUAAAAAEQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADXiyVxlhIACWoU9XRdTQESAbldCMRQAAAAAGTEtAAAkOSQDAAAlODMAAAAAAAAAAAAAAAAAAAALAAAAAAAAAAAAAP//pFymq6EAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACRQUD4bAgArJywBHRcAADc5LhgUDQAzNDYAKiMAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAoFJRwVAAAACREAAQD////gsAAAAAAAAAAAAAD///+z0QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADSkpHQsAAAo0NyoTDwAAHw4SAAAAAAAfEQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQboyJcTQfAAAAAAAAAP////+4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXaUgbFyUSADYaGQoACAABCwIIAQsAACEAAAAAAAAAAAA="),c=>c.charCodeAt(0)),
   swell:Uint8Array.from(atob("FWuy4//////////////////////////////////78+/s6ujl4dvW0MrMz8/NysS9tKuimo+Li4qHg397e5KfoaGfnJaVl5eWlJORlZucm5iVkpGRkZCNjo+Wm5yenZmXlpeWkoyHgHt7eXh6enp5dXFsaWRdV1RibnJ+hYmSjomDe3Nqotj+//////ju4NTIu6+knpiUkIyHgH14cWxsbW1vcnFvbGdjXVhYV1lXVVJRUFBOTkxKSEdIS0xNTUxRX2NoaWhueHl5eHd1c3iAf3x6eXd3dXNwbWlkYmhmY2praWdnY19kZWBrseP/////9OXYx7eqnZGf1O////3r2s2/s6iflIqEf3l0b2tlYV1YV1lZWFZWUk1IREE9Pz88OTYyLzk/RkpJSEVFQj88Ojg2NDc9Pj06ODY+Pz47ODUzMS8uLCwrKi81NDMyMC0qLCwqLTQyMjAuLC0sKSYjIycnJygnLS4rKSckIDd9nrnEvq+im5KKgnpxaGJeWldTUExKSEVDR0hJSlBOSkZBPjs3NjQzMCwpKzc7PT49PTw8QEZFQ0A+PD0+PTw6OTs8Pj8+Pj08Oz4+P0A/Pj07OTg1Mi8sKikpKSwsLTI2Nzc4NzQ2Ozs6Ojs7PDw8PDs6ODU0Njg5Ojo7Ozs6Ojk4NzY0MzEvLS0wMjIxMC4rKCUiHxwaGhsiLzU4ODYyMDAwLy0sKyotLy8vLi4tNj4/QUBCQkJBRU5UWFlaWFZTUU5LSEhKSUhGQ0ZFQ0JAPj06NjIwLy0sLTM+P0RGQ0BGR0VFQ0FLgp+2xcK3q6OYjIR8c2tkXlhTTklEQD05NTIvLCkrKickIR8dIS01NDIuKyclJCMiISAfHiMqMjg4NjU9SU9PTk1QUU5NTk9RU1laWVdWVlVVVlZSTklFSEpIR0hGQkVKSU5ZXF19tMzh5N/SxLqwpp2VjYepxdLW18/As6eckomBeXJqY1xWUEtIRUI+OjczLy4rJyQhHhwbHh0cHBsaGBcWFRUXHiQsKyopKCgnJicsMTU2NTtAPjo3NjQyMC0rKCYlIyQmJycmJCIkJyUjKCclIyEeHBoYFhQTExQVFRUYHx0aGBYUE1GInri4rp+WjYJ4b2dgWVNOSUQ/Ozc2MzAuKykmJSYjIiQkIyEiJiYqKSclLC4tLCsrKikpLC4tLSwsLC0tKyopLTUzMS4="),c=>c.charCodeAt(0)),
   colors:[0xa37a2d,0x235b63,0xa6b2b9,0x8b9b9b,0x6c8686,0x507679,0x003947,0x081819],glow:[0x0e2f3b,0x5b7478,0x565137,0xa07b41],
-  paper:"#e2ebec",
+  paper:"#d3e4e7",
 },{
-  name:"BANDIT",cover:"bandit.jpg",
+  name:"BANDIT",artist:"Don Toliver",cover:"bandit.jpg",
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ff/d0/f2/ffd0f28b-7ac2-39d4-80a4-1d837b786f43/mzaf_2623561114685478443.plus.aac.p.m4a",
   page:"https://music.apple.com/us/album/bandit/1754428698?i=1754429229",
   words:"https://lrclib.net/api/get/6307999",
@@ -36,7 +36,18 @@ const SONGS=[{
   beat:Uint8Array.from(atob("tndPin+BLD5DAHP//3gAAAAAAAAAAAAA////wHBuNy0ACS4ACgAAAAAAAAAAk5xwGjEADwAAAAAAAAAAAAAAAAAArjZzPAAWNwAAAAAJAABuFTwAGgAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////21viTJjLxAAAAAAAAAAxapYRnWAAAAABQAAAAAAAAAAAAAAt5YeaF0IAAAVFAAAAABtPw0mBBUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA///////1spiIMHpGNhwAAAAAAAAA3amdiGFJBwAAAAAAAAAAAAAAAAAAvIYjZ1UAFAAAAAAAAACENUcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////K84Aeejw6MQAAAAAAAAAA/IqBU3MXAAAJAAAAAAAAAAAAAACBu2kXNVITAAAoBgAAAGpNTi0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////9ruiWKhbVQ5ARsAAAAAAAB01qJhlSVgAAAAAAAAAAAAAAAAAADgi3iJIAAgFwAAAAAAAGg9AAAAABEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////8//2c2lwS1MSGAAAAAAAAAD/vGKOF2kAAAAAAAAAAAAAAAAAAADdl0caUzsAAAANDwAAAGFOAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD////////ToIGhfkNhIx4CAAAAAADsnptKfREqAAAAAAAAAAAAAAAAAADoi2QkYAkKEgAAAAAAAFMOTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////brmVj5cIEIJAAAAAAAAAAD7wHeQVVoAAAAAAAAAAAAAAAAAAI7VlhUhUFUAAAARAAAAMGhWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),c=>c.charCodeAt(0)),
   swell:Uint8Array.from(atob("Cjlkjqi8uri3xvH////////////////////////////////////////////////////////58+zm39jRycG5squlsLm6uri3trSxr6yqp6StsbCysK+tqqekoJ2ZlpGNiIN9eHRwa2ZhXFZTUlBLR0M+Ojg0MS0qJiQiIB8eGxkXFRMSEA8NMF96h4+XlpeXlJKQjYqFgn14dXFugI2Uk5aYl5aVkpCMioeEgHx3c21uiZKXnJ2dm5qamZeTkZSlp6uqqaimo6GdmpaSjYmFgHx2cW1pZWFcVlBOTUlFQj46NjMwLSomIyAgHhwaGBYVFBMSExIQO15ygomJiouKiIWDgX59eXZybmtrg46VmZuamZiVk4+NiYaCf3p2cWxxh42TlpaWlJORkI6LiIyYnaCfnZuZl5SRjoqHhIB9eHRvamZiXlhTTUpIR0I9OTQwLSonJSIfHBsaGBYUEhEQDg0MCwoUSGV8iIiLjIyLiYeFgYB+e3dybmpviI6RlJSTkpGPjIqGg4B9eXZxbGd0iI6TlZSUkpKRkI6LiZKfo6SjoqGem5mWk4+NioeCfXh1cWtlYFpUTklEPjk0MCwoJSIfHBoYFhQSEA8ODQwSERAODQwdT26Bh4qMi4uJh4WDgX58eHNva2dyho2UlpuamZeUkY6Lh4SAfHhzbml8j5ecnJubmpiWlJKRj5qgoJ+dnJqZl5WSjouGgn15dXNva2VhXFZQSkhLSERAOzg0MS0qJiMgHh0bGRcVExIREA4NDAssXXeEioyNjYyKiIWEgX99eXZyb2p9kJmboJ+enJqXlZGOioeDfnp0b2yJl5yeoaGgnp2cm5eTk6SprKqopqSgnpqXk5CMiYWAe3VxbGhjXVdSTUxLR0I/OjUxLionJCEeHBkXFRMSEA8NDAsLCgo1W3B+hIaIh4eFhIJ/fHl2c3Buamd6io+VlpaVlJKPjIqHhIF9enZxa26JlJmdnp6dm5mYlZKPkZ+kpKSioJ6bmJWSjouIhIB7dnJuamVhXFZQTExNSkdEQj04NTEuKiclJCMgHRsZFxUTERAODRNEZX2IjI6NjYuJiIWDgX17dnJva2+Ikp2goqGgnpuXlJGNioaBfHZxa3SRmJyfo6OioJ6dmpeTmqiqqqimpKGenJiVkY6LhoF8eHRwa2VgW1VPTUtJR0VDQT46NTEtKiclIyE="),c=>c.charCodeAt(0)),
   colors:[0x6f4415,0x231600,0xc4b9a8,0xae9d8b,0x976d42,0x835c30,0x7a2e00,0x512c00],glow:[0x7a583b,0x9d7a5a,0x5f1a07,0xf7ecde],
-  paper:"#f4e8dc",
+  paper:"#f0dfcb",
+},{
+  name:"Kill Bill",artist:"SZA",cover:"sos.jpg",
+  sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b7/53/eb/b753ebcf-0425-c27e-f008-69ad8708fd1a/mzaf_10828589607655945282.plus.aac.p.m4a",
+  page:"https://music.apple.com/us/album/kill-bill/1658650093?i=1658650488",
+  words:"https://lrclib.net/api/get/7233154",
+  from:48.2,length:30,
+  times:[[1.46,2.08,2.88,3.22,3.72,4.26],[6.19,6.9,7.08,7.24,7.5,7.77,8.05,8.17,8.44],[8.87,9.26,9.46,9.62,9.84,9.98,10.1,10.3,10.58,11.04],[11.59,11.71,11.84,12.1,12.38,12.66,12.94,13.22,13.36],[13.64,13.9,14.16,14.34,14.58,14.86,15.04,15.24,15.45,15.65,15.86,16.02,16.32,16.56],[17.0,17.54,17.7,17.86,18.02],[18.51,18.88,19.06,19.22,19.36,19.74,19.94,20.2,20.32,20.7],[21.29,21.6,21.82,21.96,22.37,22.78,23.09,23.39],[23.71,24.26,24.67,25.07,25.48,25.66,25.84,26.07,26.3,26.42],[26.82,26.94,27.1,28.0,28.32,28.5],[29.1,29.7,29.82,29.84,29.85,29.87,29.88,29.9,29.91,29.93,29.94,29.96,29.97,29.99]],
+  beat:Uint8Array.from(atob("UBoaGSVa///EPx4AAAAAAAD//+sAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//+EAAAAAAAAAF///qSwAAAAAAAD///AAAAAAAAAAAAAAAAAAAAAAAACaVC8AAAAAAAD///9MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAA1v//kgAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADj////6QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///83AAAAAAAAAAAAAAAAAAAAAGP///+UAAAAAAAAAAAAAAAAAAAAABUHAAAAAAAAAAAAAAAAAAAAAAAA////MAAAAAAAAAAAAAAAAAAAAAD///+4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAytWSjWM8XWODZQD///8AAAAAAAAAAAAAAAAAAAAAAA/////8///jAAAAAAAAAAAAAAAAAFNSGREVAAAAAAAAAwAAAAAAAAAAAB5TJhoaERQMAA0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA///qv6GRnKSGYFszDykZAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////6a0/5MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB0hkUmBAAAAAAAADEkEgAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJD///MQAAAAAAAA//+LkgAA//9AawAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAbCwOBwIAAB0TAAD//+vIAAAAAAAA/3z+1QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALKGSC1KMBwPAgkPAQEBAAAAAAAASWCLTEY8NzIfEgADAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),c=>c.charCodeAt(0)),
+  swell:Uint8Array.from(atob("GWmsyNTS0Pj///////////z///////////////////////738e/s5NvSw7Okl4yQydnRxbamoJWKjMPj5ODa083GvrfM3N7YzsO3qZuOjImGgn10a2JZUk1aZmZjXldQSUR2qb25tbCtqaWjoZ6bmZaQiH5zamx1dHJvbWtoZWN1qa+mnJCKhHtydKjMzsjCvLawq6e0xca+tKidkIV8fXx5eXZxa2dkYV9dW1lUTUxKRD9ZiqKjoJSKf3ZtZF1WT0lDPjk0MC0qKCUjIR8dHBsaGhkXFhQTEhEPFyssKigmIyEgIB4cHBoZFxUTEhIRExUWGxsbGhcVFBIUGyAhIR8dGxlCfJKPhntxaGBYUEpDPjk0MCwqJzRrjZOOgndtZFxUUlBOS0dDPzs3ND5CQD47Ojo5ODY0MC4tKigmJCIpX42hnZaPh4B4c3d0cW5raGZhWVWApa2sopWKgHduZmFbVU5IQz89Ojg2NDEuLCsqKCc4QT47NzQxLisoLzw5NDAsKCUiHxwaGRcVExIQDw4NDQ0QDw0MDAsLGCwyMi8tLCooJSJXjqunnZKJgXlzbmlkXldQSkQ+OTtwk52dpcjRyr6zqaCYjoN5cGZeW2NmZGBcWlVQTElMTk5NT11ZVk9KT1hgX1tXU1FPTEpIRUI9ODMvLCkmJCEfHhwaGRcVExEQDw0MCwoJCAgHBgYGBwcJCAgKDxUVFBMREA8OHzQ3NjQyLywpJSMgHhsZFxUTEhAPDg0MCwsLCwsKCQoLCgkINHyYq7TF2NfLvbGmm4+FfXVuZl5XUUxHQj47NjEuKickIR4hLS4tKykoJyQhMTo8PT09Ozg0MS4rJyQiIB0bGRcWFRsjJicnJyUkKzIxMC8tOEhDQWCRqq2pn5WLgXhxnLm+vLKqxNHNzMS4raOZjoZ+dm9qZV9YUk1HQj04Q05LRkM+OTQvKygkIR4cGUCAkY+GfXRrYlpSS0VAQkI/PDk3MzAsKDNom6mooZaMgnlzjJCSlo+GfXNqYV1cWldTT0tHQz48Ozc1MS4rJyQhKENVVVNSV1xhYF1bWldTTkdBPDcyNEJFQ0JGSEdFRENBPzw3My8sKigmJCMiIB4bGRcVExEQDw0MCwoNFBkYFxUTFBwcGhskJCEfHBoZHR0bHB8eIiQiIB4bGRcVExEQDg0MCwoRGRkYFhUYGxocICE="),c=>c.charCodeAt(0)),
+  colors:[0xa25429,0x001c35,0xa1afbe,0x5b85aa,0x296694,0x005282,0x004b6f,0x003a57],glow:[0x345c7d,0x133959,0x031933,0x8a99a8],
+  paper:"#d3dff0",
 }];
 const FRAG=`#version 300 es
 precision highp float;precision highp int;
@@ -131,22 +142,31 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const LOUD=icon('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),MUTE=icon('<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>');
   const MELT=icon('<filter id=melt x=-50% y=-50% width=200% height=200% color-interpolation-filters=sRGB><feGaussianBlur/><feColorMatrix/></filter><path/>'),NEXT='<path d="M2.52 6.65v10.7L11.85 12zM13.85 6.65v10.7L23.17 12z"/>',ROUND='<path d="M10.9 4.58A8 8 0 1 0 16.8 6.1"/><path d="M11 2.7v4l3.1-2z" fill="currentColor" stroke-width="1.2"/>',flip=d=>`<g transform="matrix(-1 0 0 1 24 0)">${d}</g>`,FIFTEEN='<text x="11.92" y="15.35">15</text>';
   const key=(name,cls,d,move="")=>`<button class="ctl ${cls}" aria-label="${name}" data-tip="${name}" data-move="${move}">${d}</button>`;
-  const song=make(`<div class=song><div class=side><a class=cover target=_blank rel=noopener data-tip="Open in Apple Music" data-at=inside><i></i></a><div class=name></div><div class=artist>Don Toliver</div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div></div></div></div><div class=words></div></div>`,stage);
+  const song=make(`<div class=song><div class=side><a class=cover target=_blank rel=noopener data-tip="Open in Apple Music" data-at=inside><i></i></a><div class=name></div><div class=artist></div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div></div></div></div><div class=words></div></div>`,stage);
   const corner=make(`<div class=corner><button class=sound></button><button class=ctl aria-label=Settings data-tip=Settings>${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>')}</button></div>`,stage);
   const[soundButton,gear]=corner.children,playButton=song.querySelector(".play"),bar=song.querySelector(".seek"),times=song.querySelectorAll(".times span");
 
   // MARK: the song. Silent until asked; if the preview can't load or start, a plain clock runs the same 30 seconds.
-  const audio=new Audio();Object.assign(audio,{muted:true,preload:"auto"});
-  let playing=!still,base=0,stamp=performance.now(),heard=0,gone=false;
+  for(const s of SONGS)s.audio=Object.assign(new Audio(s.sound),{muted:true,preload:"none",volume:0});
+  const CROSS=1.2,fades=SONGS[0].audio.volume===0;let audio=track.audio;  // a player per song, so one fades into the next; phones that lock the volume switch without a fade
+  function mingle(dt){
+    for(const s of SONGS){
+      const on=s===track;if(!playing||(on&&!real()))continue;
+      s.level=Math.max(0,Math.min(1,(s.level??0)+(on?dt:-dt)/CROSS));s.audio.volume=Math.sin(s.level*Math.PI/2);
+      if(!on&&(!s.level||!fades))s.audio.pause();
+    }
+  }
+  let playing=!still,base=0,stamp=performance.now(),asked=-1e4,heard=0,gone=false;
   const real=()=>!audio.paused&&audio.readyState>2;
   const time=()=>{const n=performance.now();
     // currentTime moves in steps: run on our own clock and follow it.
+    if(playing&&!audio.muted&&!real()&&n-asked<1500)stamp=n; // wait for the sound, or the words would run ahead and jump back
     let t=playing?base+(n-stamp)/1000:base;
     if(playing&&real()){const e=audio.currentTime-t;t+=Math.abs(e)>.25?e:e*.05}
     base=Math.max(0,Math.min(t,track.length));stamp=n;return base};
   const seek=s=>{base=s;stamp=performance.now();try{audio.currentTime=s}catch{}};
   const start=()=>{stamp=performance.now();playing=true;audio.play().catch(()=>{});buttons()};
-  const stop=()=>{time();playing=false;audio.pause();buttons()};
+  const stop=()=>{time();playing=false;for(const s of SONGS)s.audio.pause();buttons()};
   function buttons(){
     playButton.setAttribute("aria-label",playing?"Pause":"Play");
     soundButton.innerHTML=(audio.muted?MUTE:LOUD)+"Sound";soundButton.setAttribute("aria-pressed",!audio.muted);
@@ -161,7 +181,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     const soft=1.3*wet,k=Math.max(1,soft*9);
     drops.style.filter=soft>.05?"url(#melt)":"";blur.setAttribute("stdDeviation",soft);edge.setAttribute("values",`1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 ${k} ${(1-k)/2}`);
   }
-  const noSound=()=>{gone=true;soundButton.style.display="none"};audio.addEventListener("error",noSound);
+  const noSound=()=>{gone=true;soundButton.style.display="none"};for(const s of SONGS)s.audio.addEventListener("error",()=>{s.broken=true;if(s===track)noSound()});
   // The time bar: drag to look, let go to jump.
   let held=false,dragging=false;  // a press glides there, a drag stays under the finger
   const clock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
@@ -176,8 +196,8 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     for(const b of[previous,next])b.addEventListener("click",()=>b.firstElementChild.animate([{transform:"none",easing:"cubic-bezier(.4,0,.3,1)"},{transform:b.dataset.move,offset:.36,easing:"cubic-bezier(.4,0,.2,1)"},{transform:"none"}],{duration:720}));
     for(const b of[back,forward])b.addEventListener("click",()=>b.querySelector("g").animate([{transform:"none"},{transform:b.dataset.move}],{duration:500,easing:"cubic-bezier(.3,0,.2,1)"}));
   }
-  soundButton.onclick=()=>{audio.muted=!audio.muted;if(!audio.muted){if(!heard++)seek(0);start()}buttons();onSettings?.()};
-  document.addEventListener("visibilitychange",()=>{if(!playing)return;if(document.hidden)audio.pause();else{stamp=performance.now();audio.play().catch(()=>{})}});
+  soundButton.onclick=()=>{const mute=!audio.muted;for(const s of SONGS){s.audio.muted=mute;if(!mute&&s!==track)s.audio.load()}if(!audio.muted){if(!heard++)seek(0);start()}buttons();onSettings?.()};
+  document.addEventListener("visibilitychange",()=>{if(!playing)return;if(document.hidden)for(const s of SONGS)s.audio.pause();else{stamp=performance.now();audio.play().catch(()=>{})}});
 
   // MARK: the words
   // LineFill.swift: a word sweeps in over 250 ms at most, starting just before it is sung. The same code lights the settings pictures.
@@ -191,7 +211,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   let list,lines=[],now=-2;
   for(const s of SONGS){
     s.list=make("<div inert></div>",song.querySelector(".words"));s.lines=[];
-    fetch(s.words).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
+    s.ask=()=>fetch(s.words).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
       const all=[...d.syncedLyrics.matchAll(/\[(\d+):([\d.]+)\] ?(.*)/g)].map(m=>[m[1]*60+ +m[2]-s.from,m[3].trim().replace(/\b(fuck|nigg)\w*/gi,"…")]).filter(l=>l[1]&&l[0]>-1&&l[0]<s.length-.8);
       s.lines=all.map(([at,text],i)=>{
         const parts=text.split(/\s+/),own=s.times[i],from=own?own[0]:at;let n=0;
@@ -200,8 +220,9 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
         const spans=parts.map((w,k)=>{const word=document.createElement("span");word.textContent=w;if(k)el.append(" ");el.append(word);return word});
         el.onclick=()=>{seek(from);if(!playing)start()};
         return{el,from,starts,spans};
-      });if(s===track)showWords();
+      });s.silent=false;if(s===track){showWords();apply()}
     }).catch(()=>{s.silent=true;apply()});
+    s.ask();
     new ResizeObserver(()=>place()).observe(s.list);
   }
   const hasWords=()=>look.lyrics&&!track.silent;
@@ -348,8 +369,8 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   let last=performance.now(),on=0,frame=0,calm=false,turn=0,share=only(look.style),ambient=0,speed=1,flowT=20;
   function tick(n){
     requestAnimationFrame(tick);
-    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);pour(dt);tilt(dt);share=crossfade(share,look.style,dt);
-    const slow=still?1:1-Math.exp(-dt/.3);const calms=look.way==="ambient";ambient=mix(ambient,+calms,slow);if(!calms){swells=mix(swells,+(look.way!=="beat"),slow);flows=mix(flows,+(look.way==="flow"),slow)}speed=mix(speed,calms?still?0:look.move:1,slow);flowT+=dt*speed;if(playing&&!held&&time()>=track.length)skip(1);const t=time(),b=Math.min(track.beat.length-1,Math.floor(t*30));
+    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);mingle(dt);pour(dt);tilt(dt);share=crossfade(share,look.style,dt);
+    const slow=still?1:1-Math.exp(-dt/.3);const calms=look.way==="ambient";ambient=mix(ambient,+calms,slow);if(!calms){swells=mix(swells,+(look.way!=="beat"),slow);flows=mix(flows,+(look.way==="flow"),slow)}speed=mix(speed,calms?still?0:look.move:1,slow);flowT+=dt*speed;if(playing&&!held&&time()>=track.length-CROSS)skip(1);const t=time(),b=Math.min(track.beat.length-1,Math.floor(t*30));
     const kick=REST+(1-REST)*hear(playing?track.beat[b]/255:0,eased.react,eased.snap,dt),size=HUSH+(1-HUSH)*(playing?track.swell[b]/255:0),heard=mix(kick,size,swells),beat=mix(heard,breath(flowT),ambient),music=mix(eased.react,.45+.55*eased.react,swells);
     const want=look.glow&&(playing||calms)?1:0;on+=(want-on)*(1-Math.exp(-dt/(want>on?.65:1.15)));
     const drift=moving?NEW:look.drift;if(drift&&!still){spotT+=dt/drift;if(spotT>=1){moving=false;spotT=0;spotsA=spotsB;spotsB=spotsA.map(random)}const k=spotT*spotT*(3-2*spotT);spots=ease(spotsA,spotsB,k)}
@@ -368,18 +389,17 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   function load(to){
     stage.style.setProperty("--move","var(--words)");
     const first=!list;track=to;base=0;stamp=performance.now();if(!first){blend(NEW);spotsA=spots;spotsB=spotsA.map(random);spotT=0;moving=true}
-    gone=false;soundButton.style.display="";audio.src=track.sound;
+    audio=track.audio;asked=stamp;gone=!!track.broken;soundButton.style.display=gone?"none":"";try{audio.currentTime=0}catch{}
     cover.href=track.page;cover.setAttribute("aria-label",`Open ${track.name} in Apple Music`);
-    const name=song.querySelector(".name"),was=[...name.children],title=make(`<span>${track.name}</span>`,name);
-    const picture=make(`<b style="background-image:url(${track.cover})"></b>`,art),old=[...art.children].slice(0,-1);
-    if(!first&&!still){
-      picture.animate([{opacity:0,transform:"scale(.97)"},{opacity:1,transform:"none"}],{duration:600,easing:"ease-in-out"});
-      for(const o of old)o.animate([{opacity:0,transform:"scale(.97)"}],{duration:600,easing:"ease-in-out",fill:"forwards"}).onfinish=()=>o.remove();
-      title.animate([{opacity:0},{opacity:1}],{duration:350,easing:"ease-in-out"});
-      for(const w of was){w.className="was";w.animate([{opacity:0}],{duration:350,easing:"ease-in-out",fill:"forwards"}).onfinish=()=>w.remove()}
-    }else[...old,...was].forEach(o=>o.remove());
+    const quiet=first||still,fade=(el,to,ms,done)=>{if(quiet)return done();el.animate([{opacity:to?0:getComputedStyle(el).opacity},{opacity:to}],{duration:ms,easing:"ease-in-out",fill:"forwards"}).onfinish=done};
+    const old=[...art.children];fade(make(`<b style="background-image:url(${track.cover})"></b>`,art),1,800,()=>old.forEach(o=>o.remove()));
+    for(const key of["name","artist"]){
+      const el=song.querySelector("."+key),was=[...el.children];if(was.at(-1)?.textContent===track[key])continue;
+      for(const w of was){w.className="was";fade(w,0,350,()=>w.remove())}
+      fade(make(`<span>${track[key]}</span>`,el),1,350,()=>{});
+    }
     panel.querySelector('[data-v="-1"] i').style.background=`linear-gradient(135deg,${track.colors.slice(0,3).map(n=>css(rgb(n)))})`;
-    showWords();apply();onSong?.(track);
+    if(track.silent)track.ask();showWords();apply();onSong?.(track);
   }
   function skip(by){load(SONGS[(SONGS.indexOf(track)+by+SONGS.length)%SONGS.length]);start()}
   load(track);for(const s of SONGS)new Image().src=s.cover;

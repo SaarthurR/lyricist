@@ -23,8 +23,9 @@ video,canvas{display:block}
 .cover{display:block;width:calc(var(--side)*var(--u));aspect-ratio:1;border-radius:calc(12*var(--u));transition:width var(--move),translate var(--back)}
 .cover b{position:absolute;inset:0;border-radius:inherit;background:center/cover}
 .cover i{display:block;position:relative;aspect-ratio:1;border-radius:inherit;box-shadow:0 calc(12*var(--u)) calc(48*var(--u)) #0005}
-.name .was{position:absolute;left:50%;top:0;translate:-50%;white-space:nowrap}
-.name{position:relative;font-weight:700;font-size:calc(max(18,var(--side)*.0545)*var(--u));line-height:1.2;margin-top:calc(var(--side)*.065*var(--u))}
+.was{position:absolute;left:50%;top:0;translate:-50%;white-space:nowrap}
+.name,.artist{position:relative}
+.name{font-weight:700;font-size:calc(max(18,var(--side)*.0545)*var(--u));line-height:1.2;margin-top:calc(var(--side)*.065*var(--u))}
 .name,.artist{transition:font-size var(--move),margin-top var(--move),translate var(--back)}
 .artist{font-weight:500;font-size:calc(max(14,var(--side)*.038)*var(--u));line-height:1.3;opacity:.75;margin-top:calc(5*var(--u))}
 .stage .ctl{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;opacity:.8}
