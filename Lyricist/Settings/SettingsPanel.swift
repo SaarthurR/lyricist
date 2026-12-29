@@ -11,39 +11,41 @@ struct SettingsPanel: View {
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 13) {
-                HStack {
-                    Text("Settings").font(.system(size: 20, weight: .bold))
-                    Spacer(minLength: 0)
-                    Button {
-                        Look.offersUndo ? Look.undoReset() : Look.reset()
-                    } label: {
-                        MorphingText(text: Look.offersUndo ? "Undo" : "Reset to defaults", shared: "d", isUnderlined: Look.offersUndo)
-                        .font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28)
-                        .quietFill(.capsule).clipShape(.capsule)
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text("Settings").font(.system(size: 20, weight: .bold))
+                        Spacer(minLength: 0)
+                        Button {
+                            Look.offersUndo ? Look.undoReset() : Look.reset()
+                        } label: {
+                            MorphingText(text: Look.offersUndo ? "Undo" : "Reset to defaults", shared: "d", isUnderlined: Look.offersUndo)
+                            .font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28)
+                            .quietFill(.capsule).clipShape(.capsule)
+                        }
+                        .buttonStyle(Press())
+                        Button(action: close) {
+                            Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).frame(width: 28, height: 28)
+                                .quietFill(.circle)
+                        }
+                        .buttonStyle(Press()).keyboardShortcut(.cancelAction).accessibilityLabel("Close settings").tip("Close")
                     }
-                    .buttonStyle(Press())
-                    Button(action: close) {
-                        Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).frame(width: 28, height: 28)
-                            .quietFill(.circle)
-                    }
-                    .buttonStyle(Press()).keyboardShortcut(.cancelAction).accessibilityLabel("Close settings").tip("Close")
+                    .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.86), value: Look.offersUndo)
+                    lyrics
+                        .allowsHitTesting(!now.lacksLyrics).disabled(now.lacksLyrics).opacity(now.lacksLyrics ? 0.35 : 1)
+                        .overlay { if now.lacksLyrics { Color.clear.contentShape(.rect).tip("No lyrics for this song", .beside) } }
+                        .animation(.easeInOut(duration: 0.3), value: now.lacksLyrics)
+                    background
+                    header("Live covers", isOn: look.$coverMoves, tip: "Some albums have a cover that moves")
+                    glow
                 }
-                .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.86), value: Look.offersUndo)
-                lyrics
-                    .allowsHitTesting(!now.lacksLyrics).disabled(now.lacksLyrics).opacity(now.lacksLyrics ? 0.35 : 1)
-                    .overlay { if now.lacksLyrics { Color.clear.contentShape(.rect).tip("No lyrics for this song", .beside) } }
-                    .animation(.easeInOut(duration: 0.3), value: now.lacksLyrics)
-                background
-                header("Live covers", isOn: look.$coverMoves, tip: "Some albums have a cover that moves")
-                glow
-                footer
+                .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 12)
             }
-            .padding(.horizontal, 20).padding(.vertical, 14)
+            .scrollIndicators(.never)
+            .scrollBounceBehavior(.basedOnSize)
+            footer
         }
-        .scrollIndicators(.never)
-        .scrollBounceBehavior(.basedOnSize)
         .tint(.white)
         .clipShape(.rect(cornerRadius: 22))
         .glass(in: .rect(cornerRadius: 22), shade: 0.34)
@@ -140,19 +142,12 @@ struct SettingsPanel: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 0) {
-            link("Buy me a coffee", .coffee)
-            Spacer()
-            link("Star on GitHub", .star)
-            Spacer()
-            link("Report an issue", .issue)
+        HStack(spacing: 8) {
+            OutsideButton(name: "Coffee", symbol: "cup.and.saucer", tip: "Buy me a coffee", place: .coffee)
+            OutsideButton(name: "Star", symbol: "star", tip: "Star on GitHub", place: .star)
+            OutsideButton(name: "Report", symbol: "exclamationmark.bubble", tip: "Report an issue", place: .issue)
         }
-    }
-
-    private func link(_ name: String, _ place: Outside) -> some View {
-        Button(action: place.open) { Text(name).font(.system(size: 11, weight: .medium)).fixedSize().padding(.vertical, 2).contentShape(.rect) }
-            .buttonStyle(Press(rest: 0.5))
-            .accessibilityAddTraits(.isLink)
+        .padding(.horizontal, 16).padding(.bottom, 16)
     }
 
     private func section(_ name: String, isOn: Binding<Bool>? = nil, @ViewBuilder content: () -> some View) -> some View {
@@ -220,6 +215,28 @@ struct SettingsPanel: View {
         .tip(name)
         .accessibilityLabel(name)
         .accessibilityAddTraits(isPicked ? .isSelected : [])
+    }
+}
+
+private struct OutsideButton: View {
+    let name, symbol, tip: String, place: Outside
+    @State private var isOver = false
+
+    var body: some View {
+        Button(action: place.open) {
+            HStack(spacing: 6) {
+                Image(systemName: isOver ? symbol + ".fill" : symbol).contentTransition(.symbolEffect(.replace)).font(.system(size: 12, weight: .semibold)).frame(width: 18)
+                Text(name).font(.system(size: 12, weight: .medium))
+            }
+            .opacity(isOver ? 1 : 0.8)
+            .frame(maxWidth: .infinity).frame(height: 32)
+            .quietFill(.capsule)
+        }
+        .buttonStyle(Press(lift: 1.03))
+        .onHover { over in withAnimation(.easeOut(duration: 0.25)) { isOver = over } }
+        .tip(tip)
+        .accessibilityLabel(tip)
+        .accessibilityAddTraits(.isLink)
     }
 }
 

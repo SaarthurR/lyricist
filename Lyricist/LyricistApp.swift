@@ -1,12 +1,7 @@
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { !SmallWindow.shared.isOpen }
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        guard SmallWindow.shared.isOpen else { return true }
-        SmallWindow.shared.close()
-        return false
-    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
 @main
@@ -25,10 +20,7 @@ struct LyricistApp: App {
                 .environment(now)
                 .environment(updater)
                 .frame(minWidth: 720, minHeight: 520)
-                .task {
-                    now.refresh()
-                    if UserDefaults.standard.bool(forKey: "small") { SmallWindow.shared.open(now, inPlaceOf: StageView.window) }
-                }
+                .task { now.refresh() }
         }
         .defaultSize(width: 1280, height: 800)
         .windowStyle(.hiddenTitleBar)
@@ -54,10 +46,6 @@ struct LyricistApp: App {
                 Button(look.showCover ? "Hide Cover" : "Show Cover") { look.showCover.toggle() }.keyboardShortcut("c", modifiers: [])
                 Button(now.showsSongs ? "Show the Cover" : "Show the Album's Songs") { now.showsSongs.toggle(); now.loadAlbum() }
                     .keyboardShortcut("a", modifiers: []).disabled(!look.showCover || now.song == nil)
-                Button(SmallWindow.shared.isOpen ? "Big Window" : "Small Window") {
-                    SmallWindow.shared.isOpen ? SmallWindow.shared.close() : SmallWindow.shared.open(now, inPlaceOf: StageView.window)
-                }
-                .keyboardShortcut("m", modifiers: [])
             }
         }
     }

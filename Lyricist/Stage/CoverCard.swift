@@ -193,87 +193,103 @@ private struct TurningCard<Front: View, Back: View>: View, Animatable {
 
 private struct SongList: View {
     @Environment(NowPlaying.self) private var now
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let side: CGFloat
     let onPlay: () -> Void
+    @State private var isBrowsing = false
+    private var k: CGFloat { max(0.6, min(1.15, side / 550)) }
 
     var body: some View {
-        let k = max(0.72, min(1.1, side / 550)), edge = 30 * k
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 4 * k) {
-                Text(verbatim: now.album?.title ?? now.song?.album ?? "").font(.system(size: 24 * k, weight: .bold))
-                Text(verbatim: now.song?.artist ?? "").font(.system(size: 15 * k, weight: .medium)).opacity(0.65)
-            }
-            .lineLimit(1)
-            .padding(.horizontal, edge)
-            .padding(.top, edge)
-            .padding(.bottom, 10 * k)
-            ZStack {
-                if let album = now.album { list(album, k: k, edge: edge).id(album.id).transition(.opacity) }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(.easeOut(duration: 0.35), value: now.album)
+        ZStack {
+            if let album = now.album { list(album).id(album.id).transition(.opacity) }
         }
-        .foregroundStyle(.white)
         .frame(width: side, height: side)
+        .animation(.easeOut(duration: 0.35), value: now.album)
+        .foregroundStyle(.white)
         .background {
             ZStack {
                 Color(white: 0.16)
                 if let artwork = now.artwork {
-                    Image(nsImage: artwork).resizable().blur(radius: side * 0.14, opaque: true).saturation(1.3).scaleEffect(1.25)
+                    Image(nsImage: artwork).resizable().blur(radius: side * 0.16, opaque: true).saturation(1.35).scaleEffect(1.3)
                         .id(now.artwork).transition(.opacity)
                 }
-                Color.black.opacity(0.5)
+                LinearGradient(colors: [.black.opacity(0.3), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
             }
             .animation(.easeInOut(duration: 0.6), value: now.artwork)
         }
         .clipShape(.rect(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.1)) }
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(LinearGradient(colors: [.white.opacity(0.32), .white.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .allowsHitTesting(false)
+        }
     }
 
-    private func list(_ album: Album, k: CGFloat, edge: CGFloat) -> some View {
-        ScrollViewReader { reader in
+    private func list(_ album: Album) -> some View {
+        let current = album.songs.firstIndex { $0.id == now.song?.id }
+        return ScrollViewReader { reader in
             ScrollView {
-                VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: album.title).font(.system(size: 38 * k, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
+                    Text("^[\(album.songs.count) song](inflect: true), \(Int(album.songs.map(\.durationMS).reduce(0, +) / 60_000)) min")
+                        .font(.system(size: 14 * k, weight: .medium)).opacity(0.6)
+                        .padding(.top, 6 * k).padding(.bottom, 24 * k)
                     ForEach(Array(album.songs.enumerated()), id: \.element.id) { i, song in
-                        SongRow(number: i + 1, song: song, isCurrent: song.id == now.song?.id, k: k) { onPlay(); now.play(song, in: album) }
+                        SongRow(song: song, far: current.map { min(1, Double(abs(i - $0)) / 6) } ?? 0, isCurrent: i == current, isBrowsing: isBrowsing, k: k) {
+                            onPlay(); now.play(song, in: album)
+                        }
                     }
                 }
-                .padding(.horizontal, edge)
-                .padding(.vertical, 10 * k)
+                .padding(.horizontal, 32 * k).padding(.top, 34 * k).padding(.bottom, 70 * k)
             }
             .scrollIndicators(.never)
             .mask {
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 14 * k)
-                    Color.black
-                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 40 * k)
-                }
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.07), .init(color: .black, location: 0.78), .init(color: .clear, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
             }
-            .onAppear { reader.scrollTo(now.song?.id, anchor: .center) }
-            .onChange(of: now.song?.id) { _, id in withAnimation(.easeInOut(duration: 0.5)) { reader.scrollTo(id, anchor: .center) } }
+            .contentShape(.rect)
+            .onContinuousHover { phase in if case .active = phase { isBrowsing = true } else { isBrowsing = false } }
+            .onAppear { reader.scrollTo(now.song?.id ?? "", anchor: .center) }
+            .onChange(of: now.song?.id) { center(reader) }
+            .task(id: isBrowsing) {
+                guard !isBrowsing, (try? await Task.sleep(for: .seconds(1.5))) != nil else { return }
+                center(reader)
+            }
         }
+    }
+
+    private func center(_ reader: ScrollViewProxy) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.8, dampingFraction: 0.9)) { reader.scrollTo(now.song?.id ?? "", anchor: .center) }
     }
 }
 
 private struct SongRow: View {
-    let number: Int, song: Album.Entry, isCurrent: Bool, k: CGFloat, action: () -> Void
+    let song: Album.Entry, far: Double, isCurrent, isBrowsing: Bool, k: CGFloat, action: () -> Void
+    @State private var isOver = false
 
     var body: some View {
+        let cut = song.title.dropFirst().firstRange(of: /\s+[(\[]|\s+-\s+/)?.lowerBound ?? song.title.endIndex
         Button(action: action) {
-            HStack(spacing: 14 * k) {
-                Text(verbatim: "\(number)").opacity(0.6).frame(width: 20 * k, alignment: .leading)
-                Text(verbatim: song.title).font(.system(size: 15 * k, weight: isCurrent ? .bold : .medium)).lineLimit(1)
-                Spacer(minLength: 8)
-                Text(verbatim: Duration.milliseconds(song.durationMS).formatted(.time(pattern: .minuteSecond))).opacity(0.6)
+            HStack(alignment: .firstTextBaseline, spacing: 8 * k) {
+                Text(verbatim: String(song.title[..<cut])).font(.system(size: 23 * k, weight: .bold)).layoutPriority(1)
+                Text(verbatim: song.title[cut...].trimmingCharacters(in: .whitespaces)).font(.system(size: 13 * k, weight: .medium)).opacity(0.7)
+                Spacer(minLength: 0)
+                Text(verbatim: Duration.milliseconds(song.durationMS).formatted(.time(pattern: .minuteSecond)))
+                    .font(.system(size: 13 * k, weight: .medium)).monospacedDigit().fixedSize()
+                    .opacity(isOver ? 0.8 : 0).offset(x: isOver ? 0 : 6)
             }
-            .font(.system(size: 12.5 * k, weight: .medium)).monospacedDigit()
-            .frame(height: 36 * k)
+            .lineLimit(1)
+            .frame(height: 43 * k)
             .contentShape(.rect)
         }
-        .buttonStyle(Press(rest: isCurrent ? 1 : 0.6))
+        .buttonStyle(Press())
+        .onHover { isOver = $0 && song.isPlayable }
         .disabled(!song.isPlayable)
-        .opacity(song.isPlayable ? 1 : 0.4)
-        .animation(.easeOut(duration: 0.3), value: isCurrent)
+        .opacity(isCurrent ? 1 : !song.isPlayable ? 0.2 : isOver ? 0.9 : isBrowsing ? 0.6 : 0.55 - 0.3 * far)
+        .blur(radius: isBrowsing || isCurrent ? 0 : 3 * far)
+        .animation(.easeOut(duration: 0.35), value: isBrowsing)
+        .animation(.easeOut(duration: 0.2), value: isOver)
+        .animation(.easeOut(duration: 0.4), value: isCurrent)
         .accessibilityLabel(song.title)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }

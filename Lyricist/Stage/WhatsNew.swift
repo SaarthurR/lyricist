@@ -1,23 +1,21 @@
 import SwiftUI
 
 enum NewFeature: CaseIterable {
-    case turningCover, smallWindow
+    case turningCover
 
     var build: Int {
         switch self {
-        case .turningCover, .smallWindow: 27
+        case .turningCover: 27
         }
     }
     var title: String {
         switch self {
         case .turningCover: "The cover has a back"
-        case .smallWindow: "Lyrics above your other apps"
         }
     }
     var line: Text {
         switch self {
         case .turningCover: Text("Swipe it to see the album. Click a song to play it.")
-        case .smallWindow: Text("Click \(Image(systemName: "pip.enter")) in the corner, or press M.")
         }
     }
 
@@ -73,7 +71,6 @@ struct WhatsNewView: View {
     @ViewBuilder private func picture(_ feature: NewFeature, side: CGFloat) -> some View {
         switch feature {
         case .turningCover: CoverCard(side: side, mayHint: true, isLesson: true)
-        case .smallWindow: SmallView().shadow(color: .black.opacity(0.35), radius: 24, y: 12).allowsHitTesting(false).offset(y: side * 0.2)
         }
     }
 }

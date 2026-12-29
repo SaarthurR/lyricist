@@ -60,7 +60,7 @@ struct StageView: View {
             Button("Settings…") { afterMenu { settingsOpen = true } }
         }
         .overlay {
-            if look.glowOn, !SmallWindow.shared.isOpen {
+            if look.glowOn {
                 MusicGlowView(bundleID: now.isPlaying && !look.glowAmbient ? SpotifyPlayer.bundleID : nil, artwork: now.artwork, style: look.glowStyle,
                               ambientSpeed: look.glowAmbient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: look.glowFollows,
                               amount: look.glowAmount, reach: look.glowReach, reaction: look.glowReaction, snap: look.glowSnap,
@@ -71,7 +71,7 @@ struct StageView: View {
             }
         }
         .animation(.easeInOut(duration: 0.4), value: look.glowOn)
-        .overlay(alignment: .top) { if firstRun == .over { StarNote(mayShow: !settingsOpen && isReady && news.isEmpty && !SmallWindow.shared.isOpen) } }
+        .overlay(alignment: .top) { if firstRun == .over { StarNote(mayShow: !settingsOpen && isReady && news.isEmpty) } }
         .onChange(of: look.coverMoves) { Task { await now.updateMovingCover() } }
         .overlay(alignment: .topTrailing) {  // above the glow, so a bright one can't wash out the settings
             if settingsOpen {
@@ -111,9 +111,9 @@ struct StageView: View {
     private var scroll: Animation { reduceMotion ? .easeInOut(duration: 1) : WelcomeView.scroll }
 
     private func openNews(since build: Int) {
-        guard isReady, firstRun == .over else { return }
-        settingsOpen = false
-        news = NewFeature.since(build)
+        let found = NewFeature.since(build)
+        guard isReady, firstRun == .over, !found.isEmpty else { return }
+        (settingsOpen, news) = (false, found)
     }
 
     private func closeNews() {
@@ -146,7 +146,7 @@ struct StageView: View {
                     .transition(.opacity)
             }
             CoverView(size: size, layout: layout, controlsVisible: controlsVisible,
-                      mayHint: firstRun == .over && !settingsOpen && news.isEmpty && NewFeature.since(look.newsSeen).isEmpty && !SmallWindow.shared.isOpen)
+                      mayHint: firstRun == .over && !settingsOpen && news.isEmpty && NewFeature.since(look.newsSeen).isEmpty)
                 .frame(width: layout == .both ? size.width / 2 : size.width)
                 .offset(x: layout == .both ? -size.width / 4 : 0)
         }
@@ -178,7 +178,6 @@ struct StageView: View {
                     .buttonStyle(Press()).tip("Restart into the new version")
                 }
                 LayoutButton()
-                IconButton("Small window", symbol: "pip.enter", size: 15) { SmallWindow.shared.open(now, inPlaceOf: Self.window) }
                 IconButton("Full Screen", symbol: "arrow.up.left.and.arrow.down.right", size: 14) { Self.window?.toggleFullScreen(nil) }
                 IconButton("Settings", symbol: "slider.horizontal.3", size: 15) { settingsOpen = true }
             }
@@ -187,7 +186,7 @@ struct StageView: View {
         }
     }
 
-    static var window: NSWindow? { NSApp.windows.first { ($0.identifier?.rawValue ?? "").hasPrefix("stage") } }
+    private static var window: NSWindow? { NSApp.windows.first { ($0.identifier?.rawValue ?? "").hasPrefix("stage") } }
 
     /// Two seconds without the pointer, playing or paused, and the controls, the traffic lights and the cursor go.
     /// Polled, because the cover and the lyrics each eat their own hover events.
