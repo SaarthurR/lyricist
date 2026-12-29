@@ -22,6 +22,7 @@ video,canvas{display:block}
 .side{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:flex-grow var(--move)}
 .cover{display:block;width:calc(var(--side)*var(--u));aspect-ratio:1;border-radius:calc(12*var(--u));transition:width var(--move),translate var(--back)}
 .cover b{position:absolute;inset:0;border-radius:inherit;background:center/cover}
+.cover video{width:100%;height:100%;object-fit:cover;border-radius:inherit;opacity:0;transition:opacity .6s ease-in-out}.cover video.on{opacity:1}
 .cover i{display:block;position:relative;aspect-ratio:1;border-radius:inherit;box-shadow:0 calc(12*var(--u)) calc(48*var(--u)) #0005}
 .was{position:absolute;left:50%;top:0;translate:-50%;white-space:nowrap}
 .name,.artist{position:relative}

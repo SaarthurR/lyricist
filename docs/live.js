@@ -38,7 +38,7 @@ const SONGS=[{
   colors:[0x6f4415,0x231600,0xc4b9a8,0xae9d8b,0x976d42,0x835c30,0x7a2e00,0x512c00],glow:[0x7a583b,0x9d7a5a,0x5f1a07,0xf7ecde],
   paper:"#f0dfcb",
 },{
-  name:"Kill Bill",artist:"SZA",cover:"sos.jpg",
+  name:"Kill Bill",artist:"SZA",cover:"sos.jpg",video:"sos.mp4",
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b7/53/eb/b753ebcf-0425-c27e-f008-69ad8708fd1a/mzaf_10828589607655945282.plus.aac.p.m4a",
   page:"https://music.apple.com/us/album/kill-bill/1658650093?i=1658650488",
   words:"https://lrclib.net/api/get/7233154",
@@ -47,7 +47,7 @@ const SONGS=[{
   beat:Uint8Array.from(atob("UBoaGSVa///EPx4AAAAAAAD//+sAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//+EAAAAAAAAAF///qSwAAAAAAAD///AAAAAAAAAAAAAAAAAAAAAAAACaVC8AAAAAAAD///9MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAA1v//kgAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADj////6QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///83AAAAAAAAAAAAAAAAAAAAAGP///+UAAAAAAAAAAAAAAAAAAAAABUHAAAAAAAAAAAAAAAAAAAAAAAA////MAAAAAAAAAAAAAAAAAAAAAD///+4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAytWSjWM8XWODZQD///8AAAAAAAAAAAAAAAAAAAAAAA/////8///jAAAAAAAAAAAAAAAAAFNSGREVAAAAAAAAAwAAAAAAAAAAAB5TJhoaERQMAA0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA///qv6GRnKSGYFszDykZAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////6a0/5MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB0hkUmBAAAAAAAADEkEgAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJD///MQAAAAAAAA//+LkgAA//9AawAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAbCwOBwIAAB0TAAD//+vIAAAAAAAA/3z+1QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALKGSC1KMBwPAgkPAQEBAAAAAAAASWCLTEY8NzIfEgADAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),c=>c.charCodeAt(0)),
   swell:Uint8Array.from(atob("GWmsyNTS0Pj///////////z///////////////////////738e/s5NvSw7Okl4yQydnRxbamoJWKjMPj5ODa083GvrfM3N7YzsO3qZuOjImGgn10a2JZUk1aZmZjXldQSUR2qb25tbCtqaWjoZ6bmZaQiH5zamx1dHJvbWtoZWN1qa+mnJCKhHtydKjMzsjCvLawq6e0xca+tKidkIV8fXx5eXZxa2dkYV9dW1lUTUxKRD9ZiqKjoJSKf3ZtZF1WT0lDPjk0MC0qKCUjIR8dHBsaGhkXFhQTEhEPFyssKigmIyEgIB4cHBoZFxUTEhIRExUWGxsbGhcVFBIUGyAhIR8dGxlCfJKPhntxaGBYUEpDPjk0MCwqJzRrjZOOgndtZFxUUlBOS0dDPzs3ND5CQD47Ojo5ODY0MC4tKigmJCIpX42hnZaPh4B4c3d0cW5raGZhWVWApa2sopWKgHduZmFbVU5IQz89Ojg2NDEuLCsqKCc4QT47NzQxLisoLzw5NDAsKCUiHxwaGRcVExIQDw4NDQ0QDw0MDAsLGCwyMi8tLCooJSJXjqunnZKJgXlzbmlkXldQSkQ+OTtwk52dpcjRyr6zqaCYjoN5cGZeW2NmZGBcWlVQTElMTk5NT11ZVk9KT1hgX1tXU1FPTEpIRUI9ODMvLCkmJCEfHhwaGRcVExEQDw0MCwoJCAgHBgYGBwcJCAgKDxUVFBMREA8OHzQ3NjQyLywpJSMgHhsZFxUTEhAPDg0MCwsLCwsKCQoLCgkINHyYq7TF2NfLvbGmm4+FfXVuZl5XUUxHQj47NjEuKickIR4hLS4tKykoJyQhMTo8PT09Ozg0MS4rJyQiIB0bGRcWFRsjJicnJyUkKzIxMC8tOEhDQWCRqq2pn5WLgXhxnLm+vLKqxNHNzMS4raOZjoZ+dm9qZV9YUk1HQj04Q05LRkM+OTQvKygkIR4cGUCAkY+GfXRrYlpSS0VAQkI/PDk3MzAsKDNom6mooZaMgnlzjJCSlo+GfXNqYV1cWldTT0tHQz48Ozc1MS4rJyQhKENVVVNSV1xhYF1bWldTTkdBPDcyNEJFQ0JGSEdFRENBPzw3My8sKigmJCMiIB4bGRcVExEQDw0MCwoNFBkYFxUTFBwcGhskJCEfHBoZHR0bHB8eIiQiIB4bGRcVExEQDg0MCwoRGRkYFhUYGxocICE="),c=>c.charCodeAt(0)),
   colors:[0xa25429,0x001c35,0xa1afbe,0x5b85aa,0x296694,0x005282,0x004b6f,0x003a57],glow:[0x345c7d,0x133959,0x031933,0x8a99a8],
-  paper:"#d3dff0",
+  paper:"#c6d8f1",
 }];
 const FRAG=`#version 300 es
 precision highp float;precision highp int;
@@ -168,6 +168,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const start=()=>{stamp=performance.now();playing=true;audio.play().catch(()=>{});buttons()};
   const stop=()=>{time();playing=false;for(const s of SONGS)s.audio.pause();buttons()};
   function buttons(){
+    for(const film of song.querySelectorAll(".cover video"))playing?film.play().catch(()=>{}):film.pause();
     playButton.setAttribute("aria-label",playing?"Pause":"Play");
     soundButton.innerHTML=(audio.muted?MUTE:LOUD)+"Sound";soundButton.setAttribute("aria-pressed",!audio.muted);
   }
@@ -392,7 +393,8 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     audio=track.audio;asked=stamp;gone=!!track.broken;soundButton.style.display=gone?"none":"";try{audio.currentTime=0}catch{}
     cover.href=track.page;cover.setAttribute("aria-label",`Open ${track.name} in Apple Music`);
     const quiet=first||still,fade=(el,to,ms,done)=>{if(quiet)return done();el.animate([{opacity:to?0:getComputedStyle(el).opacity},{opacity:to}],{duration:ms,easing:"ease-in-out",fill:"forwards"}).onfinish=done};
-    const old=[...art.children];fade(make(`<b style="background-image:url(${track.cover})"></b>`,art),1,800,()=>old.forEach(o=>o.remove()));
+    const old=[...art.children],picture=make(`<b style="background-image:url(${track.cover})"></b>`,art);fade(picture,1,800,()=>old.forEach(o=>o.remove()));
+    if(track.video&&!still){const film=make(`<video src=${track.video} muted loop playsinline aria-hidden=true></video>`,picture);film.muted=true;film.addEventListener("playing",()=>film.classList.add("on"),{once:true})}
     for(const key of["name","artist"]){
       const el=song.querySelector("."+key),was=[...el.children];if(was.at(-1)?.textContent===track[key])continue;
       for(const w of was){w.className="was";fade(w,0,350,()=>w.remove())}
