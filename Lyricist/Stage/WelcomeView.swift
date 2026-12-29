@@ -30,8 +30,8 @@ struct WelcomeView: View {
     private var steps: [Step] { (step == .spotify || neededSpotify ? [.spotify] : []) + [.connect, .edges, .play] }
 
     /// The pressed button fades first. Starts slow, speeds up, then a long glide to a stop.
-    static let scroll = Animation.timingCurve(0.74, 0, 0.12, 1, duration: 3.8).delay(0.4)
-    private static let buttonFade = Animation.easeInOut(duration: 0.6)
+    static let scroll = Animation.timingCurve(0.74, 0, 0.12, 1, duration: 3.8).delay(0.7)
+    private static let buttonFade = Animation.easeInOut(duration: 1.1)
     private static let lyricsFade = Animation.easeInOut(duration: 1)
     private static let passed = Demo.words + Demo.words
 
@@ -75,7 +75,7 @@ struct WelcomeView: View {
     private func next() {
         onScroll(Self.scroll)
         withAnimation(reduceMotion ? .easeInOut(duration: 0.4) : Self.scroll) { hasLeft = true }
-        withAnimation(.easeOut(duration: 0.7).delay(reduceMotion ? 0 : 3.3)) { hasLanded = true }
+        withAnimation(.easeOut(duration: 0.7).delay(reduceMotion ? 0 : 3.6)) { hasLanded = true }
     }
 
     private func stepList(scale: CGFloat, row: CGFloat, away: CGFloat) -> some View {

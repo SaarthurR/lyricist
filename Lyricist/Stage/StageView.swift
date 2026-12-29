@@ -135,7 +135,7 @@ struct StageView: View {
     /// The song rises the last part of the scroll and fades in as it settles.
     private func landing(in size: CGSize) -> AnyTransition {
         guard firstRun == .landing, !reduceMotion else { return .opacity }
-        return .asymmetric(insertion: .offset(y: WelcomeView.travel(in: size)).combined(with: .opacity.animation(.easeOut(duration: 1.3).delay(2.45))), removal: .opacity)
+        return .asymmetric(insertion: .offset(y: WelcomeView.travel(in: size)).combined(with: .opacity.animation(.easeOut(duration: 1.3).delay(2.75))), removal: .opacity)
     }
 
     private func song(in size: CGSize) -> some View {
