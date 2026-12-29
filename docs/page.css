@@ -1,13 +1,13 @@
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%}
-body{font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:#18181a}
+body{font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:var(--ink);transition:color 2s ease-in-out,background-color 2s ease-in-out}
 video,canvas{display:block}
-.get{display:inline-flex;align-items:center;height:52px;padding:0 26px;border-radius:26px;background:#18181a;color:#fff;font-weight:600;text-decoration:none;transition:transform .15s ease-out}
+.get{display:inline-flex;align-items:center;height:52px;padding:0 26px;border-radius:26px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none;transition:transform .15s ease-out,background-color 2s ease-in-out}
 .get:active{transform:scale(.96)}
 .foot{position:relative}
 .code{position:absolute;left:calc(100% + 6px);top:4px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;opacity:.45;transition:opacity .2s}
 .code:hover,.code:focus-visible{opacity:1}
-.code svg{width:22px;height:22px;fill:#18181a}
+.code{color:inherit}.code svg{width:22px;height:22px;fill:currentColor}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
 /* The app, live. Sizes come from the app itself (StageView, CoverView, SettingsPanel) at 1200 x 750; --u is one of its points. */
 .stage{position:relative;width:100%;border-radius:16px;overflow:hidden;overflow:clip;background:#6f6b66;color:#fff;box-shadow:0 1px 2px #0002,0 56px 80px -36px #0007;user-select:none;-webkit-user-select:none}
@@ -18,7 +18,8 @@ video,canvas{display:block}
 .song{position:absolute;inset:0 auto 0 0;width:calc(var(--sw)*var(--u));display:flex;transition:width .5s cubic-bezier(.3,1.1,.4,1)}
 .side{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:flex-grow .6s cubic-bezier(.3,1.1,.4,1)}
 .cover{display:block;width:calc(var(--side)*var(--u));aspect-ratio:1;border-radius:calc(12*var(--u));transition:width .5s cubic-bezier(.3,1.1,.4,1)}
-.cover i{display:block;aspect-ratio:1;border-radius:inherit;box-shadow:0 calc(12*var(--u)) calc(48*var(--u)) #0005;background:url(cover.jpg) center/cover}
+.cover b{position:absolute;inset:0;border-radius:inherit;background:center/cover}
+.cover i{display:block;position:relative;aspect-ratio:1;border-radius:inherit;box-shadow:0 calc(12*var(--u)) calc(48*var(--u)) #0005}
 .name{font-weight:700;font-size:calc(max(18,var(--side)*.0545)*var(--u));line-height:1.2;margin-top:calc(var(--side)*.065*var(--u))}
 .name,.artist{transition:font-size .5s cubic-bezier(.3,1.1,.4,1),margin-top .5s cubic-bezier(.3,1.1,.4,1)}
 .artist{font-weight:500;font-size:calc(max(14,var(--side)*.038)*var(--u));line-height:1.3;opacity:.75;margin-top:calc(5*var(--u))}
@@ -42,7 +43,8 @@ video,canvas{display:block}
 .corner.gone{opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
 .words{flex:1 1 0;min-width:0;position:relative;overflow:hidden;-webkit-mask:linear-gradient(#0000,#000,#0000);mask:linear-gradient(#0000,#000,#0000);transition:flex-grow .6s cubic-bezier(.3,1.1,.4,1),opacity .4s}
 .nolyrics .words{flex-grow:0;opacity:0;pointer-events:none}
-.words div{position:absolute;top:50%;left:0;right:0;transition:transform .7s cubic-bezier(.3,1.05,.4,1)}
+.words div{position:absolute;top:50%;left:0;right:0;opacity:0;transition:transform .7s cubic-bezier(.3,1.05,.4,1),opacity .25s}
+.words div.on{opacity:1;transition:transform .7s cubic-bezier(.3,1.05,.4,1),opacity .5s .2s}
 .stage .words button{display:block;width:100%;padding:calc(20*var(--l)) calc(100*var(--l)) calc(20*var(--l)) calc(20*var(--l));font-weight:700;font-size:calc(40*var(--l));line-height:1.19;opacity:.35;transition:opacity .4s,filter .4s}
 .stage .words button:active{transform:none}
 .stage .words button.on{opacity:1}
@@ -134,5 +136,5 @@ video,canvas{display:block}
 .low>.panel{top:0;right:0;width:332px;max-height:var(--room);border-radius:16px}
 .low>.panel.shut{translate:24px 0}
 .low .open .words{display:none}
-@media(prefers-reduced-motion:reduce){.stage *,.panel *{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){body,.get{transition:none!important}.stage *,.panel *{transition:none!important;animation:none!important}}
 .app>.panel::-webkit-scrollbar{display:none}

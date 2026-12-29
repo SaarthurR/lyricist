@@ -2,7 +2,8 @@
  * beat follower (GlowMotion.swift) and settings, ported to the web. The glow comes from AppleIntelligenceGlowEffect
  * (MIT, Jacob Mobin) and the background from RandomPathAnimation (Alexey Vorobyov): see licenses/.
  * The words come from LRCLIB while the page runs, like in the app. */
-const SONG={
+const SONGS=[{
+  name:"War Hero",cover:"cover.jpg",
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1a/95/19/1a9519ee-ec6f-2088-6fe6-72e0222425f8/mzaf_777088622828087552.plus.aac.p.m4a",  // empty = silent, no Sound button
   page:"https://music.apple.com/us/album/war-hero/6844289979?i=6844290383",
   words:"https://lrclib.net/api/get/41963218",
@@ -12,8 +13,31 @@ const SONG={
   // What the app's analyzer hears, 30 times a second: kicks, and how big the sound wave is.
   beat:Uint8Array.from(atob("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD9/////7TYhjt1SwBELgAAAAAAABwABgBLKQAEAAAtGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////9n/t8yOi4AVVgAWAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////532w0uhgApDRgAAAAADAAB1VwAAAAA/JwAkCQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADr/////////5uPLfZ4XVAAiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////+L/4HK7jhxaRQAAEwAAJwBbcwBZAAA2GwApGgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABy/////////9zzcLJFfCkyLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////////2IrToDOEdQAWLAAADzcAPgBmNgAtHQA5HgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4////////8P/i8Z+ikoAJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////5ryx2y1lSlYZQAADgAAGAB9SQAAAAAwFwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/////////lpsWxoqYmMgA="),c=>c.charCodeAt(0)),
   swell:Uint8Array.from(atob("BxMcICMoKy0vLy8vLy4vLy8vLzAwMDZrsuP///j3+fLs4tfR9f//////////9OXZ0drx9vn/+/bw7Obf2NPNxLmuo5mRioF4cWt7nKiloJybmJCLhYB+iI6Um6Gjop6blpGKi6KrqKy0tbOuqKSemJGJgXpya2ReWFJNR0trjau1tK+pop2cmJGQnaWjoaKioaWinJaOhn95dG5oYVtVUEpFRV11h5WgpKSjoZ+blZKYpbCxsLCwr6ymoJ2al5ORjYZ/d3SDjY+NiYaLoqeloZuWkYyFfnl0bWhkYV1aZ2tpZmJeXYCdq6yopqekoJyWkKOysrGurKuoo5yVkI2On6+9w8fFwb+8urmzq6KcmJONiIWCgH98eX+Tqrm8tKqmoZmPhoGDlaakp6avwMG9ta2qsbrBvrm0sK6trKuoo56XjoV9eXl0bWdhW1hndIKVnJ2hnJWQjo2Kh4uNioiIiYqIhoWBfXp1b2hiXVhUUFJWXnB7enl3dXRycG5sa2djZGZmZGJhZW5zcnBub3Fva2dgWlZSTUhnrMTg+f////////////////728fXv5+Xi4N7c2NTRzsrHw7+6ta+mmYyAdWtiWlJLRT86NzUxLSklIyYkIB4bHElcaHeIkJmboaChoaCgn52al5SVkYR5b2ZdVU5HQTw3Mi4qJiMgMlZhb4GNlpygoqOjo6KhoJ6bmJuqpaKjpqetrqyrqainpqOhnZqWjYJ3bWRbU0xGQDs2MS8tKSYjIB4gHhsZFx5KWWN2gY2Sl5mbnJybm5mXlJGNjoh8cmhfV1BJQz04My8rJyQhHjpZYHKAi5OYm5yenp2dnJqYlZKWoJuZnJ6gqaqpqKalpKKgnZqWk4p/dGphWVFLRD45NDAwLSkmIyAeIB0bGRciS1didICKkZaXmZmamZmXlJKOjIuEeG5lXFVOR0E7NjIuKiYjIB09VmBwfomQlZiampqampmXlZKOlZ2Zl5qcoKampKOioaCfnZqXlJCGe3BnXlZPSEI9NzMvNTg3My8sLSsoJCEeLlZjdH+JkJWVmJiZmJudnZyalpWXjYF3bWReXFlUTUdEQj05NTMxU2hyfoyVm5+hoKGhoJ+fnpuXlJyjn6Cfn6GqqqmopqWlo6CdmpWRi4F4bmhlYlxVTkdBPUdHRUQ/O0JIRUE8N0ZiaHB9g4uQlZaVlJOTlJU="),c=>c.charCodeAt(0)),
-  colors:[0xb3a6a4,0x7c7a70,0x43403f,0x8e8a85,0x5d5452],
-};
+  colors:[0xb3a6a4,0x7c7a70,0x43403f,0x8e8a85,0x5d5452],glow:[0xfffcfb,0xedebea,0xdbd9d8,0xcccac9],
+  paper:"#f4f4f3",ink:"#18181a",  // the page around the app
+},{
+  name:"DEEP IN THE WATER",cover:"deep-in-the-water.jpg",
+  sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a3/e6/2a/a3e62a65-1bb5-b532-0282-efe810eec627/mzaf_2654581955484214953.plus.aac.p.m4a",
+  page:"https://music.apple.com/us/album/deep-in-the-water/1754428698?i=1754430017",
+  words:"https://lrclib.net/api/get/9922679",
+  from:14.9,length:30,
+  times:[[.81,.98,1.24,1.34,1.76,2.24,2.4,2.6,2.84,3.08,3.26,3.5],[4.75,4.92,5.1,5.22,5.66,6.08,6.24,6.58,6.74],[8.45,8.66,9.0,9.1,9.5,9.9,10.14,10.36,10.56,10.8,11.1],[12.33,12.59,12.84,12.98,13.58,13.72,13.96],[15.38,15.61,15.84,16.42,17.0,17.58],[17.94,18.22,18.52,18.84,19.3,19.6,19.76],[21.19,21.43,21.91,22.15,22.45,22.63,22.87],[25.03,25.16,25.66,26.5]],
+  beat:Uint8Array.from(atob("////////xtA4rDWDH1JPAgAAHCsAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAD//76HqcenF8N5gW1bbQCXb106KyEAAAAAEy8iAAAAKUEtAAAvMiIAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAH3//5l2wbxhAAAAAAAA/////zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAspQzkiAAAAHyIeBhYAACwuIxIOBwArCC8sHxcAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAXHBEGCgAAAAsACAAA////tzYAAAAAAAAAAAAA///uroAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYkHhIBAAAhECUdCgAAABoNAAAAAAAUDwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALYYB4Zi0tIwAAAAAAAMr////VfgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZEQbFRYlABUvDw8ABwAAAwoAAgoIAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK0QsHAApCxsAAA4ACgBWAB8AFxQkHgAwACUAAAAAEQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADXiyVxlhIACWoU9XRdTQESAbldCMRQAAAAAGTEtAAAkOSQDAAAlODMAAAAAAAAAAAAAAAAAAAALAAAAAAAAAAAAAP//pFymq6EAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACRQUD4bAgArJywBHRcAADc5LhgUDQAzNDYAKiMAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAoFJRwVAAAACREAAQD////gsAAAAAAAAAAAAAD///+z0QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADSkpHQsAAAo0NyoTDwAAHw4SAAAAAAAfEQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQboyJcTQfAAAAAAAAAP////+4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXaUgbFyUSADYaGQoACAABCwIIAQsAACEAAAAAAAAAAAA="),c=>c.charCodeAt(0)),
+  swell:Uint8Array.from(atob("FWuy4//////////////////////////////////78+/s6ujl4dvW0MrMz8/NysS9tKuimo+Li4qHg397e5KfoaGfnJaVl5eWlJORlZucm5iVkpGRkZCNjo+Wm5yenZmXlpeWkoyHgHt7eXh6enp5dXFsaWRdV1RibnJ+hYmSjomDe3Nqotj+//////ju4NTIu6+knpiUkIyHgH14cWxsbW1vcnFvbGdjXVhYV1lXVVJRUFBOTkxKSEdIS0xNTUxRX2NoaWhueHl5eHd1c3iAf3x6eXd3dXNwbWlkYmhmY2praWdnY19kZWBrseP/////9OXYx7eqnZGf1O////3r2s2/s6iflIqEf3l0b2tlYV1YV1lZWFZWUk1IREE9Pz88OTYyLzk/RkpJSEVFQj88Ojg2NDc9Pj06ODY+Pz47ODUzMS8uLCwrKi81NDMyMC0qLCwqLTQyMjAuLC0sKSYjIycnJygnLS4rKSckIDd9nrnEvq+im5KKgnpxaGJeWldTUExKSEVDR0hJSlBOSkZBPjs3NjQzMCwpKzc7PT49PTw8QEZFQ0A+PD0+PTw6OTs8Pj8+Pj08Oz4+P0A/Pj07OTg1Mi8sKikpKSwsLTI2Nzc4NzQ2Ozs6Ojs7PDw8PDs6ODU0Njg5Ojo7Ozs6Ojk4NzY0MzEvLS0wMjIxMC4rKCUiHxwaGhsiLzU4ODYyMDAwLy0sKyotLy8vLi4tNj4/QUBCQkJBRU5UWFlaWFZTUU5LSEhKSUhGQ0ZFQ0JAPj06NjIwLy0sLTM+P0RGQ0BGR0VFQ0FLgp+2xcK3q6OYjIR8c2tkXlhTTklEQD05NTIvLCkrKickIR8dIS01NDIuKyclJCMiISAfHiMqMjg4NjU9SU9PTk1QUU5NTk9RU1laWVdWVlVVVlZSTklFSEpIR0hGQkVKSU5ZXF19tMzh5N/SxLqwpp2VjYepxdLW18/As6eckomBeXJqY1xWUEtIRUI+OjczLy4rJyQhHhwbHh0cHBsaGBcWFRUXHiQsKyopKCgnJicsMTU2NTtAPjo3NjQyMC0rKCYlIyQmJycmJCIkJyUjKCclIyEeHBoYFhQTExQVFRUYHx0aGBYUE1GInri4rp+WjYJ4b2dgWVNOSUQ/Ozc2MzAuKykmJSYjIiQkIyEiJiYqKSclLC4tLCsrKikpLC4tLSwsLC0tKyopLTUzMS4="),c=>c.charCodeAt(0)),
+  colors:[0xa37a2d,0x235b63,0xa6b2b9,0x8b9b9b,0x6c8686,0x507679,0x003947,0x081819],glow:[0x0e2f3b,0x5b7478,0x565137,0xa07b41],
+  paper:"#d6e4e6",ink:"#0c313a",
+},{
+  name:"BANDIT",cover:"bandit.jpg",
+  sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ff/d0/f2/ffd0f28b-7ac2-39d4-80a4-1d837b786f43/mzaf_2623561114685478443.plus.aac.p.m4a",
+  page:"https://music.apple.com/us/album/bandit/1754428698?i=1754429229",
+  words:"https://lrclib.net/api/get/6307999",
+  from:14.25,length:30,
+  times:[[2.91,3.18,3.42,3.8,4.16],[4.56,4.68,4.8,5.3,5.54,5.72,6.0],[6.38,7.24,7.51,7.79],[8.06,8.44,8.62,8.88,9.23,9.57],[9.92,10.15,10.38,10.67,10.96,11.14,11.44],[11.84,12.06,12.29,12.51,12.74,12.96,13.14,13.37],[13.64,13.96,14.12,14.28,14.42,14.54,14.87,15.21],[15.54,15.84,15.96,16.14,16.28,16.52,16.77,17.01],[17.27,17.44,17.61,17.78,18.1,18.28,18.52,18.64,18.86],[19.18,19.37,19.57,19.76,19.96,20.1,20.52],[20.93,21.19,21.44,21.7,21.82,21.92,22.16,22.37,22.59],[22.8,22.98,23.16,23.34,23.62,24.04],[24.89,25.06,25.16,25.36,25.54,25.88,26.06,26.32],[26.65,26.94,27.12,27.36,27.61,27.87],[28.14,28.72,28.84,29.08,29.22,29.32,29.66]],
+  beat:Uint8Array.from(atob("tndPin+BLD5DAHP//3gAAAAAAAAAAAAA////wHBuNy0ACS4ACgAAAAAAAAAAk5xwGjEADwAAAAAAAAAAAAAAAAAArjZzPAAWNwAAAAAJAABuFTwAGgAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////21viTJjLxAAAAAAAAAAxapYRnWAAAAABQAAAAAAAAAAAAAAt5YeaF0IAAAVFAAAAABtPw0mBBUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA///////1spiIMHpGNhwAAAAAAAAA3amdiGFJBwAAAAAAAAAAAAAAAAAAvIYjZ1UAFAAAAAAAAACENUcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////K84Aeejw6MQAAAAAAAAAA/IqBU3MXAAAJAAAAAAAAAAAAAACBu2kXNVITAAAoBgAAAGpNTi0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////9ruiWKhbVQ5ARsAAAAAAAB01qJhlSVgAAAAAAAAAAAAAAAAAADgi3iJIAAgFwAAAAAAAGg9AAAAABEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////8//2c2lwS1MSGAAAAAAAAAD/vGKOF2kAAAAAAAAAAAAAAAAAAADdl0caUzsAAAANDwAAAGFOAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD////////ToIGhfkNhIx4CAAAAAADsnptKfREqAAAAAAAAAAAAAAAAAADoi2QkYAkKEgAAAAAAAFMOTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////brmVj5cIEIJAAAAAAAAAAD7wHeQVVoAAAAAAAAAAAAAAAAAAI7VlhUhUFUAAAARAAAAMGhWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),c=>c.charCodeAt(0)),
+  swell:Uint8Array.from(atob("Cjlkjqi8uri3xvH////////////////////////////////////////////////////////58+zm39jRycG5squlsLm6uri3trSxr6yqp6StsbCysK+tqqekoJ2ZlpGNiIN9eHRwa2ZhXFZTUlBLR0M+Ojg0MS0qJiQiIB8eGxkXFRMSEA8NMF96h4+XlpeXlJKQjYqFgn14dXFugI2Uk5aYl5aVkpCMioeEgHx3c21uiZKXnJ2dm5qamZeTkZSlp6uqqaimo6GdmpaSjYmFgHx2cW1pZWFcVlBOTUlFQj46NjMwLSomIyAgHhwaGBYVFBMSExIQO15ygomJiouKiIWDgX59eXZybmtrg46VmZuamZiVk4+NiYaCf3p2cWxxh42TlpaWlJORkI6LiIyYnaCfnZuZl5SRjoqHhIB9eHRvamZiXlhTTUpIR0I9OTQwLSonJSIfHBsaGBYUEhEQDg0MCwoUSGV8iIiLjIyLiYeFgYB+e3dybmpviI6RlJSTkpGPjIqGg4B9eXZxbGd0iI6TlZSUkpKRkI6LiZKfo6SjoqGem5mWk4+NioeCfXh1cWtlYFpUTklEPjk0MCwoJSIfHBoYFhQSEA8ODQwSERAODQwdT26Bh4qMi4uJh4WDgX58eHNva2dyho2UlpuamZeUkY6Lh4SAfHhzbml8j5ecnJubmpiWlJKRj5qgoJ+dnJqZl5WSjouGgn15dXNva2VhXFZQSkhLSERAOzg0MS0qJiMgHh0bGRcVExIREA4NDAssXXeEioyNjYyKiIWEgX99eXZyb2p9kJmboJ+enJqXlZGOioeDfnp0b2yJl5yeoaGgnp2cm5eTk6SprKqopqSgnpqXk5CMiYWAe3VxbGhjXVdSTUxLR0I/OjUxLionJCEeHBkXFRMSEA8NDAsLCgo1W3B+hIaIh4eFhIJ/fHl2c3Buamd6io+VlpaVlJKPjIqHhIF9enZxa26JlJmdnp6dm5mYlZKPkZ+kpKSioJ6bmJWSjouIhIB7dnJuamVhXFZQTExNSkdEQj04NTEuKiclJCMgHRsZFxUTERAODRNEZX2IjI6NjYuJiIWDgX17dnJva2+Ikp2goqGgnpuXlJGNioaBfHZxa3SRmJyfo6OioJ6dmpeTmqiqqqimpKGenJiVkY6LhoF8eHRwa2VgW1VPTUtJR0VDQT46NTEtKiclIyE="),c=>c.charCodeAt(0)),
+  colors:[0x6f4415,0x231600,0xc4b9a8,0xae9d8b,0x976d42,0x835c30,0x7a2e00,0x512c00],glow:[0x7a583b,0x9d7a5a,0x5f1a07,0xf7ecde],
+  paper:"#f0dfcc",ink:"#54200c",
+}];
 const FRAG=`#version 300 es
 precision highp float;precision highp int;
 uniform vec2 size;uniform float t,amount,reach,beat,react,on;uniform float share,halo,flows,trail[64];uniform int style,tile;uniform vec2 at[8];uniform vec3 back[8],col[4];out vec4 o;
@@ -94,31 +118,32 @@ function follower(){
   };
 }
 
-function Lyricist(stage,{still,onSettings,onToggle}){
+function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const make=(html,to)=>{const t=document.createElement("template");t.innerHTML=html.trim();const el=t.content.firstChild;to?.append(el);return el};
   const canvas=make("<canvas aria-hidden=true>",stage),draw=painter(canvas);
   if(!draw){ // no WebGL 2: the film instead
     canvas.replaceWith(make(`<video src=preview.mp4 poster=preview.jpg muted loop playsinline ${still?"":"autoplay"}>`));return{resize(){},calm(){}};
   }
+  let track=SONGS[0],fade=.25;  // how slowly the colors change: a pick in the settings is quick, a new song is not
   const FRESH={lyrics:true,words:"smooth",size:1,back:-1,drift:20,glow:true,way:"beat",move:.6,style:0,amount:.34,reach:.34,react:.28,snap:.635};
   const look={...FRESH};
   const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden=true>${d}</svg>`;
   const LOUD=icon('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),MUTE=icon('<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>');
   const MELT=icon('<filter id=melt x=-50% y=-50% width=200% height=200% color-interpolation-filters=sRGB><feGaussianBlur/><feColorMatrix/></filter><path/>'),NEXT='<path d="M4 6v12l8-6zM12 6v12l8-6z"/>',ROUND='<path d="M10.9 4.58A8 8 0 1 0 16.8 6.1"/><path d="M11 2.7v4l3.1-2z" fill="currentColor" stroke-width="1.2"/>',flip=d=>`<g transform="matrix(-1 0 0 1 24 0)">${d}</g>`,FIFTEEN='<text x="11.92" y="15.49">15</text>';
   const key=(name,cls,d,move="")=>`<button class="ctl ${cls}" aria-label="${name}" data-tip="${name}" data-move="${move}">${d}</button>`;
-  const song=make(`<div class=song><div class=side><a class=cover href="${SONG.page}" target=_blank rel=noopener aria-label="Open War Hero in Apple Music" data-tip="Open in Apple Music" data-at=inside><i></i></a><div class=name>War Hero</div><div class=artist>Don Toliver</div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div></div></div></div><div class=words><div></div></div></div>`,stage);
+  const song=make(`<div class=song><div class=side><a class=cover target=_blank rel=noopener data-tip="Open in Apple Music" data-at=inside><i></i></a><div class=name></div><div class=artist>Don Toliver</div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div></div></div></div><div class=words></div></div>`,stage);
   const corner=make(`<div class=corner><button class=sound></button><button class=ctl aria-label=Settings data-tip=Settings>${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>')}</button></div>`,stage);
-  const[soundButton,gear]=corner.children,playButton=song.querySelector(".play"),list=song.querySelector(".words div"),bar=song.querySelector(".seek"),times=song.querySelectorAll(".times span");
+  const[soundButton,gear]=corner.children,playButton=song.querySelector(".play"),bar=song.querySelector(".seek"),times=song.querySelectorAll(".times span");
 
   // MARK: the song. Silent until asked; if the preview can't load or start, a plain clock runs the same 30 seconds.
-  const audio=new Audio();Object.assign(audio,{loop:true,muted:true,preload:"auto"});if(SONG.sound)audio.src=SONG.sound;
-  let playing=!still,base=0,stamp=performance.now(),heard=0,gone=!SONG.sound;
+  const audio=new Audio();Object.assign(audio,{muted:true,preload:"auto"});
+  let playing=!still,base=0,stamp=performance.now(),heard=0,gone=false;
   const real=()=>!audio.paused&&audio.readyState>2;
   const time=()=>{const n=performance.now();
     // currentTime moves in steps: run on our own clock and follow it.
     let t=playing?base+(n-stamp)/1000:base;
-    if(playing&&real()){const a=audio.currentTime;let e=a-t%SONG.length;if(Math.abs(e)>SONG.length/2)e-=Math.sign(e)*SONG.length;t+=Math.abs(e)>.25?e:e*.05}
-    base=(t+SONG.length)%SONG.length;stamp=n;return base};
+    if(playing&&real()){const e=audio.currentTime-t;t+=Math.abs(e)>.25?e:e*.05}
+    base=Math.max(0,Math.min(t,track.length));stamp=n;return base};
   const seek=s=>{base=s;stamp=performance.now();try{audio.currentTime=s}catch{}};
   const start=()=>{stamp=performance.now();playing=true;audio.play().catch(()=>{});buttons()};
   const stop=()=>{time();playing=false;audio.pause();buttons()};
@@ -136,17 +161,17 @@ function Lyricist(stage,{still,onSettings,onToggle}){
     const soft=1.3*wet,k=Math.max(1,soft*9);
     drops.style.filter=soft>.05?"url(#melt)":"";blur.setAttribute("stdDeviation",soft);edge.setAttribute("values",`1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 ${k} ${(1-k)/2}`);
   }
-  const noSound=()=>{gone=true;soundButton.style.display="none"};audio.addEventListener("error",noSound);if(gone)noSound();
+  const noSound=()=>{gone=true;soundButton.style.display="none"};audio.addEventListener("error",noSound);
   // The time bar: drag to look, let go to jump.
   let held=false,dragging=false;  // a press glides there, a drag stays under the finger
   const clock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
   let seen=0;  // where the bar is drawn: it glides to a click, a jump and the start of the next round
-  function showTime(t,dt){if(!held)bar.value=t;const v=+bar.value;seen+=(v-seen)*(still?1:1-Math.exp(-dt/(dragging?.025:.12)));bar.parentElement.style.setProperty("--v",(seen/SONG.length).toFixed(5));times[0].textContent=clock(v);times[1].textContent="−"+clock(SONG.length-v);bar.setAttribute("aria-valuetext",clock(v))}
-  bar.addEventListener("pointerdown",()=>{held=true});bar.addEventListener("pointermove",e=>{if(held&&(e.movementX||e.movementY))dragging=true});bar.onchange=()=>{held=false;seek(Math.min(+bar.value,SONG.length-.05))};
+  function showTime(t,dt){if(!held)bar.value=t;const v=+bar.value;seen+=(v-seen)*(still?1:1-Math.exp(-dt/(dragging?.025:.12)));bar.parentElement.style.setProperty("--v",(seen/track.length).toFixed(5));times[0].textContent=clock(v);times[1].textContent="−"+clock(track.length-v);bar.setAttribute("aria-valuetext",clock(v))}
+  bar.addEventListener("pointerdown",()=>{held=true});bar.addEventListener("pointermove",e=>{if(held&&(e.movementX||e.movementY))dragging=true});bar.onchange=()=>{held=false;seek(Math.min(+bar.value,track.length-.05))};
   for(const n of["pointerup","pointercancel"])addEventListener(n,()=>{held=dragging=false});
   playButton.onclick=()=>playing?stop():start();
-  const[previous,back,,forward,next]=song.querySelector(".keys").children,jump=s=>seek(Math.max(0,Math.min(time()+s,SONG.length-.05)));
-  previous.onclick=next.onclick=()=>seek(0);back.onclick=()=>jump(-15);forward.onclick=()=>jump(15);
+  const[previous,back,,forward,next]=song.querySelector(".keys").children,jump=s=>seek(Math.max(0,Math.min(time()+s,track.length-.05)));
+  previous.onclick=()=>skip(-1);next.onclick=()=>skip(1);back.onclick=()=>jump(-15);forward.onclick=()=>jump(15);
   if(!still){
     for(const b of[previous,next])b.addEventListener("click",()=>b.firstElementChild.animate([{transform:"none",easing:"cubic-bezier(.4,0,.3,1)"},{transform:b.dataset.move,offset:.36,easing:"cubic-bezier(.4,0,.2,1)"},{transform:"none"}],{duration:720}));
     for(const b of[back,forward])b.addEventListener("click",()=>b.querySelector("g").animate([{transform:"none"},{transform:b.dataset.move}],{duration:500,easing:"cubic-bezier(.3,0,.2,1)"}));
@@ -163,18 +188,28 @@ function Lyricist(stage,{still,onSettings,onToggle}){
     });
   }
   const plain=(spans,opacity="")=>spans.forEach(s=>{s.classList.remove("fill");s.style.opacity=opacity});
-  let lines=[],now=-2;
-  fetch(SONG.words).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
-    const all=[...d.syncedLyrics.matchAll(/\[(\d+):([\d.]+)\] ?(.*)/g)].map(m=>[m[1]*60+ +m[2]-SONG.from,m[3].trim()]).filter(l=>l[1]&&l[0]>-1).slice(0,5);
-    lines=all.map(([at,text],i)=>{
-      const parts=text.split(/\s+/),own=SONG.times[i],from=own?own[0]:at;let n=0;
-      const starts=own?.length===parts.length?own:parts.map(w=>{const s=from+n*.06;n+=w.length+1;return s});
-      const el=make("<button></button>",list);
-      const spans=parts.map((w,k)=>{const s=document.createElement("span");s.textContent=w;if(k)el.append(" ");el.append(s);return s});
-      el.onclick=()=>{if(from<SONG.length){seek(from);if(!playing)start()}};
-      return{el,from,starts,spans};
-    });now=-2;
-  }).catch(()=>{look.lyrics=false;apply()});
+  let list,lines=[],now=-2;
+  for(const s of SONGS){
+    s.list=make("<div inert></div>",song.querySelector(".words"));s.lines=[];
+    fetch(s.words).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
+      const all=[...d.syncedLyrics.matchAll(/\[(\d+):([\d.]+)\] ?(.*)/g)].map(m=>[m[1]*60+ +m[2]-s.from,m[3].trim().replace(/\b(fuck|nigg)\w*/gi,"…")]).filter(l=>l[1]&&l[0]>-1&&l[0]<s.length-.8);
+      s.lines=all.map(([at,text],i)=>{
+        const parts=text.split(/\s+/),own=s.times[i],from=own?own[0]:at;let n=0;
+        const starts=own?.length===parts.length?own:parts.map(w=>{const at=from+n*.06;n+=w.length+1;return at});
+        const el=make("<button></button>",s.list);
+        const spans=parts.map((w,k)=>{const word=document.createElement("span");word.textContent=w;if(k)el.append(" ");el.append(word);return word});
+        el.onclick=()=>{seek(from);if(!playing)start()};
+        return{el,from,starts,spans};
+      });if(s===track)showWords();
+    }).catch(()=>{s.silent=true;apply()});
+    new ResizeObserver(()=>place()).observe(s.list);
+  }
+  const hasWords=()=>look.lyrics&&!track.silent;
+  function showWords(){
+    list=track.list;lines=track.lines;now=-2;
+    list.style.transition="none";place();list.offsetWidth;list.style.transition="";
+    for(const s of SONGS){s.list.classList.toggle("on",s===track);s.list.inert=s!==track}
+  }
   function sing(t){
     let i=-1;while(i+1<lines.length&&lines[i+1].from<=t+.06)i++;
     if(i!==now){now=i;
@@ -182,13 +217,12 @@ function Lyricist(stage,{still,onSettings,onToggle}){
     const l=lines[i];if(l)light(l.spans,l.starts,t,look.words);
   }
   const place=()=>{const l=lines[Math.max(now,0)]?.el;if(l)list.style.transform=`translateY(${-(l.offsetTop+l.offsetHeight/2)}px)`};
-  new ResizeObserver(place).observe(list);
 
   // MARK: colors and the drifting spots
   const random=()=>[Math.random(),Math.random()];
   let spotsA=Array.from({length:8},random),spotsB=spotsA.map(random),spotT=0,spots=spotsA;
   const eight=c=>Array.from({length:8},(_,i)=>c[i%c.length]);
-  const target=()=>({back:eight(look.back<0?SONG.colors.map(rgb):shades(look.back)),col:look.back<0?[1,.93,.86,.8].map(v=>[v,v*.99,v*.985]):lit(look.back)});
+  const target=()=>({back:eight(look.back<0?track.colors.map(rgb):shades(look.back)),col:look.back<0?track.glow.map(rgb):lit(look.back)});
   let shown=target();
   const ease=(a,b,k)=>a.map((c,i)=>c.map((v,j)=>v+(b[i][j]-v)*k));
 
@@ -202,7 +236,7 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   const pic=c=>`<em class=pic data-w=${c}><span class=two>${["Sing it to","me again"].map(l=>`<span>${l.split(" ").map(w=>`<b>${w}</b>`).join(" ")}</span>`).join("")}</span></em>`;
   panel.innerHTML=`<div class=row><strong>Settings</strong><button class=quiet data-a=reset>Reset to defaults</button><button class="quiet x" data-a=close aria-label="Close settings" data-tip=Close><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div>
 <section data-s=lyrics><div class=row><b>Lyrics</b>${toggle("lyrics","Lyrics")}</div><div class=body><div class=tiles>${[["Line","line"],["Smooth","smooth"],["Word","word"]].map(([n,v])=>`<button class=tile data-k=words data-v=${v}>${pic(v)}${n}</button>`).join("")}</div>${row("Size",seg("size",[["Small",.8],["Medium",1],["Large",1.25]]))}</div></section>
-<section><div class=row><b>Background</b></div><div class=body><div class=dots>${[["Album colors",-1],...PRESETS].map(([n,v])=>{const c=(v<0?SONG.colors.map(rgb):shades(v)).slice(0,3).map(css);return`<button class=dot data-k=back data-v=${v} aria-label="${n}" data-tip="${n}"><i style="background:linear-gradient(135deg,${c})"></i></button>`}).join("")}<label class=dot data-tip="Your own color" style="position:relative;box-sizing:border-box"><i style="background:#ffffff1f">+</i><input type=color aria-label="Your own color" value="#7a3cff"></label></div>${row("Movement",seg("drift",[["Still",0],["Slow",40],["Medium",20],["Fast",8]]),TIPS.Drift)}</div></section>
+<section><div class=row><b>Background</b></div><div class=body><div class=dots>${[["Album colors",-1],...PRESETS].map(([n,v])=>{const c=(v<0?track.colors.map(rgb):shades(v)).slice(0,3).map(css);return`<button class=dot data-k=back data-v=${v} aria-label="${n}" data-tip="${n}"><i style="background:linear-gradient(135deg,${c})"></i></button>`}).join("")}<label class=dot data-tip="Your own color" style="position:relative;box-sizing:border-box"><i style="background:#ffffff1f">+</i><input type=color aria-label="Your own color" value="#7a3cff"></label></div>${row("Movement",seg("drift",[["Still",0],["Slow",40],["Medium",20],["Fast",8]]),TIPS.Drift)}</div></section>
 <section data-s=glow><div class=row><b>Glow</b>${toggle("glow","Glow")}</div><div class=body><div class=kind>Motion</div><div class="tiles ways">${["Beat","Breathe","Flow","Ambient"].map(n=>`<button class="tile live" data-k=way data-v=${n.toLowerCase()} data-tip="${TIPS[n]}"><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div><div class=kind>Shape</div><div class="tiles shapes">${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class="tile live" data-k=style data-v=${i}><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}<div class=fold data-in="beat breathe flow"><div><div class=beats>${slide("Sensitivity","react",0)}</div></div></div><div class=fold data-in=beat><div><div class=beats>${slide("Snap back","snap",0)}</div></div></div><div class=fold data-in=ambient><div><div class=beats>${row("Speed",seg("move",[["Still",0],["Slow",.6],["Medium",1.2],["Fast",2.4]]))}</div></div></div></div></section>`;
   // Two lines, both lit until the pointer is on them. Then they are sung in a loop, and the other two dim.
   let sung=null,sungAt=0;const pics=[...panel.querySelectorAll(".pic")].map(el=>({el,tile:el.parentElement,style:el.dataset.w,rows:[...el.querySelectorAll(".two>span")].map(r=>[...r.children])}));
@@ -222,7 +256,7 @@ function Lyricist(stage,{still,onSettings,onToggle}){
     for(const r of sliders)r.value=look[r.dataset.r];
     panel.querySelector("label.dot").setAttribute("aria-pressed",look.back>=0&&!PRESETS.some(p=>p[1]===look.back));
     for(const f of folds){const shut=!f.dataset.in.split(" ").includes(look.way);f.classList.toggle("shut",shut);f.inert=shut}
-    stage.classList.toggle("nolyrics",!look.lyrics);layout();
+    stage.classList.toggle("nolyrics",!hasWords());layout();
   }
   const rings=[...panel.querySelectorAll(".tiles")].map(t=>[t,make("<i class=ring></i>",t)]);
   function layout(){
@@ -231,17 +265,17 @@ function Lyricist(stage,{still,onSettings,onToggle}){
     const tall=folds.map(f=>f.firstChild.firstChild.offsetHeight);
     const full=panel.scrollHeight-folds.reduce((h,f,i)=>h+f.offsetHeight*(1-8/tall[i]),0)+Math.max(tall[0]+tall[1]-16,tall[2]-8);
     const u=W/1200,z=narrow||short?1:Math.min(1,(H-32)/(full||700)),docked=open&&!narrow;
-    const sw=docked?1200-(332*z+16)/u:1200,column=look.lyrics?sw/2:sw;
+    const sw=docked?1200-(332*z+16)/u:1200,column=hasWords()?sw/2:sw;
     const set=(k,v)=>stage.style.setProperty(k,v);
-    set("--u",u+"px");set("--z",z);set("--sw",sw);set("--side",Math.max(160,Math.min(look.lyrics&&!(short&&docked)?550:700,(short&&docked?sw:column)*.78,narrow?500:420)));
+    set("--u",u+"px");set("--z",z);set("--sw",sw);set("--side",Math.max(160,Math.min(hasWords()&&!(short&&docked)?550:700,(short&&docked?sw:column)*.78,narrow?500:420)));
     toL=Math.min(1,Math.max(.5,sw/1470))*look.size*u*(narrow?1.8:1);
   }
   function show(yes){open=yes;panel.classList.toggle("shut",!yes);corner.classList.toggle("gone",yes&&!narrow);stage.classList.toggle("open",yes);onToggle?.();if(yes)onSettings?.();layout();yes?panel.querySelector("[data-a=close]").focus({preventScroll:true}):gear.focus({preventScroll:true})}
   gear.onclick=()=>show(!open);
-  panel.onclick=e=>{const b=e.target.closest("button");if(!b)return;const{k,v,t,a}=b.dataset;
-    if(k)look[k]=k==="words"||k==="way"?v:JSON.parse(v);else if(t)look[t]=!look[t];else if(a==="reset")Object.assign(look,FRESH,{lyrics:lines.length>0});else return show(false);
+  panel.onclick=e=>{const b=e.target.closest("button");if(!b)return;fade=.25;const{k,v,t,a}=b.dataset;
+    if(k)look[k]=k==="words"||k==="way"?v:JSON.parse(v);else if(t)look[t]=!look[t];else if(a==="reset")Object.assign(look,FRESH);else return show(false);
     apply()};
-  panel.oninput=e=>{const r=e.target;if(r.dataset.r)look[r.dataset.r]=+r.value;else look.back=parseInt(r.value.slice(1),16);apply()};
+  panel.oninput=e=>{const r=e.target;fade=.25;if(r.dataset.r)look[r.dataset.r]=+r.value;else look.back=parseInt(r.value.slice(1),16);apply()};
   addEventListener("keydown",e=>{if(e.key==="Escape"&&open)show(false)});
   // A click anywhere else closes them too, and still does its own job. A drag that ends outside is not a click.
   let press=null;addEventListener("pointerdown",e=>{press=panel.contains(e.target)||gear.contains(e.target)?null:e},true);
@@ -262,7 +296,7 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   bar.addEventListener("pointermove",e=>{
     if(e.pointerType!=="mouse"||held)return noPeek();
     const b=bar.getBoundingClientRect(),m=main.getBoundingClientRect(),k=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width));
-    peek.textContent=clock(k*SONG.length);peek.style.left=b.left+k*b.width-m.left-peek.offsetWidth/2+"px";peek.style.top=b.top-m.top-22+"px";peek.classList.add("on")});
+    peek.textContent=clock(k*track.length);peek.style.left=b.left+k*b.width-m.left-peek.offsetWidth/2+"px";peek.style.top=b.top-m.top-22+"px";peek.classList.add("on")});
   for(const n of["pointerleave","pointerdown"])bar.addEventListener(n,noPeek);
 
   const cover=song.querySelector(".cover"),art=cover.firstChild,lean=[0,0],leaning=[0,0];let aim=null;
@@ -306,11 +340,11 @@ function Lyricist(stage,{still,onSettings,onToggle}){
   function tick(n){
     requestAnimationFrame(tick);
     const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);pour(dt);tilt(dt);share=crossfade(share,look.style,dt);
-    const slow=still?1:1-Math.exp(-dt/.3);const calms=look.way==="ambient";ambient=mix(ambient,+calms,slow);if(!calms){swells=mix(swells,+(look.way!=="beat"),slow);flows=mix(flows,+(look.way==="flow"),slow)}speed=mix(speed,calms?still?0:look.move:1,slow);flowT+=dt*speed;const t=time(),b=Math.min(SONG.beat.length-1,Math.floor(t*30));
-    const kick=REST+(1-REST)*hear(playing?SONG.beat[b]/255:0,eased.react,eased.snap,dt),size=HUSH+(1-HUSH)*(playing?SONG.swell[b]/255:0),heard=mix(kick,size,swells),beat=mix(heard,breath(flowT),ambient),music=mix(eased.react,.45+.55*eased.react,swells);
+    const slow=still?1:1-Math.exp(-dt/.3);const calms=look.way==="ambient";ambient=mix(ambient,+calms,slow);if(!calms){swells=mix(swells,+(look.way!=="beat"),slow);flows=mix(flows,+(look.way==="flow"),slow)}speed=mix(speed,calms?still?0:look.move:1,slow);flowT+=dt*speed;if(playing&&!held&&time()>=track.length)skip(1);const t=time(),b=Math.min(track.beat.length-1,Math.floor(t*30));
+    const kick=REST+(1-REST)*hear(playing?track.beat[b]/255:0,eased.react,eased.snap,dt),size=HUSH+(1-HUSH)*(playing?track.swell[b]/255:0),heard=mix(kick,size,swells),beat=mix(heard,breath(flowT),ambient),music=mix(eased.react,.45+.55*eased.react,swells);
     const want=look.glow&&(playing||calms)?1:0;on+=(want-on)*(1-Math.exp(-dt/(want>on?.65:1.15)));
     if(look.drift&&!still){spotT+=dt/look.drift;if(spotT>=1){spotT=0;spotsA=spotsB;spotsB=spotsA.map(random)}const k=spotT*spotT*(3-2*spotT);spots=ease(spotsA,spotsB,k)}
-    const goal=target(),k=1-Math.exp(-dt/.25);shown={back:ease(shown.back,goal.back,k),col:ease(shown.col,goal.col,k)};
+    const goal=target(),k=1-Math.exp(-dt/fade);shown={back:ease(shown.back,goal.back,k),col:ease(shown.col,goal.col,k)};
     const v={t:flowT,halo:ambient*.5,flows:flows*(1-ambient),trail:trail(heard,dt),at:spots,...shown};
     if(!calm||turn++%2)draw({...v,...eased,react:mix(music,CALM,ambient),beat,on:still?1:on,share});
     sing(t);showTime(t,dt);singPicture(n);stage.classList.toggle("rest",playing&&!open&&(heard>0||gone)&&n-moved>3000);
@@ -321,7 +355,23 @@ function Lyricist(stage,{still,onSettings,onToggle}){
       shapePictures.forEach((c,i)=>{drawWay({...v,tile:1,amount:.75,reach:.7,beat,react:mix(1,CALM,ambient),on:1,trail:past,share:only(i)});c.drawImage(wayPicture,0,0)});
     }
   }
-  buttons();apply();if(playing)audio.play().catch(()=>{});requestAnimationFrame(tick);
+  // MARK: from song to song, also when one ends. As in the app, a new song blends slowly and the spots move on.
+  function load(to){
+    const first=!list;track=to;base=0;stamp=performance.now();fade=1.1;spotsA=spots;spotsB=spotsA.map(random);spotT=0;
+    gone=false;soundButton.style.display="";audio.src=track.sound;
+    cover.href=track.page;cover.setAttribute("aria-label",`Open ${track.name} in Apple Music`);
+    const name=song.querySelector(".name");name.textContent=track.name;
+    const picture=make(`<b style="background-image:url(${track.cover})"></b>`,art),old=[...art.children].slice(0,-1);
+    if(!first&&!still){
+      picture.animate([{opacity:0,transform:"scale(.97)"},{opacity:1,transform:"none"}],{duration:600,easing:"ease-in-out"}).onfinish=()=>old.forEach(o=>o.remove());
+      name.animate([{opacity:0},{opacity:1}],{duration:350,easing:"ease-in-out"});
+    }else old.forEach(o=>o.remove());
+    panel.querySelector('[data-v="-1"] i').style.background=`linear-gradient(135deg,${track.colors.slice(0,3).map(n=>css(rgb(n)))})`;
+    showWords();apply();onSong?.(track);
+  }
+  function skip(by){load(SONGS[(SONGS.indexOf(track)+by+SONGS.length)%SONGS.length]);start()}
+  load(track);for(const s of SONGS)new Image().src=s.cover;
+  buttons();if(playing)audio.play().catch(()=>{});requestAnimationFrame(tick);
   return{look,time,get open(){return open},calm(yes){calm=yes},resize(w,h,n,room,low){
     W=w;H=h;stage.style.height=h+"px";canvas.width=Math.round(w);canvas.height=Math.round(h);
     const out=n||low;if(out!==(narrow||short))(out?stage.parentElement:stage).append(panel);
