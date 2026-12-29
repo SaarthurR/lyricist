@@ -12,7 +12,7 @@ enum WordStyle: String, CaseIterable {
 }
 
 enum GlowMove: String, CaseIterable {
-    case beat, breathe, flow, ambient
+    case breathe, beat, flow, ambient
     var name: String { rawValue.capitalized }
     var tip: String {
         switch self {
@@ -34,7 +34,7 @@ struct Look: DynamicProperty {
     @AppStorage("glowOn") var glowOn = false  // off until the welcome screen asked, because it needs a permission
     @AppStorage("glowAsked") var glowAsked = false
     @AppStorage("glowAmbient") var glowAmbient = false  // the picked style over a soft halo, moving by itself instead of with the music
-    @AppStorage("glowFollows") var glowFollows = GlowMove.beat
+    @AppStorage("glowFollows") var glowFollows = GlowMove.breathe
     @AppStorage("glowDrift") var glowDrift = 0.6  // how fast Ambient moves, 0 = still
     @AppStorage("glowStyle") var glowStyle = GlowStyle.wave
     @AppStorage("glowAmount") var glowAmount = 0.34
