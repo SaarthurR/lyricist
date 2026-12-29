@@ -147,7 +147,7 @@ struct StageView: View {
 
     private static var window: NSWindow? { NSApp.windows.first { ($0.identifier?.rawValue ?? "").hasPrefix("stage") } }
 
-    /// Three seconds without the pointer and the controls, the traffic lights and the cursor go.
+    /// Two seconds without the pointer and the controls, the traffic lights and the cursor go.
     /// Polled, because the cover and the lyrics each eat their own hover events.
     private func hideControlsWhenIdle() async {
         var last = NSEvent.mouseLocation, movedAt = Date.now
@@ -156,7 +156,7 @@ struct StageView: View {
             let pointer = NSEvent.mouseLocation
             let isOver = window.isKeyWindow && window.frame.contains(pointer)  // working on another screen doesn't count
             if (pointer != last && isOver) || firstRun != .over { (last, movedAt) = (pointer, .now) }
-            let rests = now.isPlaying && !settingsOpen && !isWelcoming && Date.now.timeIntervalSince(movedAt) > 3
+            let rests = now.isPlaying && !settingsOpen && !isWelcoming && Date.now.timeIntervalSince(movedAt) > 2
             guard rests == controlsVisible else { continue }
             withAnimation(rests ? .easeInOut(duration: 0.9) : .spring(response: 0.55, dampingFraction: 0.9)) { controlsVisible = !rests }
             if !window.styleMask.contains(.fullScreen) {
