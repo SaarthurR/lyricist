@@ -20,7 +20,7 @@ struct CoverCard: View {
     var body: some View {
         TurningCard(angle: angle, fades: reduceMotion, front: front, back: SongList(side: side) { keepOpen() })
             .frame(width: side, height: side)
-            .modifier(Tilt(side: side, most: now.showsSongs ? 1.5 : 7, isStill: hint != .off))
+            .modifier(Tilt(side: side, isList: now.showsSongs, isStill: hint != .off))
             .overlay { SwipeHint(stage: hint, side: side, hasWords: !isLesson) }
             .contentShape(.rect)
             .highPriorityGesture(drag)
@@ -155,6 +155,7 @@ private struct TurningCard<Front: View, Back: View>: View, Animatable {
     var angle: Double
     let fades: Bool  // Reduce Motion
     let front: Front, back: Back
+    @Environment(\.listLean) private var lean
     nonisolated var animatableData: Double {
         get { angle }
         set { angle = newValue }
@@ -170,9 +171,10 @@ private struct TurningCard<Front: View, Back: View>: View, Animatable {
     }
 
     private func face(_ side: some View, turn: Double, shows: Double) -> some View {
+        let turn = abs(turn) < 0.5 ? 0 : turn  // the last bit can't be seen, and until it is over macOS only takes clicks on the left of the list
         let edge = fades ? 0 : sin(abs(turn) * .pi / 180)
         return side
-            .background { RoundedRectangle(cornerRadius: 12).fill(.black).shadow(color: .black.opacity(0.35), radius: 24, y: 12) }  // of a plain shape: the list's own would be redrawn with every scroll
+            .background { RoundedRectangle(cornerRadius: 12).fill(.black).shadow(color: .black.opacity(0.35), radius: 24, y: 12).modifier(Slant(lean: lean)) }  // of a plain shape: the list's own would be redrawn with every scroll
             .overlay {
                 RoundedRectangle(cornerRadius: 12).fill(.black.opacity(0.5 * edge)).allowsHitTesting(false)
             }
@@ -194,11 +196,11 @@ private struct TurningCard<Front: View, Back: View>: View, Animatable {
 private struct SongList: View {
     @Environment(NowPlaying.self) private var now
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.listLean) private var lean
     let side: CGFloat
     let onPlay: () -> Void
     @State private var isBrowsing = false
     @State private var isScrolling = false
-    @State private var position = ScrollPosition()
     @State private var wheel = Wheel()
     private var k: CGFloat { max(0.6, min(1.15, side / 550)) }
 
@@ -219,11 +221,13 @@ private struct SongList: View {
                 LinearGradient(colors: [.black.opacity(0.3), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
             }
             .animation(.easeInOut(duration: 0.6), value: now.artwork)
+            .clipShape(.rect(cornerRadius: 12))
+            .modifier(Slant(lean: lean))
         }
-        .clipShape(.rect(cornerRadius: 12))
         .overlay {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(LinearGradient(colors: [.white.opacity(0.32), .white.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .modifier(Slant(lean: lean))
                 .allowsHitTesting(false)
         }
     }
@@ -252,12 +256,11 @@ private struct SongList: View {
                     }
                 }
                 .padding(.horizontal, 32 * k).padding(.bottom, 70 * k)
+                .modifier(Slant(lean: lean, side: side))
             }
             .scrollIndicators(.never)
-            .scrollPosition($position)
-            .onScrollPhaseChange { _, phase in isScrolling = phase.isScrolling; if !isScrolling { wheel.goal = nil } }
-            .onScrollGeometryChange(for: [CGFloat].self) { [$0.contentOffset.y, $0.contentSize.height - $0.containerSize.height] } action: { wheel.at = $1[0]; wheel.end = max(0, $1[1]) }
-            .onAppear { wheel.onMove = { y in withAnimation(reduceMotion ? nil : .smooth(duration: 0.45)) { position.scrollTo(y: y) } } }
+            .onScrollPhaseChange { _, phase in isScrolling = phase.isScrolling }
+            .onAppear { wheel.onRun = { isScrolling = $0 } }
             .onChange(of: isBrowsing) { wheel.isListening = isBrowsing }
             .onDisappear { wheel.isListening = false }
             .mask {
@@ -280,23 +283,55 @@ private struct SongList: View {
     }
 }
 
-@MainActor private final class Wheel {  // a mouse wheel jumps a few lines at a time; a trackpad is smooth already
-    var at: CGFloat = 0, end: CGFloat = 0, goal: CGFloat?
-    var onMove: (CGFloat) -> Void = { _ in }
+@MainActor private final class Wheel: NSObject {  // a mouse wheel jumps a few lines at a time; a trackpad is smooth already
+    var onRun: (Bool) -> Void = { _ in }
     private var monitor: Any?
+    private var link: CADisplayLink?
+    private weak var list: NSScrollView?
+    private var at = 0.0, goal = 0.0, speed = 0.0
+
     var isListening = false {
         didSet {
             guard isListening != oldValue else { return }
             monitor.map(NSEvent.removeMonitor)
             monitor = !isListening ? nil : NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
-                guard !event.hasPreciseScrollingDeltas, let self else { return event }
-                MainActor.assumeIsolated {
-                    let next = min(self.end, max(0, (self.goal ?? self.at) - event.scrollingDeltaY * 30))
-                    if next != self.goal { self.goal = next; self.onMove(next) }
-                }
-                return nil
+                MainActor.assumeIsolated { self?.takes(event) == true } ? nil : event
             }
+            if !isListening { stop() }
         }
+    }
+
+    private func takes(_ event: NSEvent) -> Bool {
+        guard event.phase.isEmpty, event.momentumPhase.isEmpty else { stop(); return false }
+        guard abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX), !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+              let window = event.window, let list = window.contentView?.hitTest(window.mouseLocationOutsideOfEventStream)?.enclosingScrollView, let content = list.documentView else { return false }
+        if link == nil {
+            (self.list, at, goal, speed) = (list, list.contentView.bounds.minY, list.contentView.bounds.minY, 0)
+            link = (window.screen ?? .main)?.displayLink(target: self, selector: #selector(step))
+            link?.add(to: .main, forMode: .common)
+            onRun(true)
+        }
+        let end = max(0, content.frame.height - list.contentView.bounds.height)
+        goal = min(end, max(0, goal - event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 30)))
+        return true
+    }
+
+    @objc private func step(_ link: CADisplayLink) {
+        guard let list else { return stop() }
+        let t = min(0.05, link.targetTimestamp - link.timestamp), pull = 13.0, gap = at - goal, push = speed + pull * gap, left = exp(-pull * t)
+        at = goal + (gap + push * t) * left
+        speed = (speed - pull * push * t) * left
+        let isDone = abs(at - goal) < 0.3 && abs(speed) < 8
+        list.contentView.scroll(to: NSPoint(x: 0, y: isDone ? goal : at))
+        list.reflectScrolledClipView(list.contentView)
+        if isDone { stop() }
+    }
+
+    private func stop() {
+        guard link != nil else { return }
+        link?.invalidate()
+        link = nil
+        onRun(false)
     }
 }
 

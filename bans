@@ -7,3 +7,4 @@
 asyncAfter\(|Timer\.scheduledTimer\(|Thread\.sleep\(|\busleep\(	wait for the real event (notification, completion, delegate call) instead of guessing a delay	3	*.swift !tests/*
 NSAppleEventDescriptor\(bundleIdentifier	after Spotify restarts macOS can send this to the dead process and the app hangs on launch: use processIdentifier	0	*.swift
 \.contextMenu \{(?!  // afterMenu)	an action picked in a right-click menu pops without its animation: put it in afterMenu { }, like StageView does, and say so beside it	0	*.swift
+rotation3DEffect\(	macOS loses clicks, hover and the wheel in a ScrollView that is turned in 3D, even by one degree: lean what scrolls from the inside with Slant(lean:side:)	3	*.swift

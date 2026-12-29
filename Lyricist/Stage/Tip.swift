@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A small name that shows when the pointer rests on something. The first one waits, the next ones don't.
+/// A small name that shows when the pointer rests on something. Each one waits.
 struct Tip {
     enum Place { case below, inside, beside }
     let text: String, place: Place, target: Anchor<CGRect>
@@ -15,7 +15,6 @@ struct Tip {
         @State private var isHovering = false
         @State private var isShown = false
         @State private var press: Any?
-        @MainActor private static var lastSeen = Date.distantPast
         @MainActor private static var pressedAt: NSPoint?  // no tip until the pointer moves on, even over what the click brought in
 
         func body(content: Content) -> some View {
@@ -32,10 +31,8 @@ struct Tip {
                 }
                 .onDisappear { forget() }
                 .task(id: isHovering) {
-                    if isShown { Self.lastSeen = .now }
                     isShown = false
-                    guard isHovering else { return }
-                    if Date.now.timeIntervalSince(Self.lastSeen) > 0.4, (try? await Task.sleep(for: .seconds(0.5))) == nil { return }
+                    guard isHovering, (try? await Task.sleep(for: .seconds(1.2))) != nil else { return }
                     isShown = true
                 }
         }

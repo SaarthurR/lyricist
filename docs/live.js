@@ -297,7 +297,20 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   }
   const folds=[...panel.querySelectorAll(".fold")],sliders=[...panel.querySelectorAll("[data-r]")];
   let W=1200,H=750,narrow=false,short=false,open=false,l=0,toL=0;  // l: the size of the lyrics
-  function apply(){
+  const movers=[".cover",".name",".artist",".controls",".words"].map(q=>song.querySelector(q)),flips=new Map();let changing=false;
+  function glideTo(change){  // what moves gets its new place and size at once and is drawn on its way there: no layout, no text set anew, for each frame
+    if(changing||still)return change();
+    const at=()=>movers.map(el=>{const b=el.getBoundingClientRect();return[el===movers[4]?b.left:b.left+b.width/2,b.top+b.height/2,b.height]}),from=at(),size=l*(+getComputedStyle(list).scale||1),sized=look.size;
+    changing=true;change();changing=false;
+    for(const f of flips.values())f.cancel();
+    const[time,...curve]=getComputedStyle(stage).getPropertyValue("--move").trim().split(" "),how={duration:parseFloat(time)*1000,easing:curve.join(" ")};
+    const fly=(el,start,end)=>{const f=el.animate([start,end],how);flips.set(el,f);f.onfinish=()=>flips.delete(el)};
+    if(size&&sized===shownSize){l=toL;stage.style.setProperty("--l",l+"px");place();if(Math.abs(size/l-1)>.001)fly(list,{scale:size/l},{scale:1})}shownSize=look.size;
+    at().forEach(([x,y,h],i)=>{const[a,b,was]=from[i],k=i<3&&h?was/h:1;if(Math.abs(a-x)+Math.abs(b-y)+Math.abs(k-1)>.01)fly(movers[i],{transform:`translate(${a-x}px,${b-y}px) scale(${k})`},{transform:"none"})});
+  }
+  let shownSize=look.size;
+  const apply=()=>glideTo(applyNow),show=yes=>{glideTo(()=>showNow(yes));(yes?panel.querySelector("[data-a=close]"):gear).focus({preventScroll:true})};
+  function applyNow(){
     for(const b of panel.querySelectorAll("[data-k]")){const on=String(look[b.dataset.k])===b.dataset.v;b.setAttribute("aria-pressed",on);if(on&&b.parentElement.matches(".seg"))b.parentElement.style.setProperty("--i",[...b.parentElement.children].indexOf(b)-1)}
     for(const b of panel.querySelectorAll("[data-t]")){b.setAttribute("aria-checked",look[b.dataset.t]);b.closest("section").classList.toggle("off",!look[b.dataset.t])}
     for(const r of sliders)r.value=look[r.dataset.r];
@@ -312,21 +325,22 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   function offerUndo(){resetButton.classList.toggle("undo",!!undo);resetButton.setAttribute("aria-label",undo?"Undo":"Reset to defaults");const w=resetButton.children[+!!undo].offsetWidth;if(w)resetButton.style.width=w+24+"px"}
   const rings=[...panel.querySelectorAll(".tiles")].map(t=>[t,make("<i class=ring></i>",t)]);
   function layout(){
-    for(const[tiles,ring]of rings){const b=tiles.querySelector("[aria-pressed=true]");if(b){ring.style.width=b.offsetWidth+"px";ring.style.height=b.firstElementChild.offsetHeight+"px";ring.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`}}
+    const spotsOf=rings.map(([tiles])=>{const b=tiles.querySelector("[aria-pressed=true]");return b&&[b.offsetWidth,b.firstElementChild.offsetHeight,b.offsetLeft,b.offsetTop]}),low=controls.offsetHeight;  // measured first and written after, or the browser lays the page out again for each one
     // Sized with both folds open, so the panel keeps its scale when one folds away.
     const tall=folds.map(f=>f.firstChild.firstChild.offsetHeight);
     const full=panel.scrollHeight-folds.reduce((h,f,i)=>h+f.offsetHeight*(1-8/tall[i]),0)+tall[0]+tall[1]-16;
+    rings.forEach(([,ring],i)=>{const b=spotsOf[i];if(b){ring.style.width=b[0]+"px";ring.style.height=b[1]+"px";ring.style.transform=`translate(${b[2]}px,${b[3]}px)`}});
     const u=W/1200,z=narrow||short?1:Math.min(1,(H-32)/(full||700)),docked=open&&!narrow,seen=view(),both=seen==="both";
     const sw=docked?1200-(332*z+16)/u:1200,column=both?sw/2:sw;
     const set=(k,v)=>stage.style.setProperty(k,v);
     set("--u",u+"px");set("--z",z);set("--sw",sw);const side=Math.max(160,Math.min(both&&!(short&&docked)?550:700,(short&&docked?sw:column)*.78,narrow?both?500:440:420));
     const title=seen==="name"?narrow?110:Math.min(76,Math.max(34,sw*.055)):seen==="lyrics"?18:Math.max(18,side*.0545),by=seen==="name"?title*.4:seen==="lyrics"?14:Math.max(14,side*.038);
     set("--side",side);set("--bar",look.cover?side:narrow?900:Math.min(470,sw*.6));set("--title",title);set("--by",by);
-    const foot=Math.max(narrow?13:0,18*u)*1.2+Math.max(narrow?11:0,14*u)*1.3+17*u+controls.offsetHeight;  // name, artist and controls at the bottom, under the lyrics
+    const foot=Math.max(narrow?13:0,18*u)*1.2+Math.max(narrow?11:0,14*u)*1.3+17*u+low;  // name, artist and controls at the bottom, under the lyrics
     set("--sink",H/2-foot/2-(narrow?14:24*u)+"px");set("--clear",100-(foot+48*u)/H*100+"%");
     toL=Math.min(1,Math.max(.5,sw/1470))*look.size*u*(narrow?1.8:1);
   }
-  function show(yes){open=yes;stage.style.setProperty("--move","var(--dock)");panel.classList.toggle("shut",!yes);corner.classList.toggle("gone",yes&&!narrow);stage.classList.toggle("open",yes);offerUndo();onToggle?.();if(yes)onSettings?.();layout();yes?panel.querySelector("[data-a=close]").focus({preventScroll:true}):gear.focus({preventScroll:true})}
+  function showNow(yes){open=yes;onToggle?onToggle():layout();stage.style.setProperty("--move","var(--dock)");panel.classList.toggle("shut",!yes);corner.classList.toggle("gone",yes&&!narrow);stage.classList.toggle("open",yes);if(yes)onSettings?.()}
   gear.onclick=()=>show(!open);
   panel.onclick=e=>{const b=e.target.closest("button");if(!b)return;const{k,v,t,a}=b.dataset;if(k==="back"||a==="reset")blend(1);
     const old={...look};if(k||t)undo=null;if(k)look[k]=k==="words"||k==="way"?v:JSON.parse(v);else if(t){look[t]=!look[t];stage.style.setProperty("--move","var(--words)")}else if(a==="reset"){Object.assign(look,undo??FRESH);undo=undo?null:old}else return show(false);
@@ -337,13 +351,13 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   let press=null;addEventListener("pointerdown",e=>{press=panel.contains(e.target)||gear.contains(e.target)?null:e},true);
   stage.closest("main").addEventListener("click",e=>{if(open&&press&&Math.hypot(e.clientX-press.clientX,e.clientY-press.clientY)<10)show(false);press=null});
 
-  // Tip.swift: one small label on top of everything. The first one waits, the next ones don't.
-  const tip=make("<div class=tip aria-hidden=true></div>",stage.closest("main"));let tipOf=null,tipSeen=-1e4;
+  // Tip.swift: one small label on top of everything. Each one waits.
+  const tip=make("<div class=tip aria-hidden=true></div>",stage.closest("main"));let tipOf=null;
   const showTip=el=>{
-    if(el===tipOf)return;if(tipOf&&getComputedStyle(tip).opacity>.5)tipSeen=performance.now();tipOf=el;tip.classList.remove("on");if(!el)return;
+    if(el===tipOf)return;tipOf=el;tip.classList.remove("on");if(!el)return;
     const b=el.getBoundingClientRect(),m=stage.closest("main").getBoundingClientRect(),at=el.dataset.at;
     tip.textContent=el.dataset.tip;const w=tip.offsetWidth,x=at==="beside"?b.left-w-32:b.left+b.width/2-w/2,y=at==="beside"?b.top+b.height/2-12:at==="inside"?b.bottom-40:b.bottom+5;
-    tip.style.left=Math.max(8,Math.min(x,m.width-w-8))+"px";tip.style.top=y-m.top+"px";tip.style.transitionDelay=performance.now()-tipSeen<400?"0s":"";tip.classList.add("on");
+    tip.style.left=Math.max(8,Math.min(x,m.width-w-8))+"px";tip.style.top=y-m.top+"px";tip.classList.add("on");
   };
   const main=stage.closest("main");
   let clicked=[];main.addEventListener("pointerdown",e=>{clicked=[e.clientX,e.clientY];tip.classList.remove("on")},true);  // no tip after a press until the pointer moves on
@@ -389,6 +403,14 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     const t=(n-lesson)/1000;swipeWords.classList.toggle("on",t>1.6&&t<7.5);
     if(t>2.4&&t<5.4)face(true,[1.1,.9]);else if(t>=5.4){face(false,[1.1,.9]);if(t>7.5)lesson=null}
   }
+  const softened={};  // SoftCover in CoverCard.swift: blurred once, small, not again for every frame of a turn or a scroll
+  const softCover=src=>softened[src]??=(async()=>{
+    const image=new Image(),n=64,wide=16,c=document.createElement("canvas"),g=c.getContext("2d");image.src=src;await image.decode();c.width=c.height=n;g.drawImage(image,0,0,n,n);
+    const data=g.getImageData(0,0,n,n),weights=Array.from({length:2*wide+1},(_,i)=>Math.exp(-((i-wide)**2)/125)),all=weights.reduce((a,b)=>a+b),clamp=v=>Math.max(0,Math.min(n-1,v));
+    let from=Float32Array.from(data.data);
+    for(const[dx,dy]of[[1,0],[0,1]]){const to=new Float32Array(from.length);for(let y=0;y<n;y++)for(let x=0;x<n;x++)for(let i=0;i<=2*wide;i++){const k=(clamp(y+dy*(i-wide))*n+clamp(x+dx*(i-wide)))*4,o=(y*n+x)*4;for(let j=0;j<4;j++)to[o+j]+=from[k+j]*weights[i]/all}from=to}
+    for(let o=0;o<from.length;o+=4){const grey=.213*from[o]+.715*from[o+1]+.072*from[o+2];for(let j=0;j<3;j++)data.data[o+j]=(grey+(from[o+j]-grey)*1.35)*.58;data.data[o+3]=255}
+    g.putImageData(data,0,0);return c.toDataURL()})();
   let album=null,listed=null,leftAt=0;
   function writeAlbum(){
     if(album!==track.album){
@@ -396,7 +418,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
       rear.innerHTML=`<b></b><div class=songs tabindex=-1><a class=album href="${album.page}" target=_blank rel=noopener draggable=false><span data-tip="Open in Apple Music"><strong>${album.name}</strong><small>${album.songs.length} songs, ${min} min</small></span></a>${album.songs.map(([name,s])=>{const[,title,rest]=name.match(/^(.+?)(\s+\(.*)?$/);return`<button><span>${title}</span><small>${rest?.trim()??""}</small><time>${clock(s)}</time></button>`}).join("")}</div>`;
       [...rear.querySelectorAll("button")].forEach((b,i)=>{const s=SONGS.find(s=>s.album===album&&s.name===album.songs[i][0]);b.onclick=()=>{if(!s)return visit(album.page);load(s);start()}});
     }
-    rear.firstChild.style.backgroundImage=`url(${track.cover})`;
+    const{cover}=track;softCover(cover).then(soft=>{if(track.cover===cover)rear.firstChild.style.backgroundImage=`url(${soft})`});
     const rows=[...rear.querySelectorAll("button")],at=album.songs.findIndex(x=>x[0]===track.name);
     rows.forEach((b,i)=>{b.classList.toggle("on",i===at);b.style.setProperty("--f",Math.min(1,Math.abs(i-at)/6))});listed=rows[at];center();
   }
@@ -414,7 +436,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     const w=2*Math.PI/(aim?.35:.6),z=aim?.8:.7,to=aim??[0,0];
     for(let t=dt;t>0;t-=.004){const s=Math.min(t,.004);for(const i of[0,1]){leaning[i]+=(w*w*(to[i]-lean[i])-2*z*w*leaning[i])*s;lean[i]+=leaning[i]*s}}
     const flat=!aim&&[...lean,...leaning].every(v=>Math.abs(v)<.001);if(flat){lean.fill(0);leaning.fill(0)}
-    const edge=Math.abs(Math.sin(angle*Math.PI/180));card.style.setProperty("--edge",edge.toFixed(3));
+    const edge=Math.abs(Math.sin(angle*Math.PI/180));for(const f of[art,rear])f.style.setProperty("--edge",edge.toFixed(3));
     card.style.transform=flat&&!(angle%360)?"":`perspective(${2*cover.offsetWidth}px) rotateY(${lean[0]*most}deg) rotateX(${-lean[1]*most}deg) scale(${1-.1*edge}) rotateY(${angle}deg)`;
   }
 
@@ -484,7 +506,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   load(track);for(const s of SONGS)new Image().src=s.cover;
   buttons();if(playing)audio.play().catch(()=>{});requestAnimationFrame(tick);
   return{look,time,teach(){if(!learned&&!still){learned=true;lesson=performance.now()}},get open(){return open},calm(yes){calm=yes},resize(w,h,n,room,low){
-    W=w;H=h;stage.style.height=h+"px";canvas.width=Math.round(w);canvas.height=Math.round(h);
+    W=w;H=h;stage.style.height=h+"px";const cw=Math.round(w),ch=Math.round(h);if(canvas.width!==cw)canvas.width=cw;if(canvas.height!==ch)canvas.height=ch;
     const out=n||low;if(out!==(narrow||short))(out?stage.parentElement:stage).append(panel);
     narrow=n;short=low;
     panel.style.setProperty("--room",Math.max(160,room)+"px");layout();

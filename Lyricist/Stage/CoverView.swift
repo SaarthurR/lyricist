@@ -76,15 +76,16 @@ struct CoverView: View {
 /// Leans away from the pointer. Math from vanilla-tilt.js (MIT, Șandor Sergiu), at most 7°, less where there is something to click.
 struct Tilt: ViewModifier {
     let side: CGFloat
-    var most = 7.0, isStill = false
+    var isList = false, isStill = false  // the list leans by itself, from inside: Slant
     @State private var lean = CGPoint.zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
-            .rotation3DEffect(.degrees(isStill ? 0 : -lean.y * most), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
-            .rotation3DEffect(.degrees(isStill ? 0 : lean.x * most), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
-            .animation(.spring(response: 0.6, dampingFraction: 0.8), value: isStill ? 0 : most)
+            .environment(\.listLean, isList && !isStill ? lean * 1.5 : .zero)
+            .modifier(Slant(lean: isList || isStill ? .zero : lean * 7))
+            .animation(.spring(response: 0.6, dampingFraction: 0.8), value: isStill)
+            .animation(.spring(response: 0.6, dampingFraction: 0.8), value: isList)
             .onContinuousHover { phase in
                 guard !reduceMotion else { return }
                 switch phase {
@@ -96,6 +97,29 @@ struct Tilt: ViewModifier {
                     withAnimation(.spring(response: 0.6, dampingFraction: 0.7)) { lean = .zero }
                 }
             }
+    }
+}
+
+private func * (p: CGPoint, k: CGFloat) -> CGPoint { CGPoint(x: p.x * k, y: p.y * k) }
+
+extension EnvironmentValues { @Entry var listLean = CGPoint.zero }
+
+struct Slant: ViewModifier, Animatable {  // never around a ScrollView: macOS then looks for it in the window's corner, and clicks, hover and the wheel miss it
+    var lean: CGPoint
+    var side: CGFloat?  // set inside a ScrollView: what scrolls turns around the middle of the card, not its own
+    nonisolated var animatableData: CGPoint.AnimatableData {
+        get { lean.animatableData }
+        set { lean.animatableData = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let lean = max(abs(lean.x), abs(lean.y)) < 0.1 ? .zero : lean  // a spring's last bit can't be seen
+        content.visualEffect { [side] view, geo in
+            let f = geo.frame(in: .scrollView), middle = side.map { UnitPoint(x: ($0 / 2 - f.minX) / f.width, y: ($0 / 2 - f.minY) / f.height) } ?? .center
+            let perspective = 0.5 * (side.map { max(f.width, f.height) / $0 } ?? 1)
+            return view.rotation3DEffect(.degrees(-lean.y), axis: (x: 1, y: 0, z: 0), anchor: middle, perspective: perspective)
+                .rotation3DEffect(.degrees(lean.x), axis: (x: 0, y: 1, z: 0), anchor: middle, perspective: perspective)
+        }
     }
 }
 
