@@ -57,6 +57,12 @@ func starts(_ lines: [LyricLine]) -> [Double] { lines.map { $0.startTimeMS.round
         check(MovingCover.stream(in: "#EXTM3U\n" + streams, at: list)?.absoluteString == "https://mvod.itunes.apple.com/a/good.m3u8", "sharp, but not a big download")
         check(MovingCover.video(in: "#EXT-X-MAP:URI=\"v-.mp4\",BYTERANGE=\"9@0\"", at: list)?.lastPathComponent == "v-.mp4", "the stream is one file")
 
+        let album = "4yP0hdKOZPNshxUOjY0cZj"
+        check(AlbumPage.albumID(inPage: #"<meta name="music:album" content="https://open.spotify.com/album/\#(album)"/>"#) == album, "a song's page names its album")
+        let page = #"<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"state":{"data":{"entity":{"id":"x","name":"Porch","trackList":[{"uri":"spotify:track:a","title":"One","duration":1000,"isPlayable":true},{"uri":"spotify:episode:b","title":"Talk","duration":1},{"uri":"spotify:track:c","title":"Two","duration":2000,"isPlayable":false}]}}}}}}</script>"#
+        check(AlbumPage.album(inPage: page)?.songs.map(\.id) == ["a", "c"], "an album page lists its songs")
+        check(AlbumPage.album(inPage: "<html>changed</html>") == nil, "a page in another format is no album, not a crash")
+
         // Lyrics saved on people's Macs by 0.1 have to keep opening.
         let saved = #"[{"startTimeMS":1000,"words":"Hi","wordTimings":[{"text":"Hi","startTimeMS":1000,"durationMS":300}]},{"startTimeMS":2000,"words":"there"}]"#
         check(try JSONDecoder().decode([LyricLine].self, from: Data(saved.utf8)).count == 2, "saved lyrics still open")

@@ -29,14 +29,14 @@ stage() {
 lyrics() {   # needs the packages the app build made
   local made=build/Build/Products/Debug
   swiftc -parse-as-library -enable-bare-slash-regex -I "$made" -I build/SourcePackages/checkouts/Yams/Sources/CYaml/include -o "$out/lyrics" tests/lyrics.swift "$made"/{Yams,CYaml}.o \
-    Lyricist/Lyrics/{LyricLine,LyricsParser,LyricsHeader,ParserExtensions,LRCLIBExtensions,LRCLIBLyrics,LRCLIBLyricsfile,KugouKrcDecoder,NetEaseYrcParser,QQMusicDES,QQMusicQrcDecoder,TextSimilarity}.swift Lyricist/{Song,Spotify/MovingCover}.swift &&
+    Lyricist/Lyrics/{LyricLine,LyricsParser,LyricsHeader,ParserExtensions,LRCLIBExtensions,LRCLIBLyrics,LRCLIBLyricsfile,KugouKrcDecoder,NetEaseYrcParser,QQMusicDES,QQMusicQrcDecoder,TextSimilarity}.swift Lyricist/{Song,Spotify/MovingCover,Spotify/Album}.swift &&
     "$out/lyrics"
 }
 clickout() {   # the settings close on a click beside them, in the real stage
   local made=build/Build/Products/Debug
   swiftc -swift-version 5 -parse-as-library -enable-bare-slash-regex -I "$made" -I build/SourcePackages/checkouts/Yams/Sources/CYaml/include -F "$made" -framework Sparkle \
     -Xlinker -rpath -Xlinker "$PWD/$made" -o "$out/clickout" tests/clickout.swift $(find Lyricist -name '*.swift' ! -name LyricistApp.swift) \
-    "$made"/{ColorKit,CryptoSwift,StringMetric,Yams,CYaml}.o && "$out/clickout" -demo docs/demo-cover.png -glowAsked YES -glowOn NO
+    "$made"/{ColorKit,CryptoSwift,StringMetric,Yams,CYaml}.o && "$out/clickout" -demo docs/demo-cover.png -glowAsked YES -newsSeen 999 -glowOn NO
 }
 
 step "words, glow and hover" stage &

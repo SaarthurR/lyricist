@@ -563,6 +563,7 @@ struct LyricsView: NSViewRepresentable {
             return cell
         }
         for v in dv.lyricViews { dv.addSubview(v) }
+        dv.needsLayout = true  // lyrics as tall as the last ones don't resize the page, and the new lines would have no size
         refreshCells(coordinator: coordinator, animated: false)
     }
 

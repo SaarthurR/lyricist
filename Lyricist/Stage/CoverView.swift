@@ -6,6 +6,7 @@ struct CoverView: View {
     let size: CGSize
     let layout: StageLayout
     let controlsVisible: Bool
+    let mayHint: Bool
     @State private var volumeOpen = false
 
     var body: some View {
@@ -16,36 +17,7 @@ struct CoverView: View {
         VStack(spacing: 0) {
             Spacer()
             if layout.hasCover {
-                ZStack {
-                    Group {
-                        if let artwork = now.artwork {
-                            Image(nsImage: artwork).resizable()
-                        } else {
-                            Rectangle().fill(.white.opacity(0.08))
-                                .overlay { Image(systemName: "music.note").font(.system(size: side * 0.28)).opacity(0.35) }
-                        }
-                    }
-                    .frame(width: side, height: side)
-                    .clipShape(.rect(cornerRadius: 12))
-                    .id(now.artwork)  // a new cover is a new view, so it crossfades
-                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
-                    if let video = now.movingCover {
-                        LoopingVideo(file: video, isPlaying: now.isPlaying)
-                            .frame(width: side, height: side)
-                            .clipShape(.rect(cornerRadius: 12))
-                            .id(video)
-                            .transition(.opacity)
-                    }
-                }
-                .animation(.easeInOut(duration: 0.6), value: now.artwork)
-                .animation(.easeInOut(duration: 0.6), value: now.movingCover)
-                .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
-                .modifier(Tilt(side: side))
-                .onTapGesture { now.player.open(now.song) }
-                .tip("Open in Spotify", .inside)
-                .accessibilityElement()
-                .accessibilityLabel("Open in Spotify")
-                .accessibilityAddTraits(.isButton)
+                CoverCard(side: side, mayHint: mayHint)
                 .transition(.opacity.combined(with: .scale(scale: 0.92)))
             }
 
@@ -104,13 +76,15 @@ struct CoverView: View {
 /// Leans away from the pointer. Math from vanilla-tilt.js (MIT, Șandor Sergiu), at most 7°.
 struct Tilt: ViewModifier {
     let side: CGFloat
+    var isStill = false
     @State private var lean = CGPoint.zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
-            .rotation3DEffect(.degrees(-lean.y * 7), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
-            .rotation3DEffect(.degrees(lean.x * 7), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+            .rotation3DEffect(.degrees(isStill ? 0 : -lean.y * 7), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
+            .rotation3DEffect(.degrees(isStill ? 0 : lean.x * 7), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+            .animation(.spring(response: 0.6, dampingFraction: 0.8), value: isStill)
             .onContinuousHover { phase in
                 guard !reduceMotion else { return }
                 switch phase {

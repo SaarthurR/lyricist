@@ -8,10 +8,10 @@ struct StageView: View {
     @Binding var settingsOpen: Bool
     private let look = Look()
 
-    @State private var albumColors = StageView.restingColors
     @State private var spots: ColorSpots = []
     @State private var controlsVisible = true
     /// First run: the welcome screen's steps, then its last button was pressed, then the song scrolls in.
+    @State private var news: [NewFeature] = []
     private enum FirstRun { case steps, pressed, landing, over }
     @State private var firstRun = Look().glowAsked ? FirstRun.over : .steps
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -20,7 +20,7 @@ struct StageView: View {
     static let restingColors = [0x20304F, 0x8E3B2E, 0xC77B3B, 0x2B1B33, 0x3C5C86].map(Color.init(rgb:))
     private static let settingsWidth: CGFloat = 348
 
-    private var colors: [Color] { look.background == BackgroundColor.album ? albumColors : BackgroundColor.shades(of: look.background) }
+    private var colors: [Color] { look.background == BackgroundColor.album ? now.albumColors : BackgroundColor.shades(of: look.background) }
     private var isReady: Bool { now.link == .ready && look.glowAsked && now.song != nil }
     /// The first moment after opening: no welcome screen for someone whose song is about to show.
     private var isChecking: Bool { now.link == .checking && firstRun == .over }
@@ -32,22 +32,35 @@ struct StageView: View {
             let size = CGSize(width: geo.size.width - (docked ? Self.settingsWidth : 0), height: geo.size.height)
             ZStack {
                 if isWelcoming && !isChecking || firstRun == .landing { welcome(in: size).transition(.opacity) }
-                if !isWelcoming { song(in: size).transition(landing(in: size)) }
+                if !isWelcoming {
+                    song(in: size)
+                        .opacity(news.isEmpty ? 1 : 0)
+                        .blur(radius: news.isEmpty || reduceMotion ? 0 : 20)
+                        .allowsHitTesting(news.isEmpty).accessibilityHidden(!news.isEmpty)
+                        .transition(landing(in: size))
+                    if !news.isEmpty { WhatsNewView(features: news, size: size, onDone: closeNews).transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96))) }
+                }
             }
             .frame(width: size.width, height: size.height)
             .overlay(alignment: .topTrailing) { corner }
+            .animation(.easeInOut(duration: 0.8), value: news)
             .animation(firstRun == .landing ? scroll : .easeInOut(duration: 1), value: isWelcoming)
         }
         .onChange(of: firstRun == .pressed && isReady) { _, starts in if starts { land() } }
+        .task(id: isReady) {
+            guard isReady, firstRun == .over, (try? await Task.sleep(for: .seconds(1.5))) != nil else { return }
+            openNews(since: look.newsSeen)
+        }
+        .onChange(of: now.wantsNews) { if now.wantsNews { openNews(since: 0); now.wantsNews = false } }
         .contentShape(.rect)
         .simultaneousGesture(TapGesture().onEnded { settingsOpen = false }, isEnabled: settingsOpen)  // a click beside the settings closes them
-        .contextMenu {
+        .contextMenu {  // afterMenu
             LyricsMenuItem(now: now)
             Button(look.showCover ? "Hide Cover" : "Show Cover") { afterMenu { look.showCover.toggle() } }
             Button("Settings…") { afterMenu { settingsOpen = true } }
         }
         .overlay {
-            if look.glowOn {
+            if look.glowOn, !SmallWindow.shared.isOpen {
                 MusicGlowView(bundleID: now.isPlaying && !look.glowAmbient ? SpotifyPlayer.bundleID : nil, artwork: now.artwork, style: look.glowStyle,
                               ambientSpeed: look.glowAmbient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: look.glowFollows,
                               amount: look.glowAmount, reach: look.glowReach, reaction: look.glowReaction, snap: look.glowSnap,
@@ -62,7 +75,7 @@ struct StageView: View {
         .onChange(of: look.coverMoves) { Task { await now.updateMovingCover() } }
         .overlay(alignment: .topTrailing) {  // above the glow, so a bright one can't wash out the settings
             if settingsOpen {
-                SettingsPanel(albumColors: albumColors) { settingsOpen = false }
+                SettingsPanel(albumColors: now.albumColors) { settingsOpen = false }
                     .frame(width: Self.settingsWidth - 16)
                     .padding(16)
                     .transition(.opacity.combined(with: .offset(x: 24)))
@@ -81,7 +94,7 @@ struct StageView: View {
             let found = await Task.detached(priority: .userInitiated) {
                 try? artwork.dominantColors(with: .best, algorithm: .kMeansClustering)
             }.value
-            if let found, !found.isEmpty, !Task.isCancelled { albumColors = found.map(Self.deepened) }
+            if let found, !found.isEmpty, !Task.isCancelled { now.albumColors = found.map(Self.deepened) }
         }
     }
 
@@ -97,7 +110,20 @@ struct StageView: View {
 
     private var scroll: Animation { reduceMotion ? .easeInOut(duration: 1) : WelcomeView.scroll }
 
+    private func openNews(since build: Int) {
+        guard isReady, firstRun == .over else { return }
+        settingsOpen = false
+        news = NewFeature.since(build)
+    }
+
+    private func closeNews() {
+        news = []
+        now.showsSongs = false
+        (look.newsSeen, look.turnHints) = (NewFeature.latest, SwipeHint.shows)
+    }
+
     private func land() {
+        look.newsSeen = NewFeature.latest  // nothing is new to someone who just came
         if !reduceMotion { moveBackground(scroll) }
         withAnimation(scroll) { firstRun = .landing } completion: {
             withAnimation(.easeOut(duration: 0.7)) { firstRun = .over }  // brings the corner buttons
@@ -119,7 +145,8 @@ struct StageView: View {
                     .offset(x: layout == .both ? size.width / 4 : 50 * lyricScale(in: size))
                     .transition(.opacity)
             }
-            CoverView(size: size, layout: layout, controlsVisible: controlsVisible)
+            CoverView(size: size, layout: layout, controlsVisible: controlsVisible,
+                      mayHint: firstRun == .over && !settingsOpen && news.isEmpty && NewFeature.since(look.newsSeen).isEmpty && !SmallWindow.shared.isOpen)
                 .frame(width: layout == .both ? size.width / 2 : size.width)
                 .offset(x: layout == .both ? -size.width / 4 : 0)
         }
@@ -142,7 +169,7 @@ struct StageView: View {
     }
 
     @ViewBuilder private var corner: some View {
-        if controlsVisible, !settingsOpen, firstRun == .over {
+        if controlsVisible, !settingsOpen, news.isEmpty, firstRun == .over {
             HStack(spacing: 4) {
                 if let restart = updater.restart {
                     Button(action: restart) {
@@ -151,6 +178,7 @@ struct StageView: View {
                     .buttonStyle(Press()).tip("Restart into the new version")
                 }
                 LayoutButton()
+                IconButton("Small window", symbol: "pip.enter", size: 15) { SmallWindow.shared.open(now, inPlaceOf: Self.window) }
                 IconButton("Full Screen", symbol: "arrow.up.left.and.arrow.down.right", size: 14) { Self.window?.toggleFullScreen(nil) }
                 IconButton("Settings", symbol: "slider.horizontal.3", size: 15) { settingsOpen = true }
             }
@@ -159,7 +187,7 @@ struct StageView: View {
         }
     }
 
-    private static var window: NSWindow? { NSApp.windows.first { ($0.identifier?.rawValue ?? "").hasPrefix("stage") } }
+    static var window: NSWindow? { NSApp.windows.first { ($0.identifier?.rawValue ?? "").hasPrefix("stage") } }
 
     /// Two seconds without the pointer, playing or paused, and the controls, the traffic lights and the cursor go.
     /// Polled, because the cover and the lyrics each eat their own hover events.
@@ -171,7 +199,7 @@ struct StageView: View {
             let isOver = window.isKeyWindow && window.frame.contains(pointer)  // working on another screen doesn't count
             if (pointer != last && isOver) || firstRun != .over { (last, movedAt) = (pointer, .now) }
             if now.isPlaying != wasPlaying { (wasPlaying, movedAt) = (now.isPlaying, .now) }  // play and pause show them again
-            let rests = !settingsOpen && !isWelcoming && Date.now.timeIntervalSince(movedAt) > 2
+            let rests = !settingsOpen && !isWelcoming && news.isEmpty && Date.now.timeIntervalSince(movedAt) > 2
             guard rests == controlsVisible else { continue }
             withAnimation(rests ? .easeInOut(duration: 0.9) : .spring(response: 0.55, dampingFraction: 0.9)) { controlsVisible = !rests }
             if !window.styleMask.contains(.fullScreen) {

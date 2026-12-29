@@ -14,6 +14,8 @@ protocol Player: AnyObject {
     func artwork() async -> NSImage?
     /// A video of the album's cover, for the albums that have one.
     func movingCover(for song: Song) async -> URL?
+    func album(of song: Song) async -> Album?
+    func play(_ song: Album.Entry, in album: Album)
     func togglePlayback()
     func previous()
     func next()
@@ -89,11 +91,14 @@ final class SpotifyPlayer: Player {
 
     func movingCover(for song: Song) async -> URL? { await MovingCover.file(for: song) }
 
+    func album(of song: Song) async -> Album? { song.id.count == 22 ? await AlbumPage.album(ofSong: song.id) : nil }
+
     // Each call is a blocking round trip to Spotify, so it stays off the main thread.
     private func send(_ command: @escaping (SpotifyApplication) -> Void) {
         guard Self.isRunning, let app else { return }
         DispatchQueue.global(qos: .userInitiated).async { command(app) }
     }
+    func play(_ song: Album.Entry, in album: Album) { send { $0.playTrack?("spotify:track:\(song.id)", inContext: "spotify:album:\(album.id)") } }
     func togglePlayback() { send { $0.playpause?() } }
     func previous() { send { $0.previousTrack?() } }
     func next() { send { $0.nextTrack?() } }
