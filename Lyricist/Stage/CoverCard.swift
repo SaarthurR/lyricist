@@ -21,7 +21,7 @@ struct CoverCard: View {
         TurningCard(angle: angle, fades: reduceMotion, front: front, back: SongList(side: side) { keepOpen() })
             .frame(width: side, height: side)
             .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
-            .modifier(Tilt(side: side, isStill: hint != .off))
+            .modifier(Tilt(side: side, isStill: now.showsSongs || hint != .off))
             .overlay { SwipeHint(stage: hint, side: side, hasWords: !isLesson) }
             .contentShape(.rect)
             .highPriorityGesture(drag)
