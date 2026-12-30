@@ -77,7 +77,7 @@ final class Offscreen: NSWindow {
         }
         saved.set(0.77, forKey: "glowAmount")
         Look.settle()
-        expect(Look().glowAmount == 0.77 && Look().glowReach == 0.34 && Look().glowFollows == .beat, "an update keeps what was picked and what was never touched")
+        expect(Look().glowAmount == 0.77 && Look().glowReach == 0.34 && Look().glowSpeed == 1 && Look().glowFollows == .beat, "an update keeps what was picked and what was never touched")
         saved.removeObject(forKey: "glowReach")
         Look.settle()
         expect(Look().glowReach == 0.25, "a setting written down later gets today's default")

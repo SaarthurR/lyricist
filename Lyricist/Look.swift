@@ -38,7 +38,7 @@ struct Look: DynamicProperty {
     @AppStorage("glowAmbient") var glowAmbient = false  // the picked style over a soft halo, moving by itself instead of with the music
     @AppStorage("glowFollows") var glowFollows = GlowMove.breathe
     @AppStorage("glowDrift") var glowDrift = 1.2  // how fast Ambient moves, 0 = still
-    @AppStorage("glowSpeed") var glowSpeed = 1.0
+    @AppStorage("glowSpeed") var glowSpeed = 1.9
     @AppStorage("glowStyle") var glowStyle = GlowStyle.wave
     @AppStorage("glowAmount") var glowAmount = 0.49
     @AppStorage("glowReach") var glowReach = 0.25
@@ -67,7 +67,7 @@ struct Look: DynamicProperty {
     /// Writes down every setting at launch, also the untouched ones. An update that brings new defaults then changes nothing for anyone who has the app.
     static func settle() {
         let store = UserDefaults.standard
-        let upTo25: [String: Any] = ["glowAmount": 0.34, "glowReach": 0.34, "glowReaction": 0.28, "glowDrift": 0.6, "glowFollows": "beat"]
+        let upTo25: [String: Any] = ["glowAmount": 0.34, "glowReach": 0.34, "glowReaction": 0.28, "glowDrift": 0.6, "glowSpeed": 1.0, "glowFollows": "beat"]
         let isOld = Look().glowAsked && !store.bool(forKey: "settled")
         for (key, value) in Look().values where store.object(forKey: key) == nil { store.set(isOld ? upTo25[key] ?? value : value, forKey: key) }
         store.set(true, forKey: "settled")
