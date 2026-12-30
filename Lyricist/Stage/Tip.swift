@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A small name that shows when the pointer rests on something. Each one waits.
+/// A small name that shows when the pointer rests on something. Each one waits; in the settings only the first.
 struct Tip {
     enum Place { case below, inside, beside }
     let text: String, place: Place, target: Anchor<CGRect>
@@ -12,9 +12,12 @@ struct Tip {
 
     fileprivate struct Source: ViewModifier {
         let text: String, place: Place, isOn: Bool
+        @Environment(\.tipsFollow) private var follows
         @State private var isHovering = false
         @State private var isShown = false
         @State private var press: Any?
+        @State private var id = UUID()
+        @MainActor private static var open: UUID?, closedAt = Date.distantPast  // whose tip is there, or when the last one went
         @MainActor private static var pressedAt: NSPoint?  // no tip until the pointer moves on, even over what the click brought in
 
         func body(content: Content) -> some View {
@@ -29,13 +32,18 @@ struct Tip {
                         return event
                     }
                 }
-                .onDisappear { forget() }
+                .onDisappear { forget(); close() }
                 .task(id: isHovering) {
                     isShown = false
-                    guard isHovering, (try? await Task.sleep(for: .seconds(1.2))) != nil else { return }
-                    isShown = true
+                    close()
+                    guard isHovering else { return }
+                    let isNext = follows && (Self.open != nil || Date.now.timeIntervalSince(Self.closedAt) < 0.4)
+                    if !isNext, (try? await Task.sleep(for: .seconds(follows ? 0.5 : 1.2))) == nil { return }
+                    (isShown, Self.open) = (true, id)
                 }
         }
+
+        private func close() { if Self.open == id { (Self.open, Self.closedAt) = (nil, .now) } }
 
         private func forget() {
             if let press { NSEvent.removeMonitor(press) }
@@ -43,6 +51,8 @@ struct Tip {
         }
     }
 }
+
+extension EnvironmentValues { @Entry var tipsFollow = false }  // once one tip is open, the next shows at once
 
 /// Draws the tips of everything inside, above all of it and never past its edge.
 struct TipLayer: ViewModifier {

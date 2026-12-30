@@ -169,7 +169,7 @@ struct SettingsPanel: View {
         HStack(spacing: size(8)) {
             OutsideButton(name: "Coffee", symbol: "cup.and.saucer", tip: "Buy me a coffee", place: .coffee)
             OutsideButton(name: "Star", symbol: "star", tip: "Star on GitHub", place: .star)
-            OutsideButton(name: "Report", symbol: "exclamationmark.bubble", tip: "Report an issue", place: .issue)
+            OutsideButton(name: "Issue", symbol: "exclamationmark.bubble", tip: "Report an issue", place: .issue)
         }
         .padding(.horizontal, size(16)).padding(.bottom, size(16))
     }

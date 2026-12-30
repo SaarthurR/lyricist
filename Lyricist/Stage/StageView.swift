@@ -133,7 +133,7 @@ struct StageView: View {
                 if settingsBuilt {
                     SettingsPanel(albumColors: now.albumColors) { settingsOpen = false }
                         .frame(width: panel.width)
-                        .environment(\.panelSize, panel)
+                        .environment(\.panelSize, panel).environment(\.tipsFollow, true)
                         .padding(16)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                         .opacity(settingsIn ? 1 : 0).offset(x: settingsIn ? 0 : 24)
