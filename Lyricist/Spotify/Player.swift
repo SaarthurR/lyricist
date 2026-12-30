@@ -135,10 +135,11 @@ final class SpotifyPlayer: Player {
     }
     private var activation: AnyCancellable?
     private var guarding: Task<Void, Never>?
-    private var before: (hidden: Bool, displays: Set<CGDirectDisplayID>?)?
+    private var returning: AnyCancellable?
+    private var before: (hidden: Bool, displays: Set<CGDirectDisplayID>?, stage: NSWindow?)?
 
     private func keepBehind(_ spotify: NSRunningApplication) {  // Spotify puts itself in front on every "play this song", twice in a row and before its window is up
-        let before = self.before ?? (spotify.isHidden, PlaybackWindow.displays(for: spotify.processIdentifier))
+        let before = self.before ?? (spotify.isHidden, PlaybackWindow.displays(for: spotify.processIdentifier), NSApp.mainWindow)
         self.before = before
         func putBack() {
             if spotify.isActive { NSApp.activate() }
@@ -146,9 +147,14 @@ final class SpotifyPlayer: Player {
         }
         activation = NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification).sink { [weak self] note in
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-            guard app == spotify || app == .current else { return self?.stopGuarding() ?? () }  // someone went to another app on purpose
+            guard app == spotify || app == .current || before.stage?.isOnActiveSpace == false else { return self?.stopGuarding() ?? () }  // someone went to another app on purpose
             if app == spotify { NSApp.activate() }
             putBack()
+        }
+        returning = NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.activeSpaceDidChangeNotification).sink { _ in  // macOS can still slide over to Spotify's desktop: a switch once asked for can't be called off
+            guard let stage = before.stage, !stage.isOnActiveSpace else { return }
+            NSApp.activate(ignoringOtherApps: true)  // the plain one is turned down here
+            stage.makeKeyAndOrderFront(nil)
         }
         guarding?.cancel()
         guarding = Task { @MainActor [weak self] in
@@ -162,7 +168,7 @@ final class SpotifyPlayer: Player {
 
     private func stopGuarding() {
         guarding?.cancel()
-        (guarding, activation, before) = (nil, nil, nil)
+        (guarding, activation, returning, before) = (nil, nil, nil, nil)
     }
 
     func play(_ song: Album.Entry, in album: Album) {
