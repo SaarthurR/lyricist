@@ -118,6 +118,7 @@ struct PlaylistShelf: View {
         .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.9), value: content)
         .onDisappear { now.playlists.forgetRemoved() }
         .onChange(of: opened) { now.searching = false }
+        .task { for list in now.playlists.all { await now.playlists.refresh(list) } }
         .task(id: opened) { if let list { await now.playlists.refresh(list) } }
     }
 

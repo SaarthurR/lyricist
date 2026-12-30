@@ -20,7 +20,7 @@ enum NewFeature: CaseIterable {
     var line: Text {
         switch self {
         case .turningCover: Text("Swipe it to see the album. Click a song to play it.")
-        case .playlists: Text("Paste a Spotify playlist link into search, then find it at the top left.")
+        case .playlists: Text("Paste a playlist link into search. Songs you add in Spotify show up here too.")
         case .settings: Text("Settings are at the top right.")
         }
     }
