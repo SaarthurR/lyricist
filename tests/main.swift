@@ -82,6 +82,30 @@ for curve in [{ (v: Float) in v * v * v }, { v in exp(6.908 * v) / 1000 }, { v i
     check(abs(mean(after) - mean(steady)) < 0.2, "the glow is as big as before once the volume is down")
 }
 
+do {  // pause and play: nothing, then the song again, fading in
+    let hearing = SteadyHearing()
+    var back = GlowReturn(), wait = SoundWait(), sizes: [(t: Float, size: Float)] = [], waited = 0
+    for frame in 0..<600 {
+        let t = Float(frame) / 60, isPaused = t >= 5 && t < 6, isBack = t >= 6
+        if isPaused { continue }
+        let part = (0..<2048).map { i -> Float in
+            let s = t + Float(i) / 48_000, fade = isBack ? max(0, min(1, (s - 6.4) / 0.3)) : 1
+            return fade * 0.25 * (1 + 0.3 * sin(s * 9)) * (tone(220, s) + tone(700, s))
+        }
+        let waits = isBack && !wait.isOver && !wait.hear(part, elapsed: 1.0 / 60)
+        if waits { waited += 1 }
+        let heard = waits ? 0 : hearing.hear(left: part, right: part, volume: 0.7, sampleRate: 48_000, elapsed: 1.0 / 60).swell
+        sizes.append((t, back.size(heard, waits: waits, elapsed: waits ? 0 : 1.0 / 60)))
+    }
+    let before = sizes.filter { $0.t > 3 && $0.t < 5 }.map(\.size), after = sizes.filter { $0.t >= 6 }.map(\.size)
+    check(waited > 15 && waited < 40, "the glow stands still until the song is heard again")
+    check(after.min()! > before.min()! * 0.8, "the glow doesn't disappear when the song plays again: \(after.min()!) after, \(before.min()!) before")
+    check(zip(after, after.dropFirst()).allSatisfy { abs($0 - $1) < 0.12 }, "nor does it jump")
+    var quiet = SoundWait(), frames = 0
+    while !quiet.hear([0, 0], elapsed: 1.0 / 60) { frames += 1 }
+    check(frames < 125, "a song without sound doesn't hold the glow forever")
+}
+
 // Glow styles crossfade: always one full glow in total, done in about a third of a second, also when the pick changes halfway.
 var shares = GlowMotion.only(0, of: 8)
 for frame in 0..<60 {

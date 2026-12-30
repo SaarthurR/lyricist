@@ -14,11 +14,19 @@ Press play in Spotify. The words light up as they are sung, and the colors come 
 
 There is no account to make and nothing to log in to.
 
+## Turn the cover over
+
+![The back of the cover: the album's name and its songs](docs/songs.webp)
+
+Swipe the cover to see the album. Click a song to play it.
+
 ## Make it yours
 
 ![Settings open beside the song](docs/settings.webp)
 
-Pick how the words light up, the background, and the glow: six kinds along the edge, moving with the music or quietly by themselves. Every change shows on the song that is playing.
+Pick how the words light up, the background, and the glow: six shapes and four ways to move, with the music or quietly by itself. Every change shows on the song that is playing.
+
+The button at the top right switches between cover and lyrics, lyrics alone, cover alone, or only the song's name.
 
 ## Install
 
@@ -48,7 +56,11 @@ macOS asks two things the first time: to let Lyricist see what Spotify is playin
 |---|---|
 | Space | Play or pause |
 | ← → | Previous, next song |
+| ↑ ↓ | Volume |
+| S | Shuffle |
 | L | Hide or show the lyrics |
+| C | Hide or show the cover |
+| A | Turn the cover over |
 | ⌘ , | Settings |
 
 Click a line to jump to it.
@@ -57,6 +69,7 @@ Click a line to jump to it.
 
 - Lyrics come from LRCLIB, NetEase, Kugou and QQ Music. The song's title, artist and album are sent to them to find a match.
 - Some albums have a cover that moves, and Lyricist plays it. It comes from Apple Music's public album page, so the artist and album are sent to Apple to find it.
+- Pause the music or cover the window, and Lyricist all but stops working too, so it stays light on your Mac.
 - Songs without word timing get an estimate from the length of each word.
 - It looks for a new version on this project's web page every six hours. Nothing about you is sent.
 
@@ -64,4 +77,4 @@ Click a line to jump to it.
 
 Lyricist grew out of [Lyric Fever](https://github.com/aviwadhwa2003/LyricFever) by Avi Wadhwa. If you want lyrics in your menu bar, Apple Music or translations, use that. Everyone else whose work is in here is listed in [licenses](licenses/README.md).
 
-MIT licensed, except the files marked MPL 2.0. "War Hero" and its cover, shown in the pictures and on the web page, belong to Don Toliver and his label. Not affiliated with Spotify.
+MIT licensed, except the files marked MPL 2.0. "War Hero" and its cover, shown in two of the pictures and on the web page, belong to Don Toliver and his label. Not affiliated with Spotify.

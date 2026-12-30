@@ -28,7 +28,9 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
     private let pipeline: MTLRenderPipelineState
     var palette = PaletteTransition()
     var playing = false, holds = false
-    var features = AudioFeatures.silence
+    var features = AudioFeatures.silence { didSet { waits = false } }
+    var waits = false  // for the first sound after play
+    private var back = GlowReturn()
     private var pace: Float = 1, held = AudioFeatures.silence, busyUntil = 0.0
     /// Amount, reach, reaction, snap. What is drawn glides to what was picked, so a jump of a slider never shows as one.
     var picked = SIMD4<Float>(0.18, 0.48, 0.5, 0.15)
@@ -69,9 +71,10 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
         lastTime = now
         let target: Float = playing ? 1 : holds ? opacity : 0
         opacity += (target - opacity) * (1 - exp(-dt / (target > opacity ? 0.65 : 1.15)))
-        pace += ((playing ? 1 : 0) - pace) * (1 - exp(-dt / 0.3))
-        if playing { held = features }
-        let step = playing || pace > 0.004 ? dt * pace : 0
+        let moves = playing && !waits
+        pace += ((moves ? 1 : 0) - pace) * (1 - exp(-dt / 0.3))
+        if moves { held = features }
+        let step = moves || pace > 0.004 ? dt * pace : 0
         if !playing && (opacity < 0.002 || (step == 0 && now > busyUntil)) { if opacity < 0.002 { opacity = 0 }; view.isPaused = true }
         let look = eased.map { $0 + (picked - $0) * (1 - exp(-dt / 0.07)) } ?? picked
         eased = look
@@ -95,7 +98,7 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
             ? motion.follow(Float(exp(-3.2 * (now * 1.2).truncatingRemainder(dividingBy: 1))), reaction: reaction, snap: snap, elapsed: step)
             : motion.beat(held, reaction: reaction, snap: snap, elapsed: step)
         let size = pretends ? GlowMotion.pretendSwell(at: Float(now.truncatingRemainder(dividingBy: 3600))) : held.swell
-        let heard = kick + (GlowMotion.quiet + (1 - GlowMotion.quiet) * size - kick) * swell
+        let heard = back.size(kick + (GlowMotion.quiet + (1 - GlowMotion.quiet) * size - kick) * swell, waits: waits, elapsed: step)
         let beat = heard + (GlowMotion.breath(at: clock) - heard) * calm
         trailTime += step
         while trailTime >= 1 / 60 { trailTime -= 1 / 60; trail.removeLast(); trail.insert(heard, at: 0) }
@@ -208,7 +211,8 @@ struct MusicGlowView: NSViewRepresentable {
         renderer.hearsDemo = !isPreview
         renderer.picked = SIMD4(Float(amount), Float(reach), Float(reaction), Float(snap))
         c.capture.volume = volume
-        if !isPretending { c.capture.reconcile(bundleID: bundleID) }
+        if !isPretending, c.capture.reconcile(bundleID: bundleID) { renderer.waits = true }
+        if bundleID == nil { renderer.waits = false }
         renderer.playing = isPreview || ambientSpeed != nil || bundleID != nil
         renderer.holds = hasSong
         renderer.wake(view)

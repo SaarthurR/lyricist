@@ -1,6 +1,35 @@
 // Ported from AppleIntelligenceGlowEffect (github.com/jacobamobin/AppleIntelligenceGlowEffect, MIT, Jacob Mobin). License: licenses/AppleIntelligenceGlowEffect.txt
 import Foundation
 
+/// Play again after a pause: the sound comes back a moment later, softly and from a new listener. The glow stands as it was until then, and carries on from there.
+public struct GlowReturn {
+    private var shown: Float = 0, from: Float = 0, since: Float = 9
+    private static let stays: Float = 0.6, leaves: Float = 1.2
+    public init() { }
+
+    public mutating func size(_ heard: Float, waits: Bool, elapsed: Float) -> Float {
+        if waits { (from, since) = (shown, 0); return shown }
+        since += elapsed
+        let left = max(0, min(1, 1 - (since - Self.stays) / Self.leaves))
+        shown = max(heard, from * left * left * (3 - 2 * left))
+        return shown
+    }
+}
+
+/// Has the sound begun? Three loud moments in a row, or two seconds without any: a muted song, or one that plays on another device.
+public struct SoundWait {
+    private var loud = 0, waited: Float = 0
+    public private(set) var isOver = false
+    public init() { }
+
+    public mutating func hear(_ samples: [Float], elapsed: Float) -> Bool {
+        waited += elapsed
+        loud = samples.contains { abs($0) > 0.0005 } ? loud + 1 : 0
+        if loud >= 3 || waited > 2 { isOver = true }
+        return isOver
+    }
+}
+
 /// Frame-rate-independent envelopes keep FFT, waveform phase and loudness changes fluid.
 public struct GlowMotion {
     private var frame = AudioFeatures.silence

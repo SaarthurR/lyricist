@@ -57,6 +57,8 @@ private final class AudioRing {
 final class AudioCapture {
     var onFeatures: ((AudioFeatures) -> Void)?
     private let captureQueue = DispatchQueue(label: "Lyricist.glow.capture", qos: .userInitiated)
+    private let listening = DispatchQueue(label: "Lyricist.glow.fft", qos: .userInitiated)
+    private let hearing = SteadyHearing()  // keeps what it knows of the song over a pause; only used on `listening`
     private var session: AudioTapSession?
     private var bundleID: String?
     private var generation = 0
@@ -69,41 +71,44 @@ final class AudioCapture {
     static func askPermission() {
         DispatchQueue.global(qos: .userInitiated).async {
             let session = AudioTapSession()
-            do { try session.start(bundlePrefix: "") { _ in } } catch { NSLog("Lyricist glow: \(error.localizedDescription)") }
+            do { try session.start(bundlePrefix: "", volume: 1, hearing: SteadyHearing(), on: .global()) { _ in } } catch { NSLog("Lyricist glow: \(error.localizedDescription)") }
             session.stop()
         }
     }
 
-    /// Start tapping `bundleID` (nil stops). No-op if already tapping it.
-    func reconcile(bundleID newID: String?) {
-        guard newID != bundleID else { return }
+    /// Start tapping `bundleID` (nil stops). No-op if already tapping it. True when it starts: features come once there is sound.
+    @discardableResult func reconcile(bundleID newID: String?) -> Bool {
+        guard newID != bundleID else { return false }
         stop()
-        guard let newID else { return }
+        guard let newID else { return false }
         bundleID = newID
         let token = generation
         captureQueue.async { [self, volume] in
             let next = AudioTapSession()
             do {
-                try next.start(bundlePrefix: newID) { [weak self] features in
+                try next.start(bundlePrefix: newID, volume: volume, hearing: hearing, on: listening) { [weak self] features in
                     DispatchQueue.main.async {
                         guard let self, token == self.generation else { return }
                         self.onFeatures?(features)
                     }
                 }
-                next.setVolume(volume)
                 session = next
             } catch {
                 next.stop()
                 NSLog("Lyricist glow: \(error.localizedDescription)")
                 // Let the next reconcile retry (e.g. the player had no audio process yet).
-                DispatchQueue.main.async { [weak self] in if self?.generation == token { self?.bundleID = nil } }
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, generation == token else { return }
+                    self.bundleID = nil
+                    onFeatures?(.silence)
+                }
             }
         }
+        return true
     }
 
     func stop() {
         generation += 1; bundleID = nil
-        onFeatures?(.silence)
         captureQueue.async { [self] in session?.stop(); session = nil }
     }
 }
@@ -115,7 +120,6 @@ private final class AudioTapSession {
     private var ioProc: AudioDeviceIOProcID?
     private var ring: AudioRing?
     private var timer: DispatchSourceTimer?
-    private let queue = DispatchQueue(label: "Lyricist.glow.fft", qos: .userInitiated)
 
     private static func processObjects(bundlePrefix: String) -> [AudioObjectID] {
         let system = AudioObjectID(kAudioObjectSystemObject)
@@ -134,7 +138,7 @@ private final class AudioTapSession {
         }
     }
 
-    func start(bundlePrefix: String, deliver: @escaping (AudioFeatures) -> Void) throws {
+    func start(bundlePrefix: String, volume: Double, hearing: SteadyHearing, on queue: DispatchQueue, deliver: @escaping (AudioFeatures) -> Void) throws {
         let processes = Self.processObjects(bundlePrefix: bundlePrefix)
         guard !processes.isEmpty else { throw CaptureError.message("\(bundlePrefix) has no audio process yet") }
         let description = CATapDescription(stereoMixdownOfProcesses: processes)
@@ -160,16 +164,20 @@ private final class AudioTapSession {
         ]
         try check(AudioHardwareCreateAggregateDevice(config as CFDictionary, &device))
         let buffer = AudioRing(); ring = buffer
+        buffer.volume = Float(volume)
         try check(AudioDeviceCreateIOProcIDWithBlock(&ioProc, device, nil) { _, input, _, _, _ in buffer.push(input) })
         try check(AudioDeviceStart(device, ioProc))
-        let hearing = SteadyHearing(), sampleRate = format.mSampleRate
+        let sampleRate = format.mSampleRate
+        var wait = SoundWait()
         let clock = DispatchSource.makeTimerSource(queue: queue)
         clock.schedule(deadline: .now(), repeating: 1.0 / 60, leeway: .milliseconds(1))
         var lastFrame = AudioFeatures.silence
         var lastSampleTime = ProcessInfo.processInfo.systemUptime
         clock.setEventHandler {
             let now = ProcessInfo.processInfo.systemUptime
-            if let samples = buffer.latest() {
+            let samples = buffer.latest()
+            if !wait.isOver, !wait.hear(samples.map { $0.left + $0.right } ?? [], elapsed: 1 / 60) { lastSampleTime = now; return }
+            if let samples {
                 lastFrame = hearing.hear(left: samples.left, right: samples.right, volume: samples.volume, sampleRate: sampleRate, elapsed: Float(now - lastSampleTime))
                 lastSampleTime = now
             } else if now - lastSampleTime > 0.10 { lastFrame = .silence }
