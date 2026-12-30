@@ -88,6 +88,7 @@ final class Offscreen: NSWindow {
         expect(soon: { Look().glowAmount == 0.49 }, "reset glides to the standard")
         expect(Look().glowAmount == 0.49 && Look().showCover && saved.object(forKey: "glowAmount") != nil, "reset")
         expect(Look.offersUndo, "a reset offers undo")
+        expect(GlowMove(rawValue: "breathe") == .melody, "Melody was called Breathe: a saved pick still counts")
         let laptop = PanelSize(window: CGSize(width: 1470, height: 923)), monitor = PanelSize(window: CGSize(width: 1920, height: 1080)), slim = PanelSize(window: CGSize(width: 1000, height: 1080))
         expect(laptop == PanelSize() && monitor.scale > 1.1 && monitor.air > 0 && slim.scale == 1 && slim.air >= monitor.air, "the settings grow on a monitor and stay as they are on a laptop")
         expect([923, 1000, 1080, 1440, 2160].allSatisfy { let panel = PanelSize(window: CGSize(width: $0 * 16 / 9, height: $0)); return 768 * panel.scale + 21 * panel.air <= $0 - 32 }, "the settings never need to scroll")
