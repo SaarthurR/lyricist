@@ -17,6 +17,7 @@ struct WelcomeView: View {
     @State private var hasLanded = false
     @State private var hasArrived = false
     @State private var neededSpotify = false
+    @State private var isPressed = false
 
     private enum Step: String { case spotify = "Open Spotify", connect = "Connect it", edges = "Light up the edges", play = "Press play" }
     private var step: Step {
@@ -46,9 +47,9 @@ struct WelcomeView: View {
         ZStack {
             stepList(scale: scale, row: row, away: isLeaving ? -travel : hasLeft ? 0 : travel)
                 .opacity(reduceMotion && (!hasLeft || isLeaving) ? 0 : 1)
-            name
-                .offset(y: hasLeft ? -travel : 0)
-                .opacity(reduceMotion && hasLeft ? 0 : 1)
+            if !hasLeft {
+                name.transition(.opacity.animation(reduceMotion ? .easeOut(duration: 0.4) : Self.buttonFade))
+            }
         }
         .frame(width: size.width, height: size.height)
         .clipped()
@@ -63,16 +64,15 @@ struct WelcomeView: View {
                 .opacity(hasArrived ? 1 : 0)
                 .animation(.easeOut(duration: 1.1), value: hasArrived)
             action("Next", next)
-                .disabled(hasLeft)
                 .opacity(hasArrived ? 1 : 0)
                 .animation(.easeOut(duration: 0.6).delay(0.8), value: hasArrived)
-                .animation(Self.buttonFade) { $0.opacity(hasLeft ? 0 : 1) }  // only the fade: the scroll keeps its own curve
         }
         .font(.system(size: 15, weight: .semibold))
         .onAppear { hasArrived = true }
     }
 
     private func next() {
+        guard !hasLeft else { return }
         onScroll(Self.scroll)
         withAnimation(reduceMotion ? .easeInOut(duration: 0.4) : Self.scroll) { hasLeft = true }
         withAnimation(.easeOut(duration: 0.7).delay(reduceMotion ? 0 : 3.6)) { hasLanded = true }
@@ -97,12 +97,12 @@ struct WelcomeView: View {
             }
             buttons.offset(y: 44 * scale + 12).animation(Self.buttonFade) { $0.opacity(isLeaving ? 0 : 1) }.disabled(!hasLeft || isLeaving).accessibilityHidden(!hasLeft)
         }
+        .animation(.spring(response: 0.7, dampingFraction: 0.86), value: step)  // below the scroll's offset: a step that changed on the way down threw everything to its end
         .offset(y: away)
         .frame(width: size.width * 0.56, height: size.height, alignment: .leading)
         .frame(width: size.width)
         .mask(LinearGradient(stops: [.init(color: .clear, location: 0.05), .init(color: .black, location: 0.35),
                                      .init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-        .animation(.spring(response: 0.7, dampingFraction: 0.86), value: step)
     }
 
     /// The lyrics that fly by on the way down.
@@ -143,10 +143,12 @@ struct WelcomeView: View {
                     Text("Not now").padding(.horizontal, 20).frame(height: 44).quietFill(.capsule)
                 }
                 .buttonStyle(Press())
-            case .ready where now.song != nil:
-                action("Start listening", onDone)
             case .ready:
-                action("Play") { now.togglePlayback(); onDone() }
+                action(now.song == nil && !isPressed ? "Play" : "Start listening") {
+                    isPressed = true
+                    if now.song == nil { now.togglePlayback() }
+                    onDone()
+                }
             }
         }
         .font(.system(size: 15, weight: .semibold))

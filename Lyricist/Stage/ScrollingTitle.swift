@@ -3,7 +3,7 @@ import SwiftUI
 /// Spotify-style title: cut off with "…" for a second, scrolls through once, loops back to the start, pauses again.
 /// Text that fits stays centered.
 struct ScrollingTitle: View {
-    let text: String
+    let text: String, size: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fullWidth: CGFloat = 0
     @State private var shownWidth: CGFloat = 0
@@ -15,18 +15,20 @@ struct ScrollingTitle: View {
 
     private struct Run: Equatable { let text: String, width: CGFloat, scrolls: Bool }
 
+    private var title: some View { GrowingText(text: text, size: size, weight: .bold) }
+
     var body: some View {
-        Text(verbatim: text)
+        title
             .lineLimit(1)
             .opacity(scrolling ? 0 : 1)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { shownWidth = $0 }
             .background {
-                Text(verbatim: text).fixedSize().hidden()
+                title.fixedSize().hidden()
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { fullWidth = $0 }
             }
             .overlay(alignment: .leading) {
                 if scrolling {
-                    HStack(spacing: gap) { Text(verbatim: text); Text(verbatim: text) }
+                    HStack(spacing: gap) { title; title }
                         .fixedSize()
                         .offset(x: offset)
                         .accessibilityHidden(true)

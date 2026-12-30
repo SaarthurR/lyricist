@@ -59,8 +59,15 @@ func starts(_ lines: [LyricLine]) -> [Double] { lines.map { $0.startTimeMS.round
 
         let album = "4yP0hdKOZPNshxUOjY0cZj"
         check(AlbumPage.albumID(inPage: #"<meta name="music:album" content="https://open.spotify.com/album/\#(album)"/>"#) == album, "a song's page names its album")
+        let tracks = #"{"items":{"tracks":[{"name":"One","artists":[{"name":"A"}],"externalIds":{"spotify":["1234567890123456789012"]}},{"name":"One","artists":[{"name":"A"}],"externalIds":{"spotify":["2234567890123456789012"]}},{"name":"Other","artists":[],"externalIds":{"spotify":[]}}]}}"#
+        let hits = try SongCatalog.results(Data(tracks.utf8))
+        check(hits.context == nil && hits.songs.map(\.artist) == ["A"], "only distinct Spotify songs appear in search")
+        check(Album(id: "p", title: "", songs: [], source: .playlist).context == "spotify:playlist:p", "a playlist keeps its playback context")
         let page = #"<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"state":{"data":{"entity":{"id":"x","name":"Porch","trackList":[{"uri":"spotify:track:a","title":"One","duration":1000,"isPlayable":true},{"uri":"spotify:episode:b","title":"Talk","duration":1},{"uri":"spotify:track:c","title":"Two","duration":2000,"isPlayable":false}]}}}}}}</script>"#
         check(AlbumPage.album(inPage: page)?.songs.map(\.id) == ["a", "c"], "an album page lists its songs")
+        let covered = page.replacing(#""name":"Porch","#, with: #""name":"Porch","visualIdentity":{"image":[{"url":"https://a/64","maxWidth":64},{"url":"https://a/640","maxWidth":640},{"url":"https://a/300","maxWidth":300}]},"#)
+        check(AlbumPage.album(inPage: covered)?.cover?.lastPathComponent == "640" && AlbumPage.album(inPage: page)?.cover == nil, "the biggest cover is taken, and a page without one still opens")
+        check(["https://open.spotify.com/playlist/x", "open.spotify.com/playlist/x", "spotify:playlist:x"].allSatisfy(SongCatalog.isLink) && !SongCatalog.isLink("Violet: live"), "a link is told from a song's name")
         check(AlbumPage.album(inPage: "<html>changed</html>") == nil, "a page in another format is no album, not a crash")
 
         // Lyrics saved on people's Macs by 0.1 have to keep opening.

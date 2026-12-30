@@ -29,7 +29,7 @@ stage() {
 lyrics() {   # needs the packages the app build made
   local made=build/Build/Products/Debug
   swiftc -parse-as-library -enable-bare-slash-regex -I "$made" -I build/SourcePackages/checkouts/Yams/Sources/CYaml/include -o "$out/lyrics" tests/lyrics.swift "$made"/{Yams,CYaml}.o \
-    Lyricist/Lyrics/{LyricLine,LyricsParser,LyricsHeader,ParserExtensions,LRCLIBExtensions,LRCLIBLyrics,LRCLIBLyricsfile,KugouKrcDecoder,NetEaseYrcParser,QQMusicDES,QQMusicQrcDecoder,TextSimilarity}.swift Lyricist/{Song,Spotify/MovingCover,Spotify/Album}.swift &&
+    Lyricist/Lyrics/{LyricLine,LyricsParser,LyricsHeader,ParserExtensions,LRCLIBExtensions,LRCLIBLyrics,LRCLIBLyricsfile,KugouKrcDecoder,NetEaseYrcParser,QQMusicDES,QQMusicQrcDecoder,TextSimilarity}.swift Lyricist/{Song,Spotify/MovingCover,Spotify/Album,Spotify/SongCatalog}.swift &&
     "$out/lyrics"
 }
 clickout() {   # the settings close on a click beside them, in the real stage

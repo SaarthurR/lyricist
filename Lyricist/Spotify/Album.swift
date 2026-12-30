@@ -1,8 +1,20 @@
 import Foundation
 
-struct Album: Equatable {
-    struct Entry: Equatable, Identifiable { let id, title: String, durationMS: Double, isPlayable: Bool }
+struct Album: Equatable, Codable {
+    struct Entry: Equatable, Identifiable, Codable { let id, title: String, durationMS: Double, isPlayable: Bool; var artist = "" }
     let id, title: String, songs: [Entry]
+    enum Source: String, Codable { case album, playlist, search }
+    var source = Source.album
+    var cover: URL?
+    static let most = 100  // Spotify's public page names no more songs than this
+    var count: String { songs.count >= Self.most ? "First \(Self.most) songs" : songs.count == 1 ? "1 song" : "\(songs.count) songs" }
+    var context: String? {
+        switch source {
+        case .album: return "spotify:album:\(id)"
+        case .playlist: return "spotify:playlist:\(id)"
+        case .search: return nil
+        }
+    }
 }
 
 enum AlbumPage {
@@ -11,7 +23,7 @@ enum AlbumPage {
         return self.album(inPage: songs)
     }
 
-    private static func get(_ path: String) async throws -> String {
+    static func get(_ path: String) async throws -> String {
         var request = URLRequest(url: URL(string: "https://open.spotify.com/\(path)")!)
         request.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
@@ -29,16 +41,20 @@ enum AlbumPage {
             struct PageProps: Decodable { let state: State }
             struct State: Decodable { let data: Data }
             struct Data: Decodable { let entity: Entity }
-            struct Entity: Decodable { let id, name: String, trackList: [Track] }
-            struct Track: Decodable { let uri, title: String, duration: Double, isPlayable: Bool? }
+            struct Entity: Decodable { let id, name: String, trackList: [Track], visualIdentity: Look?, coverArt: Art? }
+            struct Look: Decodable { let image: [Picture]? }
+            struct Art: Decodable { let sources: [Picture]? }
+            struct Picture: Decodable { let url: String, maxWidth: Double? }
+            struct Track: Decodable { let uri, title: String, subtitle: String?, duration: Double, isPlayable: Bool? }
             let props: Props
         }
         guard let json = html.firstMatch(of: /<script id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/.dotMatchesNewlines()),
               let found = try? JSONDecoder().decode(Page.self, from: Foundation.Data(json.1.utf8)).props.pageProps.state.data.entity else { return nil }
         let songs = found.trackList.compactMap { track -> Album.Entry? in
             guard track.uri.hasPrefix("spotify:track:") else { return nil }
-            return .init(id: String(track.uri.dropFirst(14)), title: track.title, durationMS: track.duration, isPlayable: track.isPlayable ?? true)
+            return .init(id: String(track.uri.dropFirst(14)), title: track.title, durationMS: track.duration, isPlayable: track.isPlayable ?? true, artist: track.subtitle ?? "")
         }
-        return songs.isEmpty ? nil : Album(id: found.id, title: found.name, songs: songs)
+        let pictures = [found.visualIdentity?.image, found.coverArt?.sources].compactMap { $0 }.first { !$0.isEmpty } ?? []
+        return songs.isEmpty ? nil : Album(id: found.id, title: found.name, songs: songs, cover: pictures.max { ($0.maxWidth ?? 0) < ($1.maxWidth ?? 0) }.flatMap { URL(string: $0.url) })
     }
 }

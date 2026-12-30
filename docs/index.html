@@ -3,7 +3,7 @@
 <style>
 :root{--paper:#f4f4f3}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none}body{background:var(--paper)}
-main{-webkit-tap-highlight-color:transparent;position:relative;height:100svh;overflow:hidden}
+main{-webkit-tap-highlight-color:transparent;position:relative;height:100svh;overflow:hidden;overflow:clip}
 h1{position:absolute;top:0;left:0;width:100%;text-align:center;line-height:1.2;letter-spacing:-.05em;padding-right:.08em;white-space:nowrap;will-change:transform,opacity,filter}
 h1 i{position:absolute;pointer-events:none}
 .app{position:absolute;top:0;left:50%;display:flex;flex-direction:column;align-items:center;gap:24px;will-change:transform}
@@ -18,7 +18,7 @@ const still=matchMedia("(prefers-reduced-motion: reduce)").matches,h=document.qu
 const live=Lyricist(stage,{still,onSettings:()=>go(1),onToggle:()=>size(true),onSong:s=>{document.documentElement.style.setProperty("--paper",s.paper)}});
 
 // Two resting places: 0 = the name, 1 = the app. A pull moves with the fingers, then gets heavier; far enough, it lets go to the other one.
-const FAR=420,QUIET=160; // px of scroll that commits; ms without scroll that counts as letting go
+const far=()=>Math.min(420,innerHeight*.35),QUIET=160,NOTCH=700; // px of scroll that commits, less in a short window; ms without scroll that counts as letting go, longer between the notches of a mouse wheel
 const SLOW=.4; // the name's speed next to the app's
 let D,C,N,rest=0,pull=0,y,vel=0,then=0,running=false,looping=false,rocking=false,idle,locked=false,lastD=0,lastT=0,since=0;
 // The name's blur starts with the first pull and runs on its own slower clock, so a fast snap can't flash it away.
@@ -66,9 +66,9 @@ addEventListener("wheel",e=>{
   // After a snap, the trackpad keeps coasting: ignore it until it stops, turns round or speeds up again.
   if(locked&&(gap>QUIET||d*lastD<0||(n-since>400&&Math.abs(d)>Math.abs(lastD)*1.6+6)))locked=false;
   lastD=d||lastD;lastT=n;if(locked||!d)return;
-  pull=toward(pull+(Math.abs(d)>80?d*1.5:d));clearTimeout(idle);
-  if(rest?pull<-FAR:pull>FAR){go(1-rest);locked=true;since=n;return}
-  idle=setTimeout(()=>go(rest),QUIET);run();
+  const notch=Math.abs(d)>80;pull=toward(pull+(notch?d*1.5:d));clearTimeout(idle);
+  if(rest?pull<-far():pull>far()){go(1-rest);locked=true;since=n;return}
+  idle=setTimeout(()=>go(rest),notch?NOTCH:QUIET);run();
 },{passive:false});
 let t0=null,tv=0,ty,tt;
 addEventListener("touchstart",e=>{if(e.target.closest(".panel,input,.cover"))return;t0=ty=e.touches[0].clientY;tt=e.timeStamp;tv=0},{passive:true});
@@ -80,6 +80,7 @@ addEventListener("keydown",e=>{
   else if(["ArrowUp","PageUp","Home"].includes(e.key)||e.key===" ")go(0);else return;
   e.preventDefault();
 });
+app.addEventListener("click",e=>{if(!rest&&!e.target.closest("button,.foot")){e.preventDefault();e.stopPropagation();go(1)}},true); // the part that peeks out brings the rest
 app.addEventListener("focusin",e=>{document.querySelector("main").scrollTop=0;if(e.target.matches(":focus-visible"))go(1)});
 
 // The two dots are drops of liquid metal. Found by looking at the letter itself, so any system font lines up.

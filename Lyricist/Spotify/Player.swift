@@ -1,5 +1,6 @@
 import AppKit
 import ScriptingBridge
+import Combine
 
 /// What the stage needs from a music player.
 protocol Player: AnyObject {
@@ -100,7 +101,32 @@ final class SpotifyPlayer: Player {
         guard Self.isRunning, let app else { return }
         DispatchQueue.global(qos: .userInitiated).async { command(app) }
     }
-    func play(_ song: Album.Entry, in album: Album) { send { $0.playTrack?("spotify:track:\(song.id)", inContext: "spotify:album:\(album.id)") } }
+    private var activation: AnyCancellable?
+    func play(_ song: Album.Entry, in album: Album) {
+        guard let spotify = NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).first else { return }
+        activation = nil
+        let pid = spotify.processIdentifier
+        if NSApp.isActive {
+            let hidden = spotify.isHidden
+            let before = PlaybackWindow.displays(for: pid)
+            let center = NSWorkspace.shared.notificationCenter
+            activation = center.publisher(for: NSWorkspace.didActivateApplicationNotification)
+                .prefix(untilOutputFrom: Just(()).delay(for: .seconds(1), scheduler: RunLoop.main))
+                .prefix(1)
+                .sink { note in
+                    guard let next = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                          next == spotify else { return }
+                    let hide = PlaybackWindow.shouldHide(wasHidden: hidden, before: before, after: PlaybackWindow.displays(for: pid))
+                    if hide { spotify.hide() }
+                    NSApp.activate()
+                }
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let target = SBApplication(processIdentifier: pid) else { return }
+            target.sendMode = AESendMode(kAEWaitReply | kAENeverInteract)
+            (target as SpotifyApplication).playTrack?("spotify:track:\(song.id)", inContext: album.context)
+        }
+    }
     func togglePlayback() { send { $0.playpause?() } }
     func previous() { send { $0.previousTrack?() } }
     func next() { send { $0.nextTrack?() } }

@@ -37,18 +37,21 @@ struct LyricistApp: App {
                 Button("Undo Reset") { Look.undoReset() }.keyboardShortcut("z")
             }
             CommandMenu("Playback") {
-                Button(now.isPlaying ? "Pause" : "Play") { now.togglePlayback() }.keyboardShortcut(.space, modifiers: [])
-                Button("Next") { now.player.next() }.keyboardShortcut(.rightArrow, modifiers: [])
-                Button("Previous") { now.player.previous() }.keyboardShortcut(.leftArrow, modifiers: [])
-                Divider()
-                Button("Volume Up") { now.setVolume(now.volume + 0.05) }.keyboardShortcut(.upArrow, modifiers: [])
-                Button("Volume Down") { now.setVolume(now.volume - 0.05) }.keyboardShortcut(.downArrow, modifiers: [])
-                Button(now.isShuffling ? "Turn Shuffle Off" : "Shuffle") { now.toggleShuffle() }.keyboardShortcut("s", modifiers: [])
-                Divider()
-                LyricsMenuItem(now: now).keyboardShortcut("l", modifiers: [])
-                Button(look.showCover ? "Hide Cover" : "Show Cover") { look.showCover.toggle() }.keyboardShortcut("c", modifiers: [])
-                Button(now.showsSongs ? "Show the Cover" : "Show the Album's Songs") { now.showsSongs.toggle(); now.loadAlbum() }
-                    .keyboardShortcut("a", modifiers: []).disabled(!look.showCover || now.song == nil)
+                if !now.searching {
+                    Button(now.isPlaying ? "Pause" : "Play") { now.togglePlayback() }.keyboardShortcut(.space, modifiers: [])
+                    Button("Next") { now.player.next() }.keyboardShortcut(.rightArrow, modifiers: [])
+                    Button("Previous") { now.player.previous() }.keyboardShortcut(.leftArrow, modifiers: [])
+                    Divider()
+                    Button("Volume Up") { now.setVolume(now.volume + 0.05) }.keyboardShortcut(.upArrow, modifiers: [])
+                    Button("Volume Down") { now.setVolume(now.volume - 0.05) }.keyboardShortcut(.downArrow, modifiers: [])
+                    Button(now.isShuffling ? "Turn Shuffle Off" : "Shuffle") { now.toggleShuffle() }.keyboardShortcut("s", modifiers: [])
+                    Divider()
+                    Button(now.showsPlaylists ? "Hide Playlists" : "Show Playlists") { now.showsPlaylists.toggle() }.keyboardShortcut("p", modifiers: []).disabled(now.song == nil)
+                    LyricsMenuItem(now: now).keyboardShortcut("l", modifiers: [])
+                    Button(look.showCover ? "Hide Cover" : "Show Cover") { look.showCover.toggle() }.keyboardShortcut("c", modifiers: [])
+                    Button(now.showsSongs ? "Show the Cover" : "Show the Album's Songs") { now.showsSongs.toggle(); now.loadAlbum() }
+                        .keyboardShortcut("a", modifiers: []).disabled(!look.showCover || now.song == nil)
+                }
             }
         }
     }

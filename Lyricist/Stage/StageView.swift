@@ -10,6 +10,12 @@ struct StageView: View {
 
     @State private var spots = Spots()
     @State private var controlsVisible = true
+    @State private var panelActivity = Date.distantPast
+    @State private var flight: CoverFlight?
+    @State private var landed = 0
+    @State private var firstSlot = CGRect.zero
+    @State private var isOverShelf = false
+    @State private var isFullScreen = false
     @State private var settingsBuilt = false
     @State private var settingsIn = false  // built unseen first: building takes 0.1 s, which ate the start of the slide
     /// First run: the welcome screen's steps, then its last button was pressed, then the song scrolls in.
@@ -29,11 +35,13 @@ struct StageView: View {
     private var isWelcoming: Bool { !isReady || firstRun == .steps || firstRun == .pressed }
 
     private var isCovered: Bool { !news.isEmpty || asking != nil }
+    private var isFree: Bool { isReady && !settingsOpen && !isCovered && firstRun == .over }  // only the song is there, so search and playlists may open
 
     var body: some View {
         GeometryReader { geo in
             let docked = settingsIn && geo.size.width > 980
-            let size = CGSize(width: geo.size.width - (docked ? PanelSize(window: geo.size).width + 16 : 0), height: geo.size.height)
+            let panel = PanelSize(window: geo.size).width + 16, shelved = now.showsPlaylists && geo.size.width > 980
+            let size = CGSize(width: geo.size.width - (docked ? panel : 0) - (shelved ? panel : 0), height: geo.size.height)
             ZStack {
                 if firstRun != .over { welcome(in: size).transition(.opacity) } else if isWelcoming && !isChecking { NothingPlaying(size: size).transition(.opacity) }
                 if !isWelcoming {
@@ -42,13 +50,21 @@ struct StageView: View {
                         .blur(radius: isCovered && !reduceMotion ? 20 : 0)
                         .allowsHitTesting(!isCovered).accessibilityHidden(isCovered)
                         .transition(landing(in: size))
-                    if !news.isEmpty { WhatsNewView(features: news, size: size, onSettings: { closeNews(); settingsOpen = true }, onDone: closeNews)
-                            .transition(reduceMotion ? .opacity : .asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.96)), removal: news.contains(.settings) ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))) }
-                    if let asking { AskPage(ask: asking, size: size) { self.asking = nil }.transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96))) }
                 }
             }
             .frame(width: size.width, height: size.height)
             .overlay(alignment: .topTrailing) { corner }
+            .offset(x: shelved ? panel : 0)
+            .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.9), value: shelved)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .overlay {  // over the whole window, not the part a panel leaves: these pages stand still while one slides
+                if !isWelcoming {
+                    if !news.isEmpty { WhatsNewView(features: news, size: geo.size, playlistsAt: PlaylistsButton.center(isFullScreen: isFullScreen), onSettings: { closeNews(); settingsOpen = true },
+                                                      onPlaylists: { closeNews(); now.showsPlaylists = true }, onAddPlaylist: { closeNews(); now.searching = true }, onDone: closeNews)
+                            .transition(reduceMotion ? .opacity : .asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.96)), removal: news.contains(.settings) ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))) }
+                    if let asking { AskPage(ask: asking, size: geo.size) { self.asking = nil }.transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96))) }
+                }
+            }
             .animation(.easeInOut(duration: 0.8), value: news)
             .animation(.easeInOut(duration: 0.8), value: asking)
             .animation(firstRun == .landing ? scroll : .easeInOut(duration: 1), value: isWelcoming)
@@ -60,7 +76,7 @@ struct StageView: View {
         }
         .onChange(of: now.wantsNews) { if now.wantsNews { openNews(since: 0); now.wantsNews = false } }
         .contentShape(.rect)
-        .simultaneousGesture(TapGesture().onEnded { settingsOpen = false }, isEnabled: settingsOpen)  // a click beside the settings closes them
+        .simultaneousGesture(TapGesture().onEnded { (settingsOpen, now.searching, now.showsPlaylists) = (false, false, false) }, isEnabled: settingsOpen || now.searching || now.showsPlaylists)  // a click beside a panel closes it and still does what it was for
         .contextMenu {  // afterMenu
             LyricsMenuItem(now: now)
             Button(look.showCover ? "Hide Cover" : "Show Cover") { afterMenu { look.showCover.toggle() } }
@@ -78,7 +94,7 @@ struct StageView: View {
             }
         }
         .animation(.easeInOut(duration: 0.4), value: look.glowOn)
-        .background { if firstRun == .over { AskClock(mayAsk: !settingsOpen && isReady && !isCovered && !now.showsSongs) { asking = $0 } } }
+        .background { if firstRun == .over { AskClock(mayAsk: isFree && !now.searching && !now.showsPlaylists && !now.showsSongs) { asking = $0 } } }
         .onChange(of: look.coverMoves) { Task { await now.updateMovingCover() } }
         .overlay {  // above the glow, so a bright one can't wash out the settings
             GeometryReader { geo in
@@ -98,6 +114,51 @@ struct StageView: View {
         .onChange(of: settingsOpen, initial: true) {
             if settingsOpen, !settingsBuilt { settingsBuilt = true } else { slideSettings(in: settingsOpen) }
         }
+        .background {
+            if isFree {
+                Button("Search") { now.searching = true }.keyboardShortcut("f").opacity(0).allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        .overlay {
+            GeometryReader { geo in
+                let isOpen = isFree && now.showsPlaylists
+                ZStack(alignment: .topLeading) {
+                    if isOpen {
+                        PlaylistShelf(panel: PanelSize(window: geo.size), tallest: geo.size.height - 32, arriving: flight?.list.id, firstSlot: $firstSlot) {
+                            if geo.size.width <= 980 { now.showsPlaylists = false }
+                            now.searching = true
+                        }
+                        .onHover { isOverShelf = $0 }
+                        .onDisappear { isOverShelf = false }
+                        .padding(16)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -24)))
+                    } else if isFree && controlsVisible {
+                        let at = PlaylistsButton.center(isFullScreen: isFullScreen)
+                        PlaylistsButton(landed: landed).padding(.leading, at.x - 20).padding(.top, at.y - 20).transition(.opacity)
+                    }
+                }
+                .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.9), value: isOpen)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if isFree {
+                SearchButton(activity: { panelActivity = .now }, onAdd: add)
+                    .opacity(controlsVisible || now.searching ? 1 : 0)
+                    .allowsHitTesting(controlsVisible || now.searching)
+                    .accessibilityHidden(!controlsVisible && !now.searching)
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: now.searching)
+        .overlay { if let flight { FlyingCover(flight: flight) { land(flight) }.id(flight.id) } }
+        .onChange(of: now.searching || now.showsPlaylists) { if $1 { panelActivity = .now } }
+        .onChange(of: now.showsSongs) { now.searching = false }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { note in
+            if let window = Self.window, note.object as? NSWindow === window { (now.searching, now.showsPlaylists) = (false, false) }
+        }
+        .onChange(of: isFree) { if !isFree { (now.searching, now.showsPlaylists) = (false, false) } }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { _ in withAnimation { isFullScreen = true } }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { _ in withAnimation { isFullScreen = false } }
+        .onAppear { isFullScreen = Self.window?.styleMask.contains(.fullScreen) == true }
         .modifier(TipLayer())
         .background { BackgroundView(colors: colors, duration: reduceMotion ? 0 : look.drift, pick: look.background, isMoving: now.isSeen && (now.isPlaying || now.song == nil), spots: $spots) }
         .ignoresSafeArea()
@@ -106,7 +167,6 @@ struct StageView: View {
             if let window = Self.window, note.object as? NSWindow === window { now.isSeen = window.occlusionState.contains(.visible) }
         }
         .task { await hideControlsWhenIdle() }
-        .onChange(of: now.isPlaying) { withAnimation(.easeOut(duration: 0.25)) { controlsVisible = true } }
         .task(id: now.artwork) {
             // Off the main thread: 80 to 220 ms, a visible hitch on every skip.
             guard let artwork = now.artwork else { return }
@@ -133,6 +193,21 @@ struct StageView: View {
         let found = NewFeature.since(build)
         guard isReady, firstRun == .over, !found.isEmpty else { return }
         (settingsOpen, news, asking) = (false, found, nil)
+    }
+
+    private func add(_ list: Album, from: CGRect) {
+        panelActivity = .now
+        let at = PlaylistsButton.center(isFullScreen: isFullScreen), isShelved = now.showsPlaylists
+        if !reduceMotion {
+            flight = CoverFlight(list: list, from: from, to: isShelved ? firstSlot : CGRect(x: at.x - 8, y: at.y - 8, width: 16, height: 16), vanishes: !isShelved)
+        }
+        now.playlists.add(list)
+    }
+
+    private func land(_ arrived: CoverFlight) {
+        guard flight?.id == arrived.id else { return }
+        flight = nil
+        landed += 1
     }
 
     private func slideSettings(in isIn: Bool) {
@@ -203,11 +278,13 @@ struct StageView: View {
                     }
                     .buttonStyle(Press()).tip("Restart into the new version")
                 }
+                if isReady { Color.clear.frame(width: 40, height: 40) }
                 LayoutButton()
                 IconButton("Full Screen", symbol: "arrow.up.left.and.arrow.down.right", size: 14) { Self.window?.toggleFullScreen(nil) }
                 IconButton("Settings", symbol: "slider.horizontal.3", size: 15) { settingsOpen = true }
             }
             .padding(14)
+            .opacity(now.searching ? 0 : 1)
             .transition(.opacity)
         }
     }
@@ -225,7 +302,9 @@ struct StageView: View {
             let scrolls = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .scrollWheel) < 0.3
             if ((pointer != last || scrolls) && isOver) || firstRun != .over { (last, movedAt) = (pointer, .now) }
             if now.isPlaying != wasPlaying { (wasPlaying, movedAt) = (now.isPlaying, .now) }  // play and pause show them again
-            let rests = !settingsOpen && !isWelcoming && !isCovered && Date.now.timeIntervalSince(movedAt) > 2
+            let idle = Date.now.timeIntervalSince(max(movedAt, panelActivity)) > (now.searching || now.showsPlaylists ? 8 : 2)  // time to read what was found
+            let rests = !settingsOpen && !isWelcoming && !isCovered && flight == nil && (idle && !isOverShelf || !window.isKeyWindow)
+            if rests { (now.searching, now.showsPlaylists) = (false, false) }
             guard rests == controlsVisible else { continue }
             withAnimation(rests ? .easeInOut(duration: 0.9) : .spring(response: 0.55, dampingFraction: 0.9)) { controlsVisible = !rests }
             if rests { now.showsSongs = false }

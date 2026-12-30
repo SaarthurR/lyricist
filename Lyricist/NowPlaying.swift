@@ -30,6 +30,10 @@ final class NowPlaying {
 
     private(set) var album: Album?
     var wantsNews = false  // asked for in the menu
+    var searching = false
+    var showsPlaylists = false
+    let playlists = Playlists()
+    private(set) var playingFrom: Album?  // the playlist started here, while its songs play
     var showsSongs = false  // the cover is turned over
     var albumColors = StageView.restingColors
     private(set) var volume = 1.0
@@ -170,6 +174,7 @@ final class NowPlaying {
         song = next
         (lines, lineIndex) = ([], nil)
         if album?.songs.contains(where: { $0.id == next.id }) == false { album = nil }
+        if let from = playingFrom, from.songs.count < Album.most, !from.songs.contains(where: { $0.id == next.id || $0.title == next.title }) { playingFrom = nil }
         if showsSongs { loadAlbum() }
         loading?.cancel(); following?.cancel(); settling?.cancel()
         settling = Task {
@@ -216,8 +221,17 @@ final class NowPlaying {
     }
 
     func play(_ entry: Album.Entry, in album: Album) {
+        searching = false
+        playingFrom = album.source == .playlist ? album : nil
         player.play(entry, in: album)
         if isDemo { refresh() }
+    }
+
+    func play(_ list: Album, shuffled: Bool) {
+        let songs = list.songs.filter(\.isPlayable)
+        guard let first = shuffled ? songs.randomElement() : songs.first else { return }
+        if isShuffling != shuffled { toggleShuffle() }
+        play(first, in: list)
     }
 
     // MARK: Following the song

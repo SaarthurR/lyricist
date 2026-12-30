@@ -24,10 +24,8 @@ struct CoverView: View {
             if layout != .lyrics || controlsVisible {
                 ZStack {
                     VStack(spacing: 6) {
-                        ScrollingTitle(text: now.song?.title ?? "")
-                            .modifier(GrowingFont(size: titleSize(k), weight: .bold))
-                        Text(verbatim: now.song?.artist ?? "")
-                            .modifier(GrowingFont(size: max(14, titleSize(k) * (layout == .name ? 0.4 : 0.7)), weight: .medium))
+                        ScrollingTitle(text: now.song?.title ?? "", size: titleSize(k))
+                        GrowingText(text: now.song?.artist ?? "", size: max(14, titleSize(k) * (layout == .name ? 0.4 : 0.7)), weight: .medium)
                             .opacity(0.75)
                     }
                     .lineLimit(1)
@@ -121,14 +119,4 @@ struct Slant: ViewModifier, Animatable {  // never around a ScrollView: macOS th
                 .rotation3DEffect(.degrees(lean.x), axis: (x: 0, y: 1, z: 0), anchor: middle, perspective: perspective)
         }
     }
-}
-
-private struct GrowingFont: ViewModifier, Animatable {  // SwiftUI alone fades between two sizes
-    var size: Double
-    let weight: Font.Weight
-    nonisolated var animatableData: Double {
-        get { size }
-        set { size = newValue }
-    }
-    func body(content: Content) -> some View { content.font(.system(size: size, weight: weight)) }
 }

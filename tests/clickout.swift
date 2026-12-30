@@ -77,6 +77,10 @@ final class Offscreen: NSWindow {
             while !ok(), Date.now < end { settle(0.05) }
             expect(ok(), what)
         }
+        expect(PlaybackWindow.shouldHide(wasHidden: false, before: [1], after: [1, 2]), "Spotify appeared on the other screen")
+        expect(PlaybackWindow.shouldHide(wasHidden: false, before: [], after: [2]), "a covered player came to the front")
+        expect(PlaybackWindow.shouldHide(wasHidden: true, before: nil, after: nil), "a hidden player stays hidden")
+        expect(!PlaybackWindow.shouldHide(wasHidden: false, before: [2], after: [2]), "leave the already visible player alone")
         saved.set(0.77, forKey: "glowAmount")
         Look.settle()
         expect(Look().glowAmount == 0.77 && Look().glowReach == 0.34 && Look().glowSpeed == 1 && Look().glowFollows == .beat, "an update keeps what was picked and what was never touched")
@@ -103,6 +107,29 @@ final class Offscreen: NSWindow {
         click(20, 400, leavesOpen: false, "a click beside the song closes the settings")
         click(233, 300, leavesOpen: false, "a click on the cover closes the settings")
         click(900, 60, leavesOpen: false, "a click between the lyrics closes the settings")
+        let list = Album(id: "p", title: "Late drives", songs: [.init(id: "x", title: "X", durationMS: 1, isPlayable: false), .init(id: "y", title: "Y", durationMS: 1, isPlayable: true)], source: .playlist)
+        let other = Album(id: "q", title: "Other", songs: list.songs, source: .playlist), own = UserDefaults(suiteName: "clickout.playlists")!
+        own.removePersistentDomain(forName: "clickout.playlists")
+        let shelf = Playlists(store: own)
+        shelf.add(list); shelf.add(other); shelf.add(list)
+        expect(shelf.all == [other, list] && Playlists(store: own).all == [other, list], "playlists are kept once each, the newest first, also after a restart")
+        shelf.remove(list); expect(Playlists(store: own).all == [other], "a removed playlist is gone")
+        shelf.undoRemove(); expect(shelf.all == [other, list] && shelf.removed == nil, "undo puts it back where it was")
+        own.removePersistentDomain(forName: "clickout.playlists")
+        playing.searching = true; settle(1)
+        let was = demo.isPlaying
+        send(.leftMouseDown, 320, 713); send(.leftMouseUp, 320, 713)
+        expect(soon: { !playing.searching && demo.isPlaying != was }, "a click on pause while searching closes the search and pauses")
+        playing.searching = true; settle(0.5); playing.showsSongs = true
+        expect(soon: { !playing.searching }, "turning the cover closes the search")
+        playing.showsSongs = false
+        playing.showsPlaylists = true; settle(1)
+        send(.leftMouseDown, 700, 770); send(.leftMouseUp, 700, 770)
+        expect(soon: { !playing.showsPlaylists }, "a click beside the playlists closes them")
+        playing.play(list, shuffled: false)
+        expect(demo.song?.id == "y" && playing.playingFrom == list, "a playlist starts at its first song that can be played")
+        if !demo.isPlaying { demo.togglePlayback() }
+        settle(1)
         demo.togglePlayback()
         settle(1)
         func cells(in view: NSView) -> [LyricCellView] { (view as? LyricCellView).map { [$0] } ?? view.subviews.flatMap(cells) }
@@ -149,9 +176,9 @@ final class Offscreen: NSWindow {
         saved.set(false, forKey: "starAsked"); saved.set(0, forKey: "starNos"); expect(!coffee(3), "never before the star page"); saved.set(1, forKey: "starNos")
         CoffeeAsks.asked(); expect(!coffee(9.9) && coffee(10), "once more after 10 hours")
         CoffeeAsks.asked(); expect(!coffee(100) && CoffeeAsks.isOver, "never after the second no")
-        let list = NSScrollView(frame: NSRect(origin: .zero, size: size)), page = Offscreen(contentRect: list.frame, styleMask: .borderless, backing: .buffered, defer: false), wheel = Wheel()
-        list.documentView = NSView(frame: NSRect(x: 0, y: 0, width: size.width, height: 2000))
-        page.contentView = list
+        let scroller = NSScrollView(frame: NSRect(origin: .zero, size: size)), page = Offscreen(contentRect: scroller.frame, styleMask: .borderless, backing: .buffered, defer: false), wheel = Wheel()
+        scroller.documentView = NSView(frame: NSRect(x: 0, y: 0, width: size.width, height: 2000))
+        page.contentView = scroller
         page.setFrameOrigin(window.frame.origin)
         page.orderFrontRegardless()
         page.pointer = NSPoint(x: 640, y: 400)
@@ -159,14 +186,14 @@ final class Offscreen: NSWindow {
             let e = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: points, wheel2: 0, wheel3: 0)!
             for (field, value) in [(CGEventField.scrollWheelEventIsContinuous, 1), (.scrollWheelEventScrollPhase, phase), (CGEventField(rawValue: 51)!, Int64(page.windowNumber))] { e.setIntegerValueField(field, value: value) }
             expect(wheel.takes(NSEvent(cgEvent: e)!), "a finger on the album's list moves it")
-            return list.contentView.bounds.minY
+            return scroller.contentView.bounds.minY
         }
         for (end, way) in [(0.0, Int32(12)), (2000 - size.height, -12)] {
-            list.contentView.scroll(to: NSPoint(x: 0, y: end))
+            scroller.contentView.scroll(to: NSPoint(x: 0, y: end))
             _ = finger(way, 1)
-            for _ in 0..<20 { _ = finger(way); settle(0.016); expect(list.contentView.bounds.minY == end, "the album's list never goes past its end") }
+            for _ in 0..<20 { _ = finger(way); settle(0.016); expect(scroller.contentView.bounds.minY == end, "the album's list never goes past its end") }
             _ = finger(-way)
-            expect(soon: { abs(list.contentView.bounds.minY - end) > 11 }, "one move back at the end of the album's list moves it by as much")
+            expect(soon: { abs(scroller.contentView.bounds.minY - end) > 11 }, "one move back at the end of the album's list moves it by as much")
             _ = finger(0, 4)
             expect(soon: { wheel.isResting }, "the list comes to rest")
         }
