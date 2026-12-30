@@ -47,9 +47,7 @@ struct WelcomeView: View {
         ZStack {
             stepList(scale: scale, row: row, away: isLeaving ? -travel : hasLeft ? 0 : travel)
                 .opacity(reduceMotion && (!hasLeft || isLeaving) ? 0 : 1)
-            if !hasLeft {
-                name.transition(.opacity.animation(reduceMotion ? .easeOut(duration: 0.4) : Self.buttonFade))
-            }
+            name.offset(y: hasLeft ? -travel : 0).opacity(reduceMotion && hasLeft ? 0 : 1).accessibilityHidden(hasLeft)
         }
         .frame(width: size.width, height: size.height)
         .clipped()
@@ -63,9 +61,12 @@ struct WelcomeView: View {
                 .blur(radius: hasArrived || reduceMotion ? 0 : 14)
                 .opacity(hasArrived ? 1 : 0)
                 .animation(.easeOut(duration: 1.1), value: hasArrived)
-            action("Next", next)
-                .opacity(hasArrived ? 1 : 0)
-                .animation(.easeOut(duration: 0.6).delay(0.8), value: hasArrived)
+            ZStack {
+                if !hasLeft { action("Next", next).transition(.opacity.animation(reduceMotion ? .easeOut(duration: 0.4) : Self.buttonFade)) }  // only the button fades, the name scrolls away
+            }
+            .frame(height: 44)
+            .opacity(hasArrived ? 1 : 0)
+            .animation(.easeOut(duration: 0.6).delay(0.8), value: hasArrived)
         }
         .font(.system(size: 15, weight: .semibold))
         .onAppear { hasArrived = true }

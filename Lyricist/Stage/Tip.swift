@@ -131,6 +131,7 @@ struct Press: ButtonStyle {
                 .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
                 .animation(.easeOut(duration: 0.15), value: isHovering)
                 .onHover { isOver = $0 }
+                .geometryGroup()  // or a button let go while its page starts to scroll makes the whole trip in these 0.12 s
         }
     }
 }
