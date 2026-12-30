@@ -64,6 +64,7 @@ private struct SongSearch: View {
     let activity: () -> Void, onAdd: (Album, CGRect) -> Void
     @Environment(NowPlaying.self) private var now
     @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var text = ""
     @State private var result: Album?
     @State private var message = ""
@@ -119,6 +120,7 @@ private struct SongSearch: View {
         .onChange(of: text) { activity() }
         .onChange(of: playlist == nil) { if playlist == nil { (result, text, focused) = (asked?.found.list, asked?.query ?? "", true) } }
         .onAppear { focused = true }
+        .task { while (try? await Task.sleep(for: .milliseconds(50))) != nil { SoftCaret.keep(isStill: reduceMotion) } }  // polled: macOS makes a new caret whenever it likes
         .task(id: query) { await search() }
         .task(id: opening?.id) { await open() }
     }
@@ -184,6 +186,22 @@ private struct SongSearch: View {
         displayed = query
         activity()
         message = rows == 0 ? "No matching songs" : ""
+    }
+}
+
+@MainActor private enum SoftCaret {  // macOS's own caret blinks and can stay away after a click in the shelf: here it is always lit and breathes
+    static func keep(isStill: Bool) {
+        guard let field = NSApp.windows.lazy.compactMap({ ($0.firstResponder as? NSTextView)?.delegate as? NSTextField }).first, let caret = find(in: field) else { return }
+        if caret.displayMode != .visible, field.currentEditor()?.selectedRange.length == 0 { caret.displayMode = .visible }
+        guard !isStill, let layer = caret.layer, layer.animation(forKey: "breath") == nil else { return }
+        let breath = CABasicAnimation(keyPath: "opacity")
+        (breath.fromValue, breath.toValue, breath.duration) = (1, 0.3, 0.8)
+        (breath.autoreverses, breath.repeatCount, breath.timingFunction) = (true, .infinity, CAMediaTimingFunction(name: .easeInEaseOut))
+        layer.add(breath, forKey: "breath")
+    }
+
+    private static func find(in view: NSView) -> NSTextInsertionIndicator? {
+        view as? NSTextInsertionIndicator ?? view.subviews.lazy.compactMap { find(in: $0) }.first
     }
 }
 
