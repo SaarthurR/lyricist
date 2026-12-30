@@ -271,7 +271,7 @@ struct StageView: View {
             .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: clearsControls ? 0.42 : 0.5),
                                          .init(color: .clear, location: clearsControls ? 1 - 190 / size.height : 1), .init(color: .clear, location: 1)],
                                  startPoint: .top, endPoint: .bottom))
-            .animation(.easeInOut(duration: 0.5), value: now.lines.isEmpty)
+            .animation(.easeInOut(duration: NowPlaying.lyricsFade), value: now.lines.isEmpty)
     }
 
     @ViewBuilder private var corner: some View {

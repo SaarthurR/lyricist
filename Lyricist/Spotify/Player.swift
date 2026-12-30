@@ -115,10 +115,13 @@ final class SpotifyPlayer: Player {
         }
     }
 
-    func artwork() async -> NSImage? {
-        guard let address = await ask({ $0.app?.currentTrack?.artworkUrl }), let url = URL(string: address),
-              let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
-        return NSImage(data: data)
+    private let covers = { let kept = NSCache<NSString, NSImage>(); kept.countLimit = 20; return kept }()
+    func artwork() async -> NSImage? {  // the same image for the same album, so its cover stays still from song to song
+        guard let address = await ask({ $0.app?.currentTrack?.artworkUrl }), let url = URL(string: address) else { return nil }
+        if let known = covers.object(forKey: address as NSString) { return known }
+        guard let (data, _) = try? await URLSession.shared.data(from: url), let image = NSImage(data: data) else { return nil }
+        covers.setObject(image, forKey: address as NSString)
+        return image
     }
 
     func movingCover(for song: Song) async -> URL? { await MovingCover.file(for: song) }

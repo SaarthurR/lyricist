@@ -8,7 +8,7 @@ final class NowPlaying {
 
     /// Lines and words are shown this much ahead of the player. 400, from Lyric Fever, covered its slow scroll and lit words early.
     static let leadMS = 100.0
-    nonisolated static let coverFade = 1.4
+    nonisolated static let coverFade = 1.4, lyricsFade = 0.5
 
     let player: Player
     private(set) var link = Link.checking
@@ -70,6 +70,8 @@ final class NowPlaying {
     @ObservationIgnored private var asksAgain = false
     @ObservationIgnored private var clears = 0
     @ObservationIgnored private var changedAt = Date.distantPast
+    @ObservationIgnored private var fadedAt = Date.distantPast  // when the last song's lyrics are out of sight
+    @ObservationIgnored private var timedLines: [LyricLine]?
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var following: Task<Void, Never>?
     @ObservationIgnored private var settling: Task<Void, Never>?
@@ -205,7 +207,8 @@ final class NowPlaying {
         if song?.album != next.album || song?.artist != next.artist { movingCover = nil }
         if song == nil, playingFrom == nil, !isDemo, let id = UserDefaults.standard.string(forKey: "playingFrom") { playingFrom = playlists.all.first { $0.id == id && $0.entry(of: next) != nil } }
         song = next
-        (lines, lineIndex) = ([], nil)
+        if !lines.isEmpty { fadedAt = .now + Self.lyricsFade }
+        (lines, lineIndex, timedLines) = ([], nil, nil)
         if album?.songs.contains(where: { $0.id == next.id }) == false { album = nil }
         if let from = playingFrom, from.songs.count < Album.most, from.entry(of: next) == nil { playingFrom = nil }
         if showsSongs { loadAlbum() }
@@ -218,14 +221,17 @@ final class NowPlaying {
             guard let self else { return }
             async let cover = player.artwork()
             async let found = isDemo ? Demo.lines : library.lyrics(for: next, onWordTiming: { [weak self] timed in
-                if self?.song == next { self?.lines = timed }
+                guard let self, song == next else { return }
+                timedLines = timed
+                if !lines.isEmpty { lines = timed }
             })
             let image = await cover
             guard !Task.isCancelled else { return }
             artwork = image
             let lyrics = await found
+            try? await Task.sleep(for: .seconds(max(0, fadedAt.timeIntervalSinceNow)))  // sooner, and the words would change while they can still be read
             guard !Task.isCancelled else { return }
-            lines = lyrics
+            lines = timedLines ?? lyrics
             (hasLyrics, lacksLyrics) = (!lyrics.isEmpty, lyrics.isEmpty)
             follow()
             await updateMovingCover()

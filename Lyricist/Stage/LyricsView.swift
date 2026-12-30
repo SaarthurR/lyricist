@@ -503,6 +503,8 @@ struct LyricsView: NSViewRepresentable {
         let indexBecameValid   = c.prevIndexWasNil && currentIndex != nil
         let suppressAnimations = lyricsChanged || indexBecameValid
 
+        let isNextSong = lyricsChanged && c.documentView.lyricViews.first.map { $0.primaryLabel.stringValue != lyrics.first?.words } ?? false
+
         if lyricsChanged {
             c.prevLyrics = lyrics
             // On a song change the lyrics go empty first: keep the old cells so they fade out with the view.
@@ -547,7 +549,7 @@ struct LyricsView: NSViewRepresentable {
             if let idx = targetIndex {
                 // A lyric is active — clear any pending pre-position and scroll to it.
                 c.pendingPrePosition = false
-                self.scrollToCenter(coordinator: c, index: idx, animated: true)
+                self.scrollToCenter(coordinator: c, index: idx, animated: !isNextSong)  // the next song's lines start in place, not from where the last song ended
             } else if c.pendingPrePosition, !self.lyrics.isEmpty {
                 // New song loaded, no lyric active yet.
                 // Consume the flag immediately so only THIS async fires the pre-position.

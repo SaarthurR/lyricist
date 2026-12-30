@@ -57,7 +57,7 @@ struct CoverCard: View {
             .frame(width: side, height: side)
             .clipShape(.rect(cornerRadius: 12))
             .id(now.artwork)  // a new cover is a new view, so it crossfades
-            .transition(.opacity.combined(with: .scale(scale: 0.97)))
+            .transition(.fadeOver)
             if let video = now.movingCover {
                 LoopingVideo(file: video, isPlaying: now.isPlaying && now.isSeen, isShown: look.coverMoves)
                     .frame(width: side, height: side)
@@ -218,7 +218,7 @@ private struct SongList: View {
                 Color(white: 0.16)
                 if let artwork = now.artwork {
                     SoftCover(artwork: artwork)
-                        .id(now.artwork).transition(.opacity)
+                        .id(now.artwork).transition(.fadeOver)
                 }
                 LinearGradient(colors: [.black.opacity(0.3), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
             }
@@ -283,6 +283,10 @@ private struct SongList: View {
     private func center(_ reader: ScrollViewProxy) {
         withAnimation(reduceMotion ? nil : .spring(response: 0.8, dampingFraction: 0.9)) { reader.scrollTo(now.song?.id ?? "", anchor: .center) }
     }
+}
+
+private extension AnyTransition {
+    static var fadeOver: AnyTransition { .asymmetric(insertion: .opacity, removal: .opacity.animation(.easeInOut(duration: 0.3).delay(0.6))) }  // the old cover stays whole below until the new one is in: two half faded ones let the background through
 }
 
 private struct SoftCover: View {  // blurred once: a live blur would be worked out again for every frame of a scroll
