@@ -6,29 +6,13 @@ struct TimelineBar: View {
     @State private var dragFraction: Double?
     @State private var hoverX: CGFloat?
     private var hovering: Bool { hoverX != nil }
-    @State private var readMS = 0.0
-    @State private var readAt = Date()
-    @State private var durationMS = 0.0
     @State private var jump: (from: Double, at: Date)?  // the dot is on its way from here
+    @State private var dropped = 0  // the leap of a dropped dot, which is there already
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private static let jumpSeconds = 0.45
 
-    private struct Playback: Equatable { let song: String?, playing: Bool }
-
-    private func read(newSong: Bool = false) async {
-        if newSong { durationMS = now.player.durationMS }
-        let position = await now.player.position()
-        guard !Task.isCancelled else { return }
-        let ms = position?.ms ?? 0, at = position?.at ?? .now
-        guard newSong || abs(ms + (now.isPlaying ? Date.now.timeIntervalSince(at) * 1000 : 0) - elapsedMS) > 80 else { return }  // Spotify's answers wobble a little
-        let shown = shownFraction, expected = fraction
-        (readMS, readAt) = (ms, at)
-        if abs(fraction - expected) > 0.004 { jump(from: shown) }  // a clicked lyric, a new song, a seek in Spotify
-    }
-
-    private var elapsedMS: Double { readMS + (now.isPlaying ? max(0, Date.now.timeIntervalSince(readAt)) * 1000 : 0) }
     /// Where the song is, or where the pointer holds the bar.
-    private var fraction: Double { dragFraction ?? (durationMS > 0 ? min(1, elapsedMS / durationMS) : 0) }
+    private var fraction: Double { dragFraction ?? now.fraction }
     /// Where the dot is drawn: it glides to a new spot, the music is already there.
     private var shownFraction: Double {
         guard let jump else { return fraction }
@@ -38,6 +22,7 @@ struct TimelineBar: View {
     private func jump(from shown: Double) { if !reduceMotion { jump = (shown, .now) } }
 
     var body: some View {
+        let durationMS = now.durationMS
         TimelineView(.animation(minimumInterval: jump == nil ? 1.0 / 60 : nil, paused: !now.isPlaying && jump == nil)) { _ in
             let shown = shownFraction
             VStack(spacing: 6) {
@@ -56,15 +41,9 @@ struct TimelineBar: View {
                             .onEnded { _ in
                                 if let f = dragFraction, durationMS > 0 {
                                     now.seek(toMS: f * durationMS)
-                                    readMS = f * durationMS
-                                    readAt = .now
+                                    dropped = now.leaps
                                 }
-                                // keep the dragged spot a moment so the bar doesn't jump back before the player reports it
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                                    let shown = shownFraction
-                                    dragFraction = nil
-                                    jump(from: shown)
-                                }
+                                dragFraction = nil
                             }
                     )
                     .onContinuousHover { phase in
@@ -91,18 +70,11 @@ struct TimelineBar: View {
             .accessibilityElement()
             .accessibilityLabel("Position")
             .accessibilityValue(Self.format(fraction * durationMS))
-            .accessibilityAdjustableAction { now.seek(toMS: elapsedMS + ($0 == .increment ? 10_000 : -10_000)) }
+            .accessibilityAdjustableAction { now.skip(seconds: $0 == .increment ? 10 : -10) }
         }
-        .onChange(of: now.lineIndex) { Task { await read() } }
+        .onChange(of: now.leaps) { if now.leaps != dropped { jump(from: now.leapFrom) } }  // a clicked lyric, a new song, a seek in Spotify
         .task(id: jump?.at) {
             if jump != nil, (try? await Task.sleep(for: .seconds(Self.jumpSeconds))) != nil { jump = nil }
-        }
-        .task(id: Playback(song: now.song?.id, playing: now.isPlaying)) {
-            await read(newSong: true)
-            while !Task.isCancelled {
-                await read()
-                try? await Task.sleep(for: .seconds(now.isPlaying ? 0.5 : 1.5))  // slower while paused; still catches seeks
-            }
         }
     }
 

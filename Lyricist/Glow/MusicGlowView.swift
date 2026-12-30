@@ -8,6 +8,7 @@ enum GlowStyle: Int, CaseIterable {
     case wave, liquid, swells, ribbon, smoke, lights, ambient
     /// The ones that draw a shape along the edge.
     static let edges = allCases.filter { $0 != .ambient }
+    var isSoft: Bool { [.wave, .smoke, .lights, .ambient].contains(self) }  // nothing thin in it, so half the pixels look the same
     var name: String {
         switch self {
         case .wave: "Wave"
@@ -111,11 +112,12 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
             func then(_ k: Int) -> Float { let at = Float(k) * 170 / 63, j = Int(at); return trail[j] + (trail[j + 1] - trail[j]) * (at - Float(j)) }
             uniforms[i + 39] = SIMD4(then(i*4), then(i*4+1), then(i*4+2), then(i*4+3))
         }
+        var layers = shares
+        layers[GlowStyle.ambient.rawValue] += 0.5 * calm
+        (view as? LogicalMTKView)?.isSoft = !GlowStyle.allCases.contains { !$0.isSoft && layers[$0.rawValue] > 0.002 }
         guard let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor,
               let command = commandQueue.makeCommandBuffer(), let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
         encoder.setRenderPipelineState(pipeline)
-        var layers = shares
-        layers[GlowStyle.ambient.rawValue] += 0.5 * calm
         for (i, share) in layers.enumerated() where share > 0.002 {
             uniforms[0].y = opacity * share
             uniforms[1].w = Float(i)
@@ -134,7 +136,8 @@ final class MusicGlowRenderer: NSObject, MTKViewDelegate {
 
 /// Draws at logical (1x) size: the glow is soft, so Retina resolution would only cost GPU time (same call as the original).
 final class LogicalMTKView: MTKView {
-    var isPicture = false { didSet { keepPace() } }
+    var isPicture = false { didSet { keepPace(); fit() } }
+    var isSoft = false { didSet { if isSoft != oldValue { fit() } } }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
@@ -146,14 +149,18 @@ final class LogicalMTKView: MTKView {
 
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
-        drawableSize = newSize
+        fit()
+    }
+    private func fit() {
+        let k = isSoft && !isPicture ? 0.5 : 1
+        drawableSize = CGSize(width: ceil(frame.width * k), height: ceil(frame.height * k))
     }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }  // clicks pass through to the lyrics
 }
 
 struct MusicGlowView: NSViewRepresentable {
     var bundleID: String?  // nil = not playing → stand still (without a song: fade out) and stop listening
-    var hasSong = false
+    var hasSong = false, isSeen = true
     var artwork: NSImage?
     var style = GlowStyle.wave
     var ambientSpeed: Double?  // nil = it moves with the music
@@ -191,6 +198,7 @@ struct MusicGlowView: NSViewRepresentable {
     func updateNSView(_ view: LogicalMTKView, context: Context) {
         let c = context.coordinator
         guard let renderer = c.renderer else { return }
+        guard isSeen else { c.capture.reconcile(bundleID: nil); view.isPaused = true; return }
         renderer.style = style
         renderer.ambientSpeed = ambientSpeed.map(Float.init)
         renderer.shapeSpeed = Float(speed)

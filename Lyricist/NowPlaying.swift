@@ -36,9 +36,23 @@ final class NowPlaying {
 
     private struct Clock {
         var ms = 0.0, at = Date.now
-        func running(at date: Date) -> Double { ms + date.timeIntervalSince(at) * 1000 }
+        var owed = 0.0  // how far the player is ahead: made up for within a second, so nothing on screen jumps or runs backwards
+        func running(at date: Date) -> Double {
+            let seconds = max(0, date.timeIntervalSince(at))
+            return ms + seconds * 1000 + owed * min(1, seconds)
+        }
     }
     private var clock = Clock()
+    private(set) var durationMS = 0.0
+    private(set) var leaps = 0  // a new song or a seek: the only times the bar goes somewhere else
+    private(set) var leapFrom = 0.0
+    var fraction: Double { durationMS > 0 ? max(0, min(1, (lyricTimeMS() - Self.leadMS) / durationMS)) : 0 }
+    @ObservationIgnored private var toggledAt = Date.distantPast
+    private var isToggling: Bool { Date.now.timeIntervalSince(toggledAt) < 0.9 }  // the player still answers with how it was before the click
+
+    var isSeen = true {  // false while the window is covered, minimized or on another space
+        didSet { if isSeen != oldValue { isSeen ? refresh() : following?.cancel() } }
+    }
 
     @ObservationIgnored private let library = LyricsLibrary()
     @ObservationIgnored private let isDemo: Bool
@@ -106,11 +120,15 @@ final class NowPlaying {
     /// Reads the player: which song, playing or not, and where in it.
     func refresh() {
         guard link == .ready else { return }
-        isPlaying = player.isPlaying
+        let now = player.song, isNew = now != song
+        if isNew || !isToggling { isPlaying = player.isPlaying }
         readSettings()
-        if let position = player.positionMS { clock = Clock(ms: position + Self.leadMS) }
-        let now = player.song
-        if now != song, let now { load(now) } else if now == nil { clear() } else { follow() }
+        guard let now else { return clear() }
+        guard isNew else { return follow() }
+        let before = fraction
+        durationMS = player.durationMS
+        leap(toMS: (player.positionMS ?? 0) + Self.leadMS, from: before)
+        load(now)
     }
 
     private func clear() {
@@ -180,22 +198,33 @@ final class NowPlaying {
     /// Where the lyrics are right now, frozen while paused.
     func lyricTimeMS(at date: Date = .now) -> Double { isPlaying ? clock.running(at: date) : clock.ms }
 
+    private func leap(toMS ms: Double, from before: Double) {
+        clock = Clock(ms: ms)
+        if abs(fraction - before) > 0.004 { (leapFrom, leaps) = (before, leaps + 1) }
+    }
+
+    /// What the player says. A little off is only its answer being late, also after a pause; far off is a seek.
+    private func adopt(_ ms: Double, at date: Date) {
+        let shown = lyricTimeMS(), off = ms + Self.leadMS + (isPlaying ? Date.now.timeIntervalSince(date) * 1000 : 0) - shown
+        if abs(off) > 600 { leap(toMS: shown + off, from: fraction) } else if isPlaying, abs(off) > 25 { clock = Clock(ms: shown, owed: off) }
+    }
+
     private func follow() {
         following?.cancel()
         let time = lyricTimeMS()
         lineIndex = lines.lastIndex { $0.startTimeMS <= time }
-        guard isPlaying, !lines.isEmpty else { return }
+        guard isSeen else { return }
         following = Task {
             while !Task.isCancelled {
-                guard let position = player.positionMS else { return }
-                let time = position + Self.leadMS
-                clock = Clock(ms: time)
+                guard let position = await player.position(), !Task.isCancelled else { return }
+                if !isToggling { adopt(position.ms, at: position.at) }
+                let time = lyricTimeMS()
                 let index = lines.lastIndex { $0.startTimeMS <= time }
                 if index != lineIndex { lineIndex = index }
                 // Wake for the next line, or within a second: that is how a seek made in Spotify is noticed.
                 // No tolerance: macOS woke it up to 57 ms late, and the first word was cut short.
                 let next = (index ?? -1) + 1
-                let wait = next < lines.count ? min(1000, max(1, lines[next].startTimeMS - time)) : 500
+                let wait = !isPlaying ? 2000 : next < lines.count ? min(1000, max(1, lines[next].startTimeMS - time)) : 1000
                 guard (try? await Task.sleep(for: .milliseconds(wait), tolerance: .zero)) != nil else { return }
             }
         }
@@ -205,8 +234,8 @@ final class NowPlaying {
 
     func togglePlayback() {
         player.togglePlayback()
-        if isDemo { return refresh() }
         guard link == .ready, song != nil else { return }
+        toggledAt = .now
         isPlaying.toggle()  // at once: Spotify's own word comes a moment later, and wins
         confirming?.cancel()
         confirming = Task {
@@ -240,9 +269,8 @@ final class NowPlaying {
         following?.cancel()
         let target = max(0, ms)
         player.seek(toMS: target)
-        clock = Clock(ms: target + Self.leadMS)
+        leap(toMS: target + Self.leadMS, from: fraction)
         lineIndex = lines.lastIndex { $0.startTimeMS <= target + Self.leadMS }
-        guard isPlaying else { return }
         following = Task {
             guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }  // the player needs a moment to land
             follow()
@@ -251,7 +279,7 @@ final class NowPlaying {
 
     func skip(seconds: Double) {
         guard song != nil else { return }
-        seek(toMS: min(lyricTimeMS() - Self.leadMS + seconds * 1000, player.durationMS))
+        seek(toMS: min(lyricTimeMS() - Self.leadMS + seconds * 1000, durationMS))
     }
 
     func seek(toLine index: Int) {

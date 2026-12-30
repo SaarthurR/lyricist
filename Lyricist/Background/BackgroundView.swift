@@ -8,22 +8,21 @@ struct BackgroundView: View {
     let duration: Double
     /// What was picked (album or a color). When this changes the fade is quick; a skipped song gets the slow blend.
     let pick: Int
-    @Binding var points: ColorSpots  // positions only; the colors come from `fade`
+    let isMoving: Bool  // paused or out of sight: the last drift ends softly, then nothing is drawn any more
+    @Binding var spots: Spots  // the colors come from `fade`
 
-    @State var bias: Float = 0.002
-    @State var power: Float = 2.5
-    @State var noise: Float = 2
     @State private var fade = ColorFade()
     @State private var fading = false
 
+    private struct Drift: Equatable { let seconds: Double, isMoving: Bool }
     private struct Look: Equatable { let colors: [Color], pick: Int }
 
     var body: some View {
         TimelineView(.animation(paused: !fading)) { _ in
-            MulticolorGradient(points: points, colors: fade.value(at: .now), bias: bias, power: power, noise: noise)
+            MulticolorGradient(spots: spots, colors: fade.value(at: .now))
         }
         .onAppear {
-            points = (0..<ColorFade.spots).map { _ in .random(withColor: .black) }
+            spots = .random()
             fade = ColorFade(to: colors)
         }
         // Skipped song: the original 5 s blend, spots gliding to new places. A pick in settings: 1 s, spots stay on their path.
@@ -36,16 +35,16 @@ struct BackgroundView: View {
         .task(id: fade.start) {
             if (try? await Task.sleep(for: .seconds(fade.seconds + 0.1))) != nil { fading = false }
         }
-        .onChange(of: duration) { move(over: duration > 0 ? duration : 2) }
-        .task(id: duration) {
-            guard duration > 0 else { return }
-            while (try? await Task.sleep(for: .seconds(duration))) != nil { move(over: duration) }
+        .onChange(of: duration) { if duration == 0 || !isMoving { move(over: 2) } }
+        .task(id: Drift(seconds: duration, isMoving: isMoving)) {
+            guard duration > 0, isMoving else { return }
+            repeat { move(over: duration) } while (try? await Task.sleep(for: .seconds(duration))) != nil
         }
     }
 
     private func move(over seconds: Double) {
         withAnimation(.easeInOut(duration: seconds)) {
-            points = points.map { .random(withColor: $0.color) }
+            spots = .random()
         }
     }
 }

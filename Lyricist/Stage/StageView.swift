@@ -8,7 +8,7 @@ struct StageView: View {
     @Binding var settingsOpen: Bool
     private let look = Look()
 
-    @State private var spots: ColorSpots = []
+    @State private var spots = Spots()
     @State private var controlsVisible = true
     @State private var settingsBuilt = false
     @State private var settingsIn = false  // built unseen first: building takes 0.1 s, which ate the start of the slide
@@ -69,7 +69,7 @@ struct StageView: View {
         }
         .overlay {
             if look.glowOn {
-                MusicGlowView(bundleID: now.isPlaying && !look.glowAmbient ? SpotifyPlayer.bundleID : nil, hasSong: now.song != nil, artwork: now.artwork, style: look.glowStyle,
+                MusicGlowView(bundleID: now.isPlaying && !look.glowAmbient ? SpotifyPlayer.bundleID : nil, hasSong: now.song != nil, isSeen: now.isSeen, artwork: now.artwork, style: look.glowStyle,
                               ambientSpeed: look.glowAmbient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: look.glowFollows,
                               amount: look.glowAmount, reach: look.glowReach, reaction: look.glowReaction, snap: look.glowSnap,
                               background: look.background, volume: now.volume, speed: reduceMotion ? 0 : look.glowSpeed)
@@ -95,9 +95,12 @@ struct StageView: View {
             if settingsOpen, !settingsBuilt { settingsBuilt = true } else { slideSettings(in: settingsOpen) }
         }
         .modifier(TipLayer())
-        .background { BackgroundView(colors: colors, duration: reduceMotion ? 0 : look.drift, pick: look.background, points: $spots) }
+        .background { BackgroundView(colors: colors, duration: reduceMotion ? 0 : look.drift, pick: look.background, isMoving: now.isSeen && (now.isPlaying || now.song == nil), spots: $spots) }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)) { note in
+            if let window = Self.window, note.object as? NSWindow === window { now.isSeen = window.occlusionState.contains(.visible) }
+        }
         .task { await hideControlsWhenIdle() }
         .onChange(of: now.isPlaying) { withAnimation(.easeOut(duration: 0.25)) { controlsVisible = true } }
         .task(id: now.artwork) {
@@ -117,7 +120,7 @@ struct StageView: View {
 
     /// The background moves on with a scroll.
     private func moveBackground(_ scroll: Animation) {
-        withAnimation(scroll) { spots = spots.map { .random(withColor: $0.color) } }
+        withAnimation(scroll) { spots = .random() }
     }
 
     private var scroll: Animation { reduceMotion ? .easeInOut(duration: 1) : WelcomeView.scroll }

@@ -16,6 +16,27 @@ final class Offscreen: NSWindow {
     override func constrainFrameRect(_ rect: NSRect, to screen: NSScreen?) -> NSRect { rect }
 }
 
+@MainActor final class Laggy: @preconcurrency Player {  // like Spotify: does as told a moment later, and its answers wobble
+    let demo = Demo()
+    var song: Song? { demo.song }
+    var durationMS: Double { demo.durationMS }
+    var positionMS: Double? { demo.positionMS.map { $0 + .random(in: -15...15) } }
+    func position() async -> (ms: Double, at: Date)? { positionMS.map { ($0, .now) } }
+    var isPlaying: Bool { demo.isPlaying }
+    var volume = 1.0, isShuffling = false
+    func artwork() async -> NSImage? { nil }
+    func movingCover(for song: Song) async -> URL? { nil }
+    func album(of song: Song) async -> Album? { nil }
+    func play(_ song: Album.Entry, in album: Album) {}
+    func togglePlayback() { Task { try? await Task.sleep(for: .milliseconds(280)); demo.togglePlayback() } }
+    func previous() {}
+    func next() {}
+    func seek(toMS ms: Double) { demo.seek(toMS: ms) }
+    func open(_ song: Song?) {}
+    func open(_ album: Album) {}
+    func settleClock() {}
+}
+
 @main struct ClickOut {
     /// The real stage in a window outside every screen, clicked with made-up events. Run with -demo cover.png -glowAsked YES -glowOn NO.
     @MainActor static func main() {
@@ -49,6 +70,11 @@ final class Offscreen: NSWindow {
         let saved = UserDefaults.standard
         saved.dictionaryRepresentation().keys.filter { ["glow", "show", "word", "settled", "beforeReset", "star", "seconds"].contains(where: $0.hasPrefix) }.forEach(saved.removeObject)
         func expect(_ ok: Bool, _ what: String) { if !ok { print("FAILED: \(what)"); exit(1) } }
+        func expect(soon ok: () -> Bool, _ what: String) {  // GitHub's Macs are slow
+            let end = Date.now + 10
+            while !ok(), Date.now < end { settle(0.05) }
+            expect(ok(), what)
+        }
         saved.set(0.77, forKey: "glowAmount")
         Look.settle()
         expect(Look().glowAmount == 0.77 && Look().glowReach == 0.34 && Look().glowFollows == .beat, "an update keeps what was picked and what was never touched")
@@ -57,11 +83,13 @@ final class Offscreen: NSWindow {
         expect(Look().glowReach == 0.25, "a setting written down later gets today's default")
         saved.set("word", forKey: "wordStyle"); saved.set(false, forKey: "showCover")
         Look.reset(); Look.reset(); settle(1)
+        expect(soon: { Look().glowAmount == 0.49 }, "reset glides to the standard")
         expect(Look().glowAmount == 0.49 && Look().showCover && saved.object(forKey: "glowAmount") != nil, "reset")
         expect(Look.offersUndo, "a reset offers undo")
         saved.set(0.5, forKey: "glowAmount")
-        expect(!Look.offersUndo, "a change after the reset offers reset again")
+        expect(soon: { !Look.offersUndo }, "a change after the reset offers reset again")
         Look.undoReset(); settle(1)
+        expect(soon: { Look().glowAmount == 0.77 }, "undo glides back")
         expect(Look().glowAmount == 0.77 && Look().wordStyle == .word && !Look().showCover && !Look.offersUndo, "undo brings the old settings back")
         Look.reset(); settle(1)
         settle(3)
@@ -79,11 +107,13 @@ final class Offscreen: NSWindow {
         guard let line = words.first, let before = demo.positionMS else { print("FAILED: no lyrics to click"); exit(1) }
         click(line.midX, size.height - line.midY, leavesOpen: false, "a click on a lyric closes the settings")
         guard demo.positionMS != before else { print("FAILED: that click still jumps to the line"); exit(1) }
-        func hear(_ seconds: Int, newSong: Int? = nil) -> Bool {
+        func hear(_ seconds: Int, newSong: Int? = nil, comes: Bool = false) -> Bool {
             saved.set(seconds, forKey: "secondsHeard")
             if let newSong { playing.play(playing.album!.songs[newSong], in: playing.album!) }
-            settle(1.6)
-            return saved.bool(forKey: "starAsked")
+            let before = saved.integer(forKey: "starNos")
+            let end = Date.now + (comes ? 8 : 1.6)
+            while saved.integer(forKey: "starNos") == before, Date.now < end { settle(0.05) }
+            return saved.integer(forKey: "starNos") > before
         }
         playing.loadAlbum(); playing.togglePlayback()
         settle(1.5)
@@ -92,17 +122,45 @@ final class Offscreen: NSWindow {
         box.open = true; settle(1)
         expect(!hear(400, newSong: 2), "no star page over the settings")
         box.open = false; settle(1)
-        expect(hear(400, newSong: 3), "the star page comes as a song starts")
-        saved.set(false, forKey: "starAsked")
-        expect(!hear(700), "no second star page over the first")
+        expect(hear(400, newSong: 3, comes: true), "the star page comes as a song starts")
         func press(_ key: String, _ code: UInt16) {
             _ = window.performKeyEquivalent(with: NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                                                                    context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code)!)
             settle(1)
         }
         press("\u{1b}", 53)
-        playing.togglePlayback(); settle(0.3); playing.togglePlayback()
-        expect(hear(700), "Escape closes the star page, and a long song doesn't keep it away")
+        expect(!hear(700, newSong: 1), "no second star page the same day")
+        func open(_ times: Int) { for _ in 0..<times { StarAsks.countOpening() } }
+        func isTime(_ heard: Int = 60) -> Bool { StarAsks.isTime(heardNow: heard, isNewSong: true) }
+        open(7); expect(!isTime(), "not before the 8th opening")
+        open(1); expect(isTime() && !isTime(20), "again at the 8th opening, after a minute of music")
+        StarAsks.asked(); open(24); expect(!isTime(), "not before the 25th opening after that")
+        open(1); expect(isTime(), "a last time at the 25th")
+        StarAsks.asked(); open(100); expect(!isTime() && StarAsks.isOver, "never after the third no")
+        saved.set(1, forKey: "starNos"); saved.set(false, forKey: "starAsked"); expect(isTime(), "still open after one no")
+        saved.set(true, forKey: "starAsked"); expect(!isTime(), "never once Star was clicked")
+        let laggy = Laggy(), song = NowPlaying(player: laggy, isDemo: true)
+        song.refresh(); settle(0.5)
+        song.seek(toMS: 20_000); settle(0.5)
+        let leaps = song.leaps
+        func watch(_ seconds: Double, _ what: String) {
+            let end = Date.now + seconds
+            var at = Date.now, last = song.lyricTimeMS()
+            while Date.now < end {
+                settle(0.01)
+                let asked = Date.now, shown = song.lyricTimeMS(), passed = Date.now.timeIntervalSince(at) * 1000
+                expect(shown >= last - 0.01 && shown - last <= (song.isPlaying ? passed * 1.7 + 1 : 0.01), "\(what): the time went from \(last) to \(shown) in \(passed) ms")
+                (last, at) = (shown, asked)
+            }
+        }
+        for pause in [1.5, 0.2, 2.6] {
+            song.togglePlayback(); watch(pause, "paused")
+            song.togglePlayback(); watch(3.2, "playing again")
+            expect(abs(song.lyricTimeMS() - NowPlaying.leadMS - laggy.demo.positionMS!) < 60, "the lyrics are with the music again after a pause")
+        }
+        expect(song.leaps == leaps, "the bar never leaves its place over a pause")
+        song.togglePlayback(); settle(1.2); laggy.demo.seek(toMS: 40_000)
+        expect(soon: { song.leaps == leaps + 1 && abs(song.fraction * song.durationMS - 40_000) < 60 }, "a seek made in Spotify while paused is noticed")
         print("ok")
     }
 }

@@ -57,7 +57,7 @@ struct CoverCard: View {
             .id(now.artwork)  // a new cover is a new view, so it crossfades
             .transition(.opacity.combined(with: .scale(scale: 0.97)))
             if let video = now.movingCover {
-                LoopingVideo(file: video, isPlaying: now.isPlaying, isShown: look.coverMoves)
+                LoopingVideo(file: video, isPlaying: now.isPlaying && now.isSeen, isShown: look.coverMoves)
                     .frame(width: side, height: side)
                     .clipShape(.rect(cornerRadius: 12))
                     .id(video)

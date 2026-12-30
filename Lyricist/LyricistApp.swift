@@ -12,7 +12,10 @@ struct LyricistApp: App {
     @State private var updater = Updater()
     private let look = Look()
 
-    init() { Look.settle() }
+    init() {
+        Look.settle()
+        StarAsks.countOpening()
+    }
 
     var body: some Scene {
         Window("Lyricist", id: "stage") {

@@ -1,34 +1,31 @@
 //  MulticolorGradient.swift
-//  Lyricist (from Lyric Fever)
-//  Created by Avi Wadhwa on 2025-07-19.
+//  from RandomPathAnimation (Alexey Vorobyov), via Lyric Fever (Avi Wadhwa)
 import SwiftUI
+
+struct Spots: VectorArithmetic {  // where the 8 colors are, as x and y after each other, 0...1
+    var xy = SIMD16<Double>.zero
+
+    static func random() -> Spots { Spots(xy: .random(in: 0..<1)) }
+    static var zero: Spots { Spots() }
+    static func + (a: Spots, b: Spots) -> Spots { Spots(xy: a.xy + b.xy) }
+    static func - (a: Spots, b: Spots) -> Spots { Spots(xy: a.xy - b.xy) }
+    mutating func scale(by k: Double) { xy *= k }
+    var magnitudeSquared: Double { (xy * xy).sum() }
+}
 
 @MainActor
 struct MulticolorGradient: View, @MainActor Animatable {
-    var points: [ColorSpot]
+    var spots: Spots
     var colors: [Color.Resolved]  // one per spot; not animated by SwiftUI, see ColorFade
-    var bias: Float = 0.001
-    var power: Float = 2
-    var noise: Float = 2
 
-    var animatableData: ColorSpots.AnimatableData {
-        get { points.animatableData }
-        set { points = .init(newValue) }
-    }
-
-    var uniforms: Uniforms {
-        Uniforms(params: GradientParams(spots: zip(points, colors).map { ColorSpot(position: $0.position, color: Color($1)) }, bias: bias, power: power, noise: noise))
+    var animatableData: Spots {
+        get { spots }
+        set { spots = newValue }
     }
 
     var body: some View {
-        Rectangle()
-            .colorEffect(ShaderLibrary.gradient(.boundingRect, .uniforms(uniforms)))
-    }
-}
-
-extension Shader.Argument {
-    static func uniforms(_ param: Uniforms) -> Shader.Argument {
-        var copy = param
-        return .data(Data(bytes: &copy, count: MemoryLayout<Uniforms>.stride))
+        var numbers = (0..<16).map { Float(spots.xy[$0]) }  // like Spots in the shader: 8 places, then 8 colors
+        for c in colors { numbers += [c.red, c.green, c.blue, 0].map { max(0, min(1, $0)) } }
+        return Rectangle().colorEffect(ShaderLibrary.gradient(.boundingRect, .data(numbers.withUnsafeBytes { Data($0) })))
     }
 }

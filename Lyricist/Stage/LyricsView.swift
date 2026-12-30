@@ -133,15 +133,23 @@ class LyricCellView: NSView {
     private func renderFill(_ lit: [UInt8]) {
         let para = NSMutableParagraphStyle()
         para.lineBreakMode = .byWordWrapping
-        let out = NSMutableAttributedString()
-        for (i, ch) in primaryLabel.stringValue.enumerated() {
-            let l = i < lit.count ? Double(lit[i]) / 255 : 0
-            out.append(NSAttributedString(string: String(ch), attributes: [
-                .font: primaryFont,
-                .foregroundColor: NSColor.white.withAlphaComponent(Self.restAlpha + (1 - Self.restAlpha) * l),
+        let out = NSMutableAttributedString(), font = primaryFont
+        var run = "", level: UInt8 = 0
+        func close() {
+            guard !run.isEmpty else { return }
+            out.append(NSAttributedString(string: run, attributes: [
+                .font: font,
+                .foregroundColor: NSColor.white.withAlphaComponent(Self.restAlpha + (1 - Self.restAlpha) * Double(level) / 255),
                 .paragraphStyle: para,
             ]))
+            run = ""
         }
+        for (i, ch) in primaryLabel.stringValue.enumerated() {
+            let next = i < lit.count ? lit[i] : 0
+            if next != level { close(); level = next }
+            run.append(ch)
+        }
+        close()
         primaryLabel.attributedStringValue = out
     }
 
@@ -281,6 +289,8 @@ class LyricCellView: NSView {
         } else {
             layer?.filters = []
         }
+        layer?.rasterizationScale = window?.backingScaleFactor ?? 2
+        layer?.shouldRasterize = radius > 0  // a line at rest is blurred once, not again in every frame of the glow behind it
     }
 
     private func animateBlur(from fromRadius: CGFloat, to toRadius: CGFloat, duration: CFTimeInterval) {
@@ -290,6 +300,7 @@ class LyricCellView: NSView {
         }
         let f = CIFilter(name: "CIGaussianBlur")!
         f.setValue(max(toRadius, 0.0), forKey: kCIInputRadiusKey)
+        layer.shouldRasterize = false
         layer.filters = [f]
 
         let anim = CABasicAnimation(keyPath: "filters.CIGaussianBlur.inputRadius")
