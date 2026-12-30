@@ -70,7 +70,7 @@ Click a line to jump to it.
 ## Good to know
 
 - Lyrics come from LRCLIB, NetEase, Kugou and QQ Music. The song's title, artist and album are sent to them to find a match.
-- What you type into the search is sent to stats.fm and Apple to find the song. Playlists are read from Spotify's public page, so they have to be public.
+- What you type into the search is sent to stats.fm, Apple and Deezer to find the song or album. Playlists are read from Spotify's public page, so they have to be public.
 - Some albums have a cover that moves, and Lyricist plays it. It comes from Apple Music's public album page, so the artist and album are sent to Apple to find it.
 - Pause the music or cover the window, and Lyricist all but stops working too, so it stays light on your Mac.
 - Songs without word timing get an estimate from the length of each word.

@@ -71,13 +71,15 @@ func starts(_ lines: [LyricLine]) -> [Double] { lines.map { $0.startTimeMS.round
         let meant = SongCatalog.results("sajna", exact: wrong, hits: apple, more: [right])
         check(meant.list.songs.map(\.id) == [id(4), id(1)], "the song that was meant comes first, by its own artist")
         check(meant.albums.map(\.page) == [.ofSong(id(4))], "its album shows too, found through the song when it has no Spotify ID; singles don't")
-        let shelf = [("Porch - Single", "Nobody"), ("Porch", "Small Band"), ("Porch", "Big Band")].enumerated().map { AppleAlbum(collectionId: $0, collectionName: $1.0, artistName: $1.1, artworkUrl100: nil) }
-        func pick(_ query: String, _ known: String = "") throws -> Int? { AppleAlbum.pick(from: shelf, for: query, known: try answer("", known).albums)?.collectionId }
-        func famous(_ id: String) -> String { #"{"name":"Porch","type":"album","spotifyPopularity":90,"artists":[{"name":"Big Band"}],"externalIds":{"spotify":[\#(id)]}}"# }
-        check(try pick("porch") == 1 && pick("porch big band") == 2 && pick("porch light") == nil, "an album is found by its name, with or without its artist, and a single is not one")
-        check(try pick("porch", famous("")) == 2 && pick("porch", famous("\"\(id(5))\"")) == nil, "the famous album of that name wins")
-        let way = shelf[2].hit(in: try answer(#"{"name":"Swing","artists":[{"name":"Other"}],"albums":[{"name":"Porch"}],"externalIds":{"spotify":["\#(id(6))"]}},{"name":"Swing","artists":[{"name":"Big Band"}],"albums":[{"name":"PORCH"}],"externalIds":{"spotify":["\#(id(7))"]}}"#, ""))
-        check(way?.page == .ofSong(id(7)) && SongCatalog.results("porch", exact: wrong, record: way).albums.map(\.title) == ["Porch"], "one of its songs leads to an album the search buries")
+        let shelf = [("Porch", "Nobody", "single"), ("Porch Light", "Big Band", "album"), ("PORCH (Deluxe)", "Big Band", "album"), ("Porch", "Small Band", "album")].enumerated().map { DeezerAlbum(id: $0, title: $1.0, artist: .init(name: $1.1), cover_big: nil, record_type: $1.2) }
+        func pick(_ query: String) -> Int? { DeezerAlbum.pick(from: shelf, for: query)?.id }
+        check(pick("porch") == 2 && pick("porch small band") == 3 && pick("porch album") == 2 && pick("porch by small band") == 3 && pick("porch lamp") == nil, "an album is found by its name, with or without its artist, in the order the search gives, and a single is not one")
+        check(pick("porchh") == 2 && pick("porhc lihgt") == nil && pick("porch ligth big band") == nil && pick("porch lightt") == 1, "a small spelling mistake still finds it")
+        let swing = try answer(#"{"name":"Swing","artists":[{"name":"Other"}],"albums":[{"name":"Porch"}],"externalIds":{"spotify":["\#(id(6))"]}},{"name":"Swing","artists":[{"name":"Big Band"}],"albums":[{"name":"PORCH"}],"externalIds":{"spotify":["\#(id(7))"]}}"#, "")
+        let way = shelf[2].hit(in: swing)
+        check(way?.page == .ofSong(id(7)) && SongCatalog.results("porch", exact: wrong, record: way).albums.map(\.title) == ["PORCH (Deluxe)"], "one of its songs leads to an album the search buries")
+        let direct = shelf[2].hit(among: try answer("", #"{"name":"Porch","type":"album","artists":[{"name":"Small Band"}],"externalIds":{"spotify":["\#(id(8))"]}},{"name":"Porch","type":"album","artists":[{"name":"Big Band"}],"externalIds":{"spotify":["\#(id(9))"]}}"#).albums)
+        check(direct?.page == .album(id(9)), "an album stats.fm knows by its Spotify ID needs no song")
         check(Album(id: "p", title: "", songs: [], source: .playlist).context == "spotify:playlist:p", "a playlist keeps its playback context")
         let page = #"<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"state":{"data":{"entity":{"id":"x","name":"Porch","trackList":[{"uri":"spotify:track:a","title":"One","duration":1000,"isPlayable":true},{"uri":"spotify:episode:b","title":"Talk","duration":1},{"uri":"spotify:track:c","title":"Two","duration":2000,"isPlayable":false}]}}}}}}</script>"#
         check(AlbumPage.album(inPage: page)?.songs.map(\.id) == ["a", "c"], "an album page lists its songs")

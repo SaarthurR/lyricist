@@ -18,9 +18,9 @@ enum SongCatalog {
         guard !isLink(query) else { throw URLError(.badURL) }
         async let named = StatsAnswer(query)
         async let meant = AppleSong.search(query)
-        let records = Task { await AppleAlbum.search(query) }
+        let records = Task { await DeezerAlbum.search(query) }
         let exact = try await named
-        async let record = AppleAlbum.pick(from: await records.value, for: query, known: exact.albums)?.hit()
+        async let record = DeezerAlbum.pick(from: await records.value, for: query)?.hit(known: exact.albums)
         let hits = await meant
         let others = moreNames(for: query, hits: hits)
         let more = await withTaskGroup(of: StatsAnswer?.self) { group in
@@ -138,54 +138,61 @@ struct AppleSong: Decodable {  // Apple's search forgives spelling and knows son
     }
 }
 
-struct AppleAlbum: Decodable {  // stats.fm buries an album called like many songs: Apple knows which one is meant, and one of its songs leads to Spotify's page
-    let collectionId: Int, collectionName, artistName: String, artworkUrl100: String?
+struct DeezerAlbum: Decodable {  // stats.fm buries an album called like many songs: Deezer knows which one is meant, and one of its songs leads to Spotify's page
+    struct Artist: Decodable { let name: String }
+    let id: Int, title: String, artist: Artist, cover_big: String?, record_type: String?
 
-    static func search(_ query: String) async -> [AppleAlbum] { await get("search", ["entity": "album", "limit": "8", "term": query]) ?? [] }
+    static func search(_ query: String) async -> [DeezerAlbum] { await get("search/album", ["limit": "10", "q": query.replacing(/(?i)\s+album$/, with: "")]) ?? [] }
 
-    static func pick(from albums: [AppleAlbum], for query: String, known: [StatsAnswer.Record]) -> AppleAlbum? {
-        let name = TextSimilarity.coreTitle(query), meant = albums.filter { $0.isMeant(by: query) }
-        let famous = known.filter { $0.type != "single" && TextSimilarity.coreTitle($0.name) == name }.max { ($0.spotifyPopularity ?? 0) < ($1.spotifyPopularity ?? 0) }
-        guard let famous, (famous.spotifyPopularity ?? 0) >= 80 else { return meant.first { $0.collectionName.lowercased() == name } ?? meant.first }
-        return famous.spotifyID != nil ? nil : meant.first { $0.isBy(famous.artists) }  // with its ID the album is there already
+    static func pick(from albums: [DeezerAlbum], for query: String) -> DeezerAlbum? {
+        let real = albums.filter { $0.record_type == "album" }
+        return real.first { $0.isMeant(by: query, spelling: 1) } ?? real.first { $0.isMeant(by: query, spelling: 0.8) }
     }
 
-    func hit() async -> AlbumHit? {
-        struct Row: Decodable { let trackName: String? }
-        guard let rows: [Row] = await Self.get("lookup", ["entity": "song", "id": "\(collectionId)"]) else { return nil }
+    func hit(known: [StatsAnswer.Record]) async -> AlbumHit? {
+        if let direct = hit(among: known) { return direct }
+        struct Row: Decodable { let title: String }
+        guard let rows: [Row] = await Self.get("album/\(id)/tracks", ["limit": "50"]) else { return nil }
         return await withTaskGroup(of: AlbumHit?.self) { group in
-            for name in Self.tellingNames(rows.compactMap(\.trackName)) { group.addTask { (try? await StatsAnswer(name)).flatMap { hit(in: $0) } } }
+            for name in Self.tellingNames(rows.map(\.title)) { group.addTask { (try? await StatsAnswer(name)).flatMap { hit(in: $0) } } }
             for await case let hit? in group { group.cancelAll(); return hit }
             return nil
         }
     }
 
-    static func tellingNames(_ songs: [String]) -> [String] {  // long names have few namesakes
-        Array(songs.map { $0.contains("(") ? TextSimilarity.coreTitle($0) : $0 }.sorted { $0.count > $1.count }.prefix(4))
+    static func tellingNames(_ songs: [String]) -> Set<String> {  // long names have few namesakes; with and without "(feat. X)", because stats.fm lacks the Spotify ID of many songs
+        Set([songs, songs.map(TextSimilarity.coreTitle)].flatMap { $0.sorted { $0.count > $1.count }.prefix(4) })
     }
 
-    func isMeant(by query: String) -> Bool {  // "nitrous", "nitrous don toliver"
-        func words(_ text: String) -> Set<Substring> { Set(text.lowercased().split { !$0.isLetter && !$0.isNumber }) }
-        let asked = words(query), name = words(TextSimilarity.coreTitle(collectionName))
-        return !collectionName.hasSuffix(" - Single") && !name.isEmpty && name.isSubset(of: asked) && asked.isSubset(of: name.union(words(artistName)))
+    func isMeant(by query: String, spelling: Double) -> Bool {  // "nitrous", "nitrous don toliver", "nitrous album", "astrowrld"
+        func words(_ text: String) -> [String] { text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init) }
+        func all(_ some: [String], in others: [String]) -> Bool { some.allSatisfy { word in others.contains { $0 == word || TextSimilarity.editSimilarity($0, word) >= spelling } } }
+        let asked = words(query), name = words(TextSimilarity.coreTitle(title))
+        return !name.isEmpty && all(name, in: asked) && all(asked, in: name + words(artist.name) + ["album", "by"])
     }
 
-    func isBy(_ artists: [StatsAnswer.Artist]) -> Bool { artists.contains { TextSimilarity.namesMatch(artistName, $0.name) } }
+    func hit(among known: [StatsAnswer.Record]) -> AlbumHit? {
+        let name = TextSimilarity.coreTitle(title)
+        return known.first { $0.spotifyID != nil && $0.type != "single" && isBy($0.artists) && TextSimilarity.coreTitle($0.name) == name }?.spotifyID.map { hit(at: .album($0)) }
+    }
 
     func hit(in answer: StatsAnswer) -> AlbumHit? {
-        let name = TextSimilarity.coreTitle(collectionName)
+        let name = TextSimilarity.coreTitle(title)
         let song = answer.tracks.first { track in
             track.spotifyID != nil && isBy(track.artists) && track.albums?.contains { TextSimilarity.coreTitle($0.name) == name } == true
         }
-        return song?.spotifyID.map { AlbumHit(page: .ofSong($0), title: collectionName, artist: artistName, cover: artworkUrl100.flatMap { URL(string: $0.replacing("100x100", with: "300x300")) }) }
+        return song?.spotifyID.map { hit(at: .ofSong($0)) }
     }
 
-    private struct Answer<Row: Decodable>: Decodable { let results: [Row] }
+    private func isBy(_ artists: [StatsAnswer.Artist]) -> Bool { artists.contains { TextSimilarity.namesMatch(artist.name, $0.name) } }
+    private func hit(at page: AlbumHit.Page) -> AlbumHit { AlbumHit(page: page, title: title, artist: artist.name, cover: cover_big.flatMap(URL.init)) }
+
+    private struct Answer<Row: Decodable>: Decodable { let data: [Row] }
 
     private static func get<Row: Decodable>(_ path: String, _ items: [String: String]) async -> [Row]? {
-        var url = URLComponents(string: "https://itunes.apple.com/\(path)")!
+        var url = URLComponents(string: "https://api.deezer.com/\(path)")!
         url.queryItems = items.map { .init(name: $0, value: $1) }
         guard let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url.url!, timeoutInterval: 2.5)) else { return nil }
-        return try? JSONDecoder().decode(Answer<Row>.self, from: data).results
+        return try? JSONDecoder().decode(Answer<Row>.self, from: data).data
     }
 }
