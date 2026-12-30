@@ -160,9 +160,9 @@ final class Offscreen: NSWindow {
         for (end, way) in [(0.0, Int32(12)), (2000 - size.height, -12)] {
             list.contentView.scroll(to: NSPoint(x: 0, y: end))
             _ = finger(way, 1)
-            for _ in 0..<20 { _ = finger(way); settle(0.016) }
-            let far = list.contentView.bounds.minY
-            expect(abs(far - end) < 60 && abs(finger(-way) - far) > 11, "turning around at the end of the album's list moves it at once")
+            for _ in 0..<20 { _ = finger(way); settle(0.016); expect(list.contentView.bounds.minY == end, "the album's list never goes past its end") }
+            _ = finger(-way)
+            expect(soon: { abs(list.contentView.bounds.minY - end) > 11 }, "one move back at the end of the album's list moves it by as much")
             _ = finger(0, 4)
             expect(soon: { wheel.isResting }, "the list comes to rest")
         }

@@ -44,13 +44,13 @@ import SwiftUI
     }
 }
 
-@MainActor final class Wheel: NSObject {  // moves a list itself: macOS's own stretch at the ends has to be scrolled back first when the fingers turn around
+@MainActor final class Wheel: NSObject {  // moves a list itself: macOS stretches it at the ends, and that has to be scrolled back first. No bounce at all: he found a small one choppy too
     var onRun: (Bool) -> Void = { _ in }
     private var link: CADisplayLink?
     var isResting: Bool { link == nil }
     private weak var list: NSScrollView?
     private var at = 0.0, goal = 0.0, speed = 0.0
-    private var give = 0.0, giveSpeed = 0.0  // the stretch past an end, apart from the place, so turning around costs nothing
+    private var pull = 0.0  // how closely the list follows: fingers closely, a wheel's notches softly
     private var isHeld = false, last = 0.0
 
     func takes(_ event: NSEvent) -> Bool {
@@ -63,16 +63,8 @@ import SwiftUI
         guard let list else { return false }
         last = event.timestamp
         isHeld = isTouch && phase.isDisjoint(with: [.ended, .cancelled])
-        guard isTouch else {
-            goal = min(end(of: list), max(0, goal - event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 30)))
-            return true
-        }
-        let step = -event.scrollingDeltaY, want = at + step
-        at = min(end(of: list), max(0, want))
-        (goal, speed) = (at, 0)
-        if step * giveSpeed < 0 { giveSpeed = 0 }
-        if !isCalm { giveSpeed += (want - at) * 4 / (1 + abs(give) / 20) }
-        draw()
+        pull = isTouch ? 60 : 13
+        goal = min(end(of: list), max(0, goal - event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 30)))
         return true
     }
 
@@ -90,36 +82,27 @@ import SwiftUI
         stop()
         self.list = list
         at = list.contentView.bounds.minY
-        (goal, speed, give, giveSpeed) = (at, 0, 0, 0)
+        (goal, speed) = (at, 0)
         link = (window.screen ?? .main)?.displayLink(target: self, selector: #selector(step))
         link?.add(to: .main, forMode: .common)
         onRun(true)
     }
 
     @objc private func step(_ link: CADisplayLink) {
-        guard list != nil else { return stop() }
-        let t = min(0.05, link.targetTimestamp - link.timestamp)
-        pull(&at, to: goal, &speed, t)
-        pull(&give, to: 0, &giveSpeed, t)
-        let isDone = !isHeld && ProcessInfo.processInfo.systemUptime - last > 0.1 && abs(at - goal) < 0.3 && abs(speed) < 8 && abs(give) < 0.3 && abs(giveSpeed) < 8
-        if isDone { (at, give) = (goal, 0) }
-        draw()
+        guard let list else { return stop() }
+        let t = min(0.05, link.targetTimestamp - link.timestamp), gap = at - goal, push = speed + pull * gap, left = exp(-pull * t)
+        at = goal + (gap + push * t) * left
+        speed = (speed - pull * push * t) * left
+        let end = end(of: list)
+        if at < 0 || at > end { (at, speed) = (min(end, max(0, at)), 0) }
+        let isDone = !isHeld && ProcessInfo.processInfo.systemUptime - last > 0.1 && abs(at - goal) < 0.3 && abs(speed) < 8
+        if isDone { at = goal }
+        list.contentView.scroll(to: NSPoint(x: 0, y: at))
+        list.reflectScrolledClipView(list.contentView)
         if isDone { stop() }
     }
 
-    private func pull(_ x: inout Double, to goal: Double, _ speed: inout Double, _ t: Double) {
-        let pull = 13.0, gap = x - goal, push = speed + pull * gap, left = exp(-pull * t)
-        x = goal + (gap + push * t) * left
-        speed = (speed - pull * push * t) * left
-    }
-
     private func end(of list: NSScrollView) -> Double { max(0, (list.documentView?.frame.height ?? 0) - list.contentView.bounds.height) }
-
-    private func draw() {
-        guard let list else { return }
-        list.contentView.scroll(to: NSPoint(x: 0, y: at + give))
-        list.reflectScrolledClipView(list.contentView)
-    }
 }
 
 struct SteadyScroll: ViewModifier {

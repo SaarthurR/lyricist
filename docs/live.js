@@ -378,15 +378,18 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   let angle=0,spin=0,goal=0,spring=[.7,.8],grab=null,most=7,isBack=false;  // CoverCard.swift: a swipe or a drag turns it over
   const facing=a=>Math.round(a/180)%2!==0;
   const turnTo=(to,s=[.7,.8])=>{goal=to;spring=s},face=(yes,s)=>{if(facing(goal)!==yes)turnTo(goal+(yes?180:-180),s)};
-  const hold=()=>{lesson=null;learned=true;grab??={from:Math.round(angle/180)*180,x:0,v:0}};
+  const hold=()=>{lesson=null;learned=true;if(!grab){const from=Math.round(angle/180)*180;grab={from,x:(angle-from)/180*cover.offsetWidth,v:0}}};  // caught half way, it goes on from there
   const pullCard=(dx,ms)=>{grab.x+=dx;grab.v=grab.v*.6+dx/Math.max(ms,1)*.4;angle=grab.from+Math.max(-180,Math.min(180,grab.x/cover.offsetWidth*180))};
   const release=()=>{if(!grab)return;const{from,x,v}=grab,far=x+v*180;grab=null;turnTo(Math.abs(far)>cover.offsetWidth*.35?from+(far>0?180:-180):from)};
-  let wheeled=-1e4,coasting=false,down=null,dropped=false;
+  let wheeled=-1e4,coasting=false,down=null,dropped=false,fast=0,falling=0,rising=0,step=0;  // a browser doesn't say when the fingers lift: the trackpad's coasting only ever slows down
   cover.addEventListener("wheel",e=>{
-    const n=performance.now(),gap=n-wheeled,side=Math.abs(e.deltaX)>Math.abs(e.deltaY);if(gap>160)coasting=false;
+    const n=performance.now(),gap=n-wheeled,side=Math.abs(e.deltaX)>Math.abs(e.deltaY);dx=e.deltaX,was=step;step=dx||was;rising=dx*was>0&&Math.abs(dx)>Math.abs(was)?rising+1:0;
+    if(gap>160||dx*was<0||rising>2||Math.abs(dx)>Math.abs(was)*1.6+6||(!side&&Math.abs(e.deltaY)>4))coasting=false;
+    if(gap>160||dx*was<0||!grab)fast=falling=0;
     if(!side&&!grab&&!coasting)return;
     e.preventDefault();e.stopPropagation();wheeled=n;if(coasting)return;
-    hold();pullCard(-e.deltaX*1.4,Math.min(gap,40));if(Math.abs(grab.x)>cover.offsetWidth*.7){coasting=true;release()}
+    fast=Math.max(fast,Math.abs(dx));falling=Math.abs(dx)<Math.abs(was)?falling+1:Math.abs(dx)>Math.abs(was)?0:falling;
+    hold();pullCard(-dx*1.4,Math.min(gap,40));if(Math.abs(grab.x)>cover.offsetWidth*.7||(fast>8&&falling>3)){coasting=true;release()}
   },{passive:false});
   cover.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,at:e.timeStamp};dropped=false});
   cover.addEventListener("pointermove",e=>{
@@ -425,21 +428,9 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const visit=url=>window.open(url,"_blank","noopener");
   function center(){const box=rear.querySelector(".songs");if(box&&listed)box.scrollTo({top:listed.offsetTop+listed.offsetHeight/2-box.clientHeight/2,behavior:still?"auto":"smooth"})}
   rear.addEventListener("pointerleave",()=>{leftAt=performance.now()});rear.addEventListener("pointerenter",()=>{leftAt=0});
-  let give=0,giving=0;  // Wheel in Swipe.swift: a small give at the ends that never has to be scrolled back
-  rear.addEventListener("wheel",e=>{
-    const box=e.target.closest(".songs"),d=e.deltaY*(e.deltaMode?16:1);if(!box||still||Math.abs(d)<=Math.abs(e.deltaX))return;
-    if(d*giving<0)giving=0;
-    if(d<0?box.scrollTop<=0:box.scrollTop+box.clientHeight>=box.scrollHeight-1)giving+=d*4/(1+Math.abs(give)/20);
-  },{passive:true});
-  function stretch(dt){
-    const pull=13,push=giving+pull*give,left=Math.exp(-pull*dt);give=(give+push*dt)*left;giving=(giving-pull*push*dt)*left;
-    if(Math.abs(give)<.1&&Math.abs(giving)<2)give=giving=0;
-    rear.querySelector(".songs").style.translate=give?`0 ${-give}px`:"";
-  }
   function tilt(dt,n){
-    if(give||giving)stretch(dt);
     teach(n);if(leftAt&&n-leftAt>1500){leftAt=0;center()}
-    if(grab&&!down&&n-wheeled>90)release();
+    if(grab&&!(down&&dropped)&&n-wheeled>90)release();
     if(still&&!grab)angle=goal;
     else if(!grab&&(angle!==goal||spin)){const w=2*Math.PI/spring[0];for(let t=dt;t>0;t-=.004){const s=Math.min(t,.004);spin+=(w*w*(goal-angle)-2*spring[1]*w*spin)*s;angle+=spin*s}if(Math.abs(goal-angle)<.05&&Math.abs(spin)<.5){angle=goal;spin=0}}else spin=0;
     const over=facing(angle);if(over!==isBack){isBack=over;art.inert=over;rear.inert=!over;card.classList.toggle("turned",over)}
