@@ -72,6 +72,7 @@ private struct SongSearch: View {
     @State private var displayed = ""
     @State private var albums: [AlbumHit] = []
     @State private var opening: AlbumHit?
+    @State private var ahead: [AlbumHit.ID: Task<Album?, Never>] = [:]  // the albums found are read before the click, two at most
     @State private var asked: (query: String, found: SongCatalog.Found)?  // what "back" returns to
     private var query: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -129,6 +130,7 @@ private struct SongSearch: View {
         }
         .task(id: query) { await search() }
         .task(id: opening?.id) { await open() }
+        .onDisappear { readAhead([]) }
     }
 
     private var rows: Int { (result?.songs.count ?? 0) + (playlist == nil ? albums.count : 0) }
@@ -137,13 +139,20 @@ private struct SongSearch: View {
         guard let hit = opening else { return }
         activity()
         loading = true
-        let found = await SongCatalog.album(hit)
-        _ = await CoverStore.load(found?.cover)
+        var found = await ahead[hit.id]?.value
+        if found == nil { found = await SongCatalog.album(hit) }
+        if let cover = hit.cover { found?.cover = cover } else { _ = await CoverStore.load(found?.cover) }  // the row's picture is already here
         guard !Task.isCancelled, playlist == nil else { return }
         (opening, loading) = (nil, false)
         activity()
         guard let found else { (result, albums, message) = (nil, [], "Can’t open this album right now. Try again later."); return }
         (playlist, result, text) = (found, found, "")
+    }
+
+    private func readAhead(_ hits: [AlbumHit]) {
+        let kept = ahead.filter { page, _ in hits.contains { $0.id == page } }
+        for (page, task) in ahead where kept[page] == nil { task.cancel() }
+        ahead = hits.reduce(into: kept) { all, hit in if all[hit.id] == nil { all[hit.id] = Task { await SongCatalog.album(hit) } } }
     }
 
     private func play(_ song: Album.Entry) {
@@ -173,7 +182,10 @@ private struct SongSearch: View {
                 if found.list.source == .playlist {
                     playlist = found.list
                     (text, asked) = ("", nil)
-                } else { asked = (query, found) }
+                } else {
+                    asked = (query, found)
+                    readAhead(found.albums)
+                }
                 (result, albums) = (found.list, found.albums)
             } catch {
                 guard !Task.isCancelled else { return }
