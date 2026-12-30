@@ -4,12 +4,12 @@
     <title>Lyricist</title>
     <item>
       <title>0.1</title>
-      <pubDate>Wed, 30 Dec 2026 01:04:04 -0000</pubDate>
-      <sparkle:version>30</sparkle:version>
+      <pubDate>Wed, 30 Dec 2026 01:06:25 -0000</pubDate>
+      <sparkle:version>31</sparkle:version>
       <sparkle:shortVersionString>0.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <description>A beautiful, minimal music player for Spotify on your Mac.</description>
-      <enclosure url="https://github.com/SaarthurR/lyricist/releases/download/v0.1/Lyricist.zip" type="application/octet-stream" sparkle:edSignature="03mtD8nlDLQHu1pbKgw9hSCa7QTGvO3wOGnjnVJf/JsSpwOSazHOgkypTj+5kh0zxprCJRgeFu+yd1DAlPzcCQ==" length="3448215"/>
+      <enclosure url="https://github.com/SaarthurR/lyricist/releases/download/v0.1/Lyricist.zip" type="application/octet-stream" sparkle:edSignature="jETdRE0uYKb35dhqm+TeuP+DyA8ehsk+DVFH2QBmqxMwmmYMbw12gi0tmoQD3B6bKseTIbq6/f57b2dyHZNwBQ==" length="3448321"/>
     </item>
   </channel>
 </rss>
