@@ -7,6 +7,7 @@ struct Root: View {
     let now: NowPlaying, updater: Updater
     var body: some View { StageView(settingsOpen: $box.open).environment(now).environment(updater).task { now.refresh() } }
 }
+extension NSApplication { @objc var fakeActive: Bool { true } }
 extension NSView { @objc func always(_ event: NSEvent?) -> Bool { true } }
 final class Host<Content: View>: NSHostingView<Content> { override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true } }
 final class Offscreen: NSWindow {
@@ -23,9 +24,11 @@ final class Offscreen: NSWindow {
         // The window is never in front, and SwiftUI drops a first click in a window behind.
         method_exchangeImplementations(class_getInstanceMethod(NSView.self, #selector(NSView.acceptsFirstMouse(for:)))!,
                                        class_getInstanceMethod(NSView.self, #selector(NSView.always(_:)))!)
-        let box = Box(), demo = Demo(), size = NSSize(width: 1280, height: 800)
+        method_exchangeImplementations(class_getInstanceMethod(NSApplication.self, #selector(getter: NSApplication.isActive))!,
+                                       class_getInstanceMethod(NSApplication.self, #selector(getter: NSApplication.fakeActive))!)
+        let box = Box(), demo = Demo(), playing = NowPlaying(player: demo, isDemo: true), size = NSSize(width: 1280, height: 800)
         let window = Offscreen(contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: false)
-        window.contentView = Host(rootView: Root(box: box, now: NowPlaying(player: demo, isDemo: true), updater: Updater()).frame(width: size.width, height: size.height))
+        window.contentView = Host(rootView: Root(box: box, now: playing, updater: Updater()).frame(width: size.width, height: size.height))
         window.setFrameOrigin(NSPoint(x: -9000, y: -9000))
         window.orderFrontRegardless()
 
@@ -44,7 +47,7 @@ final class Offscreen: NSWindow {
             guard box.open == leavesOpen else { print("FAILED: \(what)"); exit(1) }
         }
         let saved = UserDefaults.standard
-        saved.dictionaryRepresentation().keys.filter { ["glow", "show", "word", "settled", "beforeReset"].contains(where: $0.hasPrefix) }.forEach(saved.removeObject)
+        saved.dictionaryRepresentation().keys.filter { ["glow", "show", "word", "settled", "beforeReset", "star", "seconds"].contains(where: $0.hasPrefix) }.forEach(saved.removeObject)
         func expect(_ ok: Bool, _ what: String) { if !ok { print("FAILED: \(what)"); exit(1) } }
         saved.set(0.77, forKey: "glowAmount")
         Look.settle()
@@ -76,6 +79,30 @@ final class Offscreen: NSWindow {
         guard let line = words.first, let before = demo.positionMS else { print("FAILED: no lyrics to click"); exit(1) }
         click(line.midX, size.height - line.midY, leavesOpen: false, "a click on a lyric closes the settings")
         guard demo.positionMS != before else { print("FAILED: that click still jumps to the line"); exit(1) }
+        func hear(_ seconds: Int, newSong: Int? = nil) -> Bool {
+            saved.set(seconds, forKey: "secondsHeard")
+            if let newSong { playing.play(playing.album!.songs[newSong], in: playing.album!) }
+            settle(1.6)
+            return saved.bool(forKey: "starAsked")
+        }
+        playing.loadAlbum(); playing.togglePlayback()
+        settle(1.5)
+        expect(!hear(300, newSong: 1) && saved.integer(forKey: "secondsHeard") > 300, "no star page in the first minutes")
+        expect(!hear(400), "no star page in the middle of a song")
+        box.open = true; settle(1)
+        expect(!hear(400, newSong: 2), "no star page over the settings")
+        box.open = false; settle(1)
+        expect(hear(400, newSong: 3), "the star page comes as a song starts")
+        saved.set(false, forKey: "starAsked")
+        expect(!hear(700), "no second star page over the first")
+        func press(_ key: String, _ code: UInt16) {
+            _ = window.performKeyEquivalent(with: NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                                                   context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code)!)
+            settle(1)
+        }
+        press("\u{1b}", 53)
+        playing.togglePlayback(); settle(0.3); playing.togglePlayback()
+        expect(hear(700), "Escape closes the star page, and a long song doesn't keep it away")
         print("ok")
     }
 }

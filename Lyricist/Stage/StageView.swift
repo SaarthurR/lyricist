@@ -14,6 +14,7 @@ struct StageView: View {
     @State private var settingsIn = false  // built unseen first: building takes 0.1 s, which ate the start of the slide
     /// First run: the welcome screen's steps, then its last button was pressed, then the song scrolls in.
     @State private var news: [NewFeature] = []
+    @State private var asksForStar = false
     private enum FirstRun { case steps, pressed, landing, over }
     @State private var firstRun = Look().glowAsked ? FirstRun.over : .steps
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,6 +29,8 @@ struct StageView: View {
     private var isChecking: Bool { now.link == .checking && firstRun == .over }
     private var isWelcoming: Bool { !isReady || firstRun == .steps || firstRun == .pressed }
 
+    private var isCovered: Bool { !news.isEmpty || asksForStar }
+
     var body: some View {
         GeometryReader { geo in
             let docked = settingsIn && geo.size.width > 980
@@ -36,17 +39,19 @@ struct StageView: View {
                 if isWelcoming && !isChecking || firstRun == .landing { welcome(in: size).transition(.opacity) }
                 if !isWelcoming {
                     song(in: size)
-                        .opacity(news.isEmpty ? 1 : 0)
-                        .blur(radius: news.isEmpty || reduceMotion ? 0 : 20)
-                        .allowsHitTesting(news.isEmpty).accessibilityHidden(!news.isEmpty)
+                        .opacity(isCovered ? 0 : 1)
+                        .blur(radius: isCovered && !reduceMotion ? 20 : 0)
+                        .allowsHitTesting(!isCovered).accessibilityHidden(isCovered)
                         .transition(landing(in: size))
                     if !news.isEmpty { WhatsNewView(features: news, size: size, onSettings: { closeNews(); settingsOpen = true }, onDone: closeNews)
                             .transition(reduceMotion ? .opacity : .asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.96)), removal: news.contains(.settings) ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))) }
+                    if asksForStar { StarPage(size: size) { asksForStar = false }.transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96))) }
                 }
             }
             .frame(width: size.width, height: size.height)
             .overlay(alignment: .topTrailing) { corner }
             .animation(.easeInOut(duration: 0.8), value: news)
+            .animation(.easeInOut(duration: 0.8), value: asksForStar)
             .animation(firstRun == .landing ? scroll : .easeInOut(duration: 1), value: isWelcoming)
         }
         .onChange(of: firstRun == .pressed && isReady) { _, starts in if starts { land() } }
@@ -74,7 +79,7 @@ struct StageView: View {
             }
         }
         .animation(.easeInOut(duration: 0.4), value: look.glowOn)
-        .overlay(alignment: .top) { if firstRun == .over { StarNote(mayShow: !settingsOpen && isReady && news.isEmpty) } }
+        .background { if firstRun == .over { StarClock(mayAsk: !settingsOpen && isReady && !isCovered && !now.showsSongs) { asksForStar = true } } }
         .onChange(of: look.coverMoves) { Task { await now.updateMovingCover() } }
         .overlay(alignment: .topTrailing) {  // above the glow, so a bright one can't wash out the settings
             if settingsBuilt {
@@ -120,7 +125,7 @@ struct StageView: View {
     private func openNews(since build: Int) {
         let found = NewFeature.since(build)
         guard isReady, firstRun == .over, !found.isEmpty else { return }
-        (settingsOpen, news) = (false, found)
+        (settingsOpen, news, asksForStar) = (false, found, false)
     }
 
     private func slideSettings(in isIn: Bool) {
@@ -160,7 +165,7 @@ struct StageView: View {
                     .transition(.opacity)
             }
             CoverView(size: size, layout: layout, controlsVisible: controlsVisible,
-                      mayHint: firstRun == .over && !settingsOpen && news.isEmpty && NewFeature.since(look.newsSeen).isEmpty)
+                      mayHint: firstRun == .over && !settingsOpen && !isCovered && NewFeature.since(look.newsSeen).isEmpty)
                 .frame(width: layout == .both ? size.width / 2 : size.width)
                 .offset(x: layout == .both ? -size.width / 4 : 0)
         }
@@ -183,7 +188,7 @@ struct StageView: View {
     }
 
     @ViewBuilder private var corner: some View {
-        if controlsVisible, !settingsOpen, news.isEmpty, firstRun == .over {
+        if controlsVisible, !settingsOpen, !isCovered, firstRun == .over {
             HStack(spacing: 4) {
                 if let restart = updater.restart {
                     Button(action: restart) {
@@ -213,7 +218,7 @@ struct StageView: View {
             let scrolls = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .scrollWheel) < 0.3
             if ((pointer != last || scrolls) && isOver) || firstRun != .over { (last, movedAt) = (pointer, .now) }
             if now.isPlaying != wasPlaying { (wasPlaying, movedAt) = (now.isPlaying, .now) }  // play and pause show them again
-            let rests = !settingsOpen && !isWelcoming && news.isEmpty && Date.now.timeIntervalSince(movedAt) > 2
+            let rests = !settingsOpen && !isWelcoming && !isCovered && Date.now.timeIntervalSince(movedAt) > 2
             guard rests == controlsVisible else { continue }
             withAnimation(rests ? .easeInOut(duration: 0.9) : .spring(response: 0.55, dampingFraction: 0.9)) { controlsVisible = !rests }
             if rests { now.showsSongs = false }
