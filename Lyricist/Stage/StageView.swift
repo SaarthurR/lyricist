@@ -14,7 +14,7 @@ struct StageView: View {
     @State private var settingsIn = false  // built unseen first: building takes 0.1 s, which ate the start of the slide
     /// First run: the welcome screen's steps, then its last button was pressed, then the song scrolls in.
     @State private var news: [NewFeature] = []
-    @State private var asksForStar = false
+    @State private var asking: Ask?
     private enum FirstRun { case steps, pressed, landing, over }
     @State private var firstRun = Look().glowAsked ? FirstRun.over : .steps
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -29,7 +29,7 @@ struct StageView: View {
     private var isChecking: Bool { now.link == .checking && firstRun == .over }
     private var isWelcoming: Bool { !isReady || firstRun == .steps || firstRun == .pressed }
 
-    private var isCovered: Bool { !news.isEmpty || asksForStar }
+    private var isCovered: Bool { !news.isEmpty || asking != nil }
 
     var body: some View {
         GeometryReader { geo in
@@ -45,13 +45,13 @@ struct StageView: View {
                         .transition(landing(in: size))
                     if !news.isEmpty { WhatsNewView(features: news, size: size, onSettings: { closeNews(); settingsOpen = true }, onDone: closeNews)
                             .transition(reduceMotion ? .opacity : .asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.96)), removal: news.contains(.settings) ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))) }
-                    if asksForStar { StarPage(size: size) { asksForStar = false }.transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96))) }
+                    if let asking { AskPage(ask: asking, size: size) { self.asking = nil }.transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96))) }
                 }
             }
             .frame(width: size.width, height: size.height)
             .overlay(alignment: .topTrailing) { corner }
             .animation(.easeInOut(duration: 0.8), value: news)
-            .animation(.easeInOut(duration: 0.8), value: asksForStar)
+            .animation(.easeInOut(duration: 0.8), value: asking)
             .animation(firstRun == .landing ? scroll : .easeInOut(duration: 1), value: isWelcoming)
         }
         .onChange(of: firstRun == .pressed && isReady) { _, starts in if starts { land() } }
@@ -79,7 +79,7 @@ struct StageView: View {
             }
         }
         .animation(.easeInOut(duration: 0.4), value: look.glowOn)
-        .background { if firstRun == .over { StarClock(mayAsk: !settingsOpen && isReady && !isCovered && !now.showsSongs) { asksForStar = true } } }
+        .background { if firstRun == .over { AskClock(mayAsk: !settingsOpen && isReady && !isCovered && !now.showsSongs) { asking = $0 } } }
         .onChange(of: look.coverMoves) { Task { await now.updateMovingCover() } }
         .overlay(alignment: .topTrailing) {  // above the glow, so a bright one can't wash out the settings
             if settingsBuilt {
@@ -128,7 +128,7 @@ struct StageView: View {
     private func openNews(since build: Int) {
         let found = NewFeature.since(build)
         guard isReady, firstRun == .over, !found.isEmpty else { return }
-        (settingsOpen, news, asksForStar) = (false, found, false)
+        (settingsOpen, news, asking) = (false, found, nil)
     }
 
     private func slideSettings(in isIn: Bool) {

@@ -68,7 +68,7 @@ final class Offscreen: NSWindow {
             guard box.open == leavesOpen else { print("FAILED: \(what)"); exit(1) }
         }
         let saved = UserDefaults.standard
-        saved.dictionaryRepresentation().keys.filter { ["glow", "show", "word", "settled", "beforeReset", "star", "seconds"].contains(where: $0.hasPrefix) }.forEach(saved.removeObject)
+        saved.dictionaryRepresentation().keys.filter { ["glow", "show", "word", "settled", "beforeReset", "star", "coffee", "seconds"].contains(where: $0.hasPrefix) }.forEach(saved.removeObject)
         func expect(_ ok: Bool, _ what: String) { if !ok { print("FAILED: \(what)"); exit(1) } }
         func expect(soon ok: () -> Bool, _ what: String) {  // GitHub's Macs are slow
             let end = Date.now + 10
@@ -138,6 +138,11 @@ final class Offscreen: NSWindow {
         StarAsks.asked(); open(100); expect(!isTime() && StarAsks.isOver, "never after the third no")
         saved.set(1, forKey: "starNos"); saved.set(false, forKey: "starAsked"); expect(isTime(), "still open after one no")
         saved.set(true, forKey: "starAsked"); expect(!isTime(), "never once Star was clicked")
+        func coffee(_ hours: Double) -> Bool { saved.set(Int(hours * 3600), forKey: "secondsHeard"); return CoffeeAsks.isTime(isNewSong: true) }
+        expect(!coffee(1.9) && coffee(2) && !CoffeeAsks.isTime(isNewSong: false), "the coffee page comes after 2 hours, as a song starts")
+        saved.set(false, forKey: "starAsked"); saved.set(0, forKey: "starNos"); expect(!coffee(3), "never before the star page"); saved.set(1, forKey: "starNos")
+        CoffeeAsks.asked(); expect(!coffee(9.9) && coffee(10), "once more after 10 hours")
+        CoffeeAsks.asked(); expect(!coffee(100) && CoffeeAsks.isOver, "never after the second no")
         let laggy = Laggy(), song = NowPlaying(player: laggy, isDemo: true)
         song.refresh(); settle(0.5)
         song.seek(toMS: 20_000); settle(0.5)
