@@ -36,7 +36,7 @@ struct StageView: View {
             let docked = settingsIn && geo.size.width > 980
             let size = CGSize(width: geo.size.width - (docked ? Self.settingsWidth : 0), height: geo.size.height)
             ZStack {
-                if isWelcoming && !isChecking || firstRun == .landing { welcome(in: size).transition(.opacity) }
+                if firstRun != .over { welcome(in: size).transition(.opacity) } else if isWelcoming && !isChecking { NothingPlaying(size: size).transition(.opacity) }
                 if !isWelcoming {
                     song(in: size)
                         .opacity(isCovered ? 0 : 1)
@@ -115,7 +115,7 @@ struct StageView: View {
 
     private func welcome(in size: CGSize) -> some View {
         WelcomeView(size: size, colors: colors, onScroll: moveBackground, isLeaving: firstRun == .landing,
-                    onDone: firstRun == .over ? nil : { if firstRun == .steps { firstRun = .pressed } })
+                    onDone: { if firstRun == .steps { firstRun = .pressed } })
     }
 
     /// The background moves on with a scroll.

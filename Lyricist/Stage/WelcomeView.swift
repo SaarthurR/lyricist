@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// First run, and any time there is nothing to show. It opens on the name; Next scrolls a long way down, past lyrics, to the steps.
+/// First run. It opens on the name; Next scrolls a long way down, past lyrics, to the steps.
 /// The last button scrolls on the same way, and the song lands (StageView).
 /// The steps are sung like lyrics too: the next thing to do is the lit line.
 struct WelcomeView: View {
@@ -10,11 +10,11 @@ struct WelcomeView: View {
     let colors: [Color]
     let onScroll: (Animation) -> Void
     let isLeaving: Bool  // the song is on its way up
-    let onDone: (() -> Void)?  // first run only
+    let onDone: () -> Void
     private let look = Look()
 
-    @State private var hasLeft = Look().glowAsked  // the name is for the first run only
-    @State private var hasLanded = Look().glowAsked
+    @State private var hasLeft = false
+    @State private var hasLanded = false
     @State private var hasArrived = false
     @State private var neededSpotify = false
 
@@ -82,7 +82,7 @@ struct WelcomeView: View {
         let lit = steps.firstIndex(of: step) ?? 0
         return ZStack(alignment: .leading) {
             if !reduceMotion, !hasLanded { passing(scale: scale, row: row, from: -40 - CGFloat(Self.passed.count + lit) * row).transition(.opacity) }
-            if !reduceMotion, hasLeft, onDone != nil {  // there before the scroll starts, or it would not move with it
+            if !reduceMotion, hasLeft {  // there before the scroll starts, or it would not move with it
                 passing(scale: scale, row: row, from: 36 + CGFloat(steps.count - lit) * row)
                     .animation(Self.lyricsFade) { $0.opacity(isLeaving ? 1 : 0) }
             }
@@ -127,7 +127,7 @@ struct WelcomeView: View {
             case .notInstalled:
                 action("Get Spotify") { NSWorkspace.shared.open(URL(string: "https://www.spotify.com/download/mac/")!) }
             case .notRunning:
-                action("Open Spotify") { SpotifyPlayer.launch() }
+                action("Open Spotify") { now.openSpotify() }
             case .unasked:
                 action("Allow access") { now.connect() }
             case .denied:
@@ -144,9 +144,9 @@ struct WelcomeView: View {
                 }
                 .buttonStyle(Press())
             case .ready where now.song != nil:
-                if let onDone { action("Start listening", onDone) }
+                action("Start listening", onDone)
             case .ready:
-                action("Play") { now.togglePlayback(); onDone?() }
+                action("Play") { now.togglePlayback(); onDone() }
             }
         }
         .font(.system(size: 15, weight: .semibold))
@@ -160,5 +160,42 @@ struct WelcomeView: View {
         }
         .buttonStyle(Press(lift: 1.04))
         .keyboardShortcut(.defaultAction)
+    }
+}
+
+struct NothingPlaying: View {  // after the first run: one line, one button, and the song comes back by itself
+    @Environment(NowPlaying.self) private var now
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let size: CGSize
+
+    private var page: (title: String, button: String?, action: () -> Void) {
+        if now.isOpening { return ("Opening Spotify", nil, {}) }
+        switch now.link {
+        case .notInstalled: return ("Spotify isn’t installed", "Get Spotify", { NSWorkspace.shared.open(URL(string: "https://www.spotify.com/download/mac/")!) })
+        case .checking, .notRunning: return ("Spotify is closed", "Open Spotify", now.openSpotify)
+        case .unasked: return ("Connect to Spotify", "Allow access", now.connect)
+        case .denied: return ("Connect to Spotify", "Turn on in System Settings", { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!) })
+        case .ready: return ("Nothing is playing", "Play", now.togglePlayback)
+        }
+    }
+
+    var body: some View {
+        let page = page
+        VStack(spacing: 28) {
+            Text(page.title).font(.system(size: min(48, max(30, size.width * 0.034)), weight: .bold))
+                .phaseAnimator(now.isOpening && !reduceMotion ? [1, 0.45] : [1]) { text, light in text.opacity(light) } animation: { _ in .easeInOut(duration: 1.1) }
+            Button(action: page.action) {
+                Text(page.button ?? "Open Spotify").font(.system(size: 15, weight: .semibold)).foregroundStyle(.black)
+                    .padding(.horizontal, 20).frame(height: 44).background(.white, in: .capsule)
+            }
+            .buttonStyle(Press(lift: 1.04))
+            .keyboardShortcut(.defaultAction)
+            .opacity(page.button == nil ? 0 : 1).disabled(page.button == nil).accessibilityHidden(page.button == nil)
+        }
+        .id(page.title)
+        .transition(reduceMotion ? .opacity : AnyTransition(.blurReplace))
+        .foregroundStyle(.white)
+        .frame(width: size.width, height: size.height)
+        .animation(.easeInOut(duration: 0.5), value: page.title)
     }
 }

@@ -12,6 +12,7 @@ final class NowPlaying {
 
     let player: Player
     private(set) var link = Link.checking
+    private(set) var isOpening = false  // Spotify starts, and needs a few seconds until it knows its song
     private(set) var song: Song?
     private(set) var artwork: NSImage?
     private(set) var movingCover: URL?
@@ -56,6 +57,7 @@ final class NowPlaying {
 
     @ObservationIgnored private let library = LyricsLibrary()
     @ObservationIgnored private let isDemo: Bool
+    @ObservationIgnored private var opening: Task<Void, Never>?
     @ObservationIgnored private var checking: Task<Void, Never>?
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var following: Task<Void, Never>?
@@ -97,7 +99,8 @@ final class NowPlaying {
             case noErr: update(.ready)
             case OSStatus(errAEEventNotPermitted): update(.denied)
             case OSStatus(procNotFound): update(.notRunning)
-            default: update(.unasked)
+            case OSStatus(errAEEventWouldRequireUserConsent): update(.unasked)
+            default: if !isOpening { update(.unasked) }  // a Spotify that is still starting can't say
             }
         }
     }
@@ -106,6 +109,30 @@ final class NowPlaying {
         let before = link
         link = found
         if link != .ready { clear() } else if before != .ready { refresh() }
+        if before == .notRunning, link == .ready, song == nil { waitForSong() }
+    }
+
+    func openSpotify() {
+        SpotifyPlayer.launch()
+        waitForSong()
+    }
+
+    /// Spotify only tells when something changes, not when it has started and shows the song it was closed with.
+    private func waitForSong() {
+        guard !isOpening else { return }
+        isOpening = true
+        opening = Task {
+            defer { isOpening = false }
+            var asked = 0
+            for _ in 0..<20 where song == nil && asked < 6 {
+                guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                switch link {
+                case .ready: refresh(); asked += 1
+                case .notRunning, .checking: refreshLink()
+                case .notInstalled, .unasked, .denied: return
+                }
+            }
+        }
     }
 
     func connect() {
