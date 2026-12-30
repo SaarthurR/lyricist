@@ -69,14 +69,17 @@ private struct SongSearch: View {
     @State private var message = ""
     @State private var loading = false
     @State private var displayed = ""
+    @State private var albums: [AlbumHit] = []
+    @State private var opening: AlbumHit?
+    @State private var asked: (query: String, found: SongCatalog.Found)?  // what "back" returns to
     private var query: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Color.clear.frame(width: 16, height: 16)
-                TextField(playlist == nil ? "Song or Spotify playlist link" : "Search this playlist", text: $text)
-                    .textFieldStyle(.plain).font(.system(size: 15, weight: .medium))
+                TextField(playlist == nil ? "Song, album or playlist link" : playlist?.source == .album ? "Search this album" : "Search this playlist", text: $text)
+                    .textFieldStyle(.plain).font(.system(size: 15, weight: .medium)).tint(.white)
                     .focused($focused).onSubmit { if displayed == query, let first = result?.songs.first(where: \.isPlayable) { play(first) } }
                 if loading {
                     ProgressView().controlSize(.small).frame(width: 16, height: 16).transition(.opacity)
@@ -87,17 +90,18 @@ private struct SongSearch: View {
                 .buttonStyle(Press(lift: 1.08, rest: 0.65)).keyboardShortcut(.cancelAction).accessibilityLabel("Close search")
             }
             if let playlist {
-                FoundPlaylist(list: playlist, isAdded: now.playlists.has(playlist)) { onAdd(playlist, $0) }
+                FoundPlaylist(list: playlist, isAdded: now.playlists.has(playlist), play: playlist.source == .album ? { now.play(playlist, shuffled: false); now.showsSongs = false } : nil) { onAdd(playlist, $0) }
                     .padding(.top, 4).padding(.bottom, 2)
                     .transition(AnyTransition(.blurReplace))
             }
-            if let result, !result.songs.isEmpty {
+            if let result, rows > 0 {
                 ScrollView {
                     LazyVStack(spacing: 0) {
+                        ForEach(playlist == nil ? albums : []) { album in AlbumRow(album: album) { opening = album } }
                         ForEach(Array(result.songs.enumerated()), id: \.offset) { _, song in SmallSongRow(song: song) { play(song) } }
                     }
                 }
-                .scrollIndicators(.never).frame(height: CGFloat(min(playlist == nil ? 6 : 5, result.songs.count)) * 50).id(displayed)
+                .scrollIndicators(.never).frame(height: CGFloat(min(playlist == nil ? 6 : 5, rows)) * 50).id(displayed)
                 .modifier(SteadyScroll())
                 .disabled(displayed != query).opacity(displayed == query ? 1 : 0.55)
                 .transition(.opacity)
@@ -111,11 +115,27 @@ private struct SongSearch: View {
         .animation(.easeInOut(duration: 0.25), value: message)
         .animation(.easeInOut(duration: 0.25), value: displayed)
         .animation(.easeInOut(duration: 0.3), value: playlist?.id)
-        .animation(.easeInOut(duration: 0.24), value: result?.songs.count)
+        .animation(.easeInOut(duration: 0.24), value: rows)
         .onChange(of: text) { activity() }
-        .onChange(of: playlist == nil) { if playlist == nil { (result, text, focused) = (nil, "", true) } }
+        .onChange(of: playlist == nil) { if playlist == nil { (result, text, focused) = (asked?.found.list, asked?.query ?? "", true) } }
         .onAppear { focused = true }
         .task(id: query) { await search() }
+        .task(id: opening?.id) { await open() }
+    }
+
+    private var rows: Int { (result?.songs.count ?? 0) + (playlist == nil ? albums.count : 0) }
+
+    private func open() async {
+        guard let hit = opening else { return }
+        activity()
+        loading = true
+        let found = await SongCatalog.album(hit)
+        _ = await CoverStore.load(found?.cover)
+        guard !Task.isCancelled, playlist == nil else { return }
+        (opening, loading) = (nil, false)
+        activity()
+        guard let found else { (result, albums, message) = (nil, [], "Can’t open this album right now. Try again later."); return }
+        (playlist, result, text) = (found, found, "")
     }
 
     private func play(_ song: Album.Entry) {
@@ -127,27 +147,30 @@ private struct SongSearch: View {
     private func search() async {
         loading = false
         message = ""
+        opening = nil
         if let playlist {
             result = query.isEmpty ? playlist : Album(id: playlist.id, title: playlist.title, songs: playlist.songs.filter {
                 $0.title.localizedStandardContains(query) || $0.artist.localizedStandardContains(query)
-            }, source: .playlist)
+            }, source: playlist.source)
+        } else if let asked, asked.query == query {
+            (result, albums) = (asked.found.list, asked.found.albums)
         } else {
-            guard !query.isEmpty else { result = nil; displayed = ""; return }
+            guard !query.isEmpty else { (result, albums, displayed, asked) = (nil, [], "", nil); return }
             do {
                 if !SongCatalog.isLink(query) { try await Task.sleep(for: .milliseconds(320)) }
                 loading = true
                 let found = try await SongCatalog.find(query)
-                if found.source == .playlist { _ = await CoverStore.load(found.cover) }
+                if found.list.source == .playlist { _ = await CoverStore.load(found.list.cover) }
                 try Task.checkCancellation()
-                if found.source == .playlist {
-                    playlist = found
-                    text = ""
-                }
-                result = found
+                if found.list.source == .playlist {
+                    playlist = found.list
+                    (text, asked) = ("", nil)
+                } else { asked = (query, found) }
+                (result, albums) = (found.list, found.albums)
             } catch {
                 guard !Task.isCancelled else { return }
                 loading = false
-                result = nil
+                (result, albums, asked) = (nil, [], nil)
                 activity()
                 message = switch (error as? URLError)?.code {
                 case .badURL: "Only playlist links work here."
@@ -160,13 +183,14 @@ private struct SongSearch: View {
         loading = false
         displayed = query
         activity()
-        message = result?.songs.isEmpty == true ? "No matching songs" : ""
+        message = rows == 0 ? "No matching songs" : ""
     }
 }
 
 struct FoundPlaylist: View {
     let list: Album, isAdded: Bool
     var artwork: NSImage?
+    var play: (() -> Void)?
     let add: (CGRect) -> Void
     @State private var frame = CGRect.zero
 
@@ -179,7 +203,12 @@ struct FoundPlaylist: View {
                 Text(verbatim: list.title).font(.system(size: 17, weight: .bold)).lineLimit(2)
                 Text(list.count).font(.system(size: 12, weight: .medium)).opacity(0.6)
                 Spacer(minLength: 0)
-                AddButton(isAdded: isAdded) { add(frame) }
+                if let play {
+                    Button(action: play) {
+                        Label("Play", systemImage: "play.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(.black).frame(width: 92, height: 30).background(.white, in: .capsule)
+                    }
+                    .buttonStyle(Press(lift: 1.04))
+                } else { AddButton(isAdded: isAdded) { add(frame) } }
             }
             .frame(height: 92)
             Spacer(minLength: 0)
@@ -219,6 +248,25 @@ private struct AddButton: View {
             .background(.white.opacity(1 - 0.86 * p), in: .capsule)
             .contentShape(.capsule)
         }
+    }
+}
+
+private struct AlbumRow: View {
+    let album: AlbumHit, action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                PlaylistCover(list: Album(id: "", title: album.title, songs: [], cover: album.cover)).frame(width: 40, height: 40).clipShape(.rect(cornerRadius: 6))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: album.title).font(.system(size: 15, weight: .semibold))
+                    Text("Album · \(album.artist)").font(.system(size: 12)).opacity(0.68)
+                }.lineLimit(1)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).opacity(0.6).accessibilityHidden(true)
+            }.padding(.horizontal, 4).frame(height: 50).contentShape(.rect)
+        }
+        .buttonStyle(Press(lift: 1.015, rest: 0.8))
     }
 }
 

@@ -1,6 +1,6 @@
 import Foundation
 
-struct Album: Equatable, Codable {
+struct Album: Equatable, Identifiable, Codable {
     struct Entry: Equatable, Identifiable, Codable { let id, title: String, durationMS: Double, isPlayable: Bool; var artist = "" }
     let id, title: String, songs: [Entry]
     enum Source: String, Codable { case album, playlist, search }

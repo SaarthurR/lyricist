@@ -126,6 +126,13 @@ final class Offscreen: NSWindow {
         playing.showsPlaylists = true; settle(1)
         send(.leftMouseDown, 700, 770); send(.leftMouseUp, 700, 770)
         expect(soon: { !playing.showsPlaylists }, "a click beside the playlists closes them")
+        let short = ["नदी के पार उजाला है", "घर की राह", "रात का रंग गहरा है"].map { LyricLine(startTime: 0, words: $0) }, long = LyricLine(startTime: 0, words: String(repeating: "every window on the river ", count: 8))
+        for width in [640.0, 960] {
+            let column = Double(LyricsView.centering([long], scale: 1, width: width)), words = Double(LyricsView.centering(short, scale: 1, width: width))
+            expect(abs(column - 50) < 12 && words > column + 50, "short lines alone on the screen stand in the middle, long ones stay where they were")
+            expect(words + width / 2 <= width, "and no line leaves the window")
+        }
+        expect(LyricsView.centering([], scale: 1, width: 640) == 50, "a song without lyrics changes nothing")
         playing.play(list, shuffled: false)
         expect(demo.song?.id == "y" && playing.playingFrom == list, "a playlist starts at its first song that can be played")
         if !demo.isPlaying { demo.togglePlayback() }

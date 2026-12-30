@@ -60,8 +60,17 @@ func starts(_ lines: [LyricLine]) -> [Double] { lines.map { $0.startTimeMS.round
         let album = "4yP0hdKOZPNshxUOjY0cZj"
         check(AlbumPage.albumID(inPage: #"<meta name="music:album" content="https://open.spotify.com/album/\#(album)"/>"#) == album, "a song's page names its album")
         let tracks = #"{"items":{"tracks":[{"name":"One","artists":[{"name":"A"}],"externalIds":{"spotify":["1234567890123456789012"]}},{"name":"One","artists":[{"name":"A"}],"externalIds":{"spotify":["2234567890123456789012"]}},{"name":"Other","artists":[],"externalIds":{"spotify":[]}}]}}"#
-        let hits = try SongCatalog.results(Data(tracks.utf8))
+        let hits = SongCatalog.results("one", exact: try JSONDecoder().decode(StatsAnswer.self, from: Data(tracks.utf8))).list
         check(hits.context == nil && hits.songs.map(\.artist) == ["A"], "only distinct Spotify songs appear in search")
+        let (id, film) = ({ (n: Int) in String(repeating: "\(n)", count: 22) }, "Harbour The Return")
+        let apple = [AppleSong(trackName: "Sajana", artistName: "Ana & Bo", collectionName: "\(film) (Original Motion Picture Soundtrack)"), AppleSong(trackName: "Tide (From \"Harbour\")", artistName: "Ana", collectionName: "Tide - Single")]
+        check(SongCatalog.moreNames(for: "Sajna Bo", hits: apple) == ["sajana", "tide", "harbour the return", "harbour"], "a misspelled song is looked up by its real name, and its album too")
+        func answer(_ tracks: String, _ albums: String) throws -> StatsAnswer { try JSONDecoder().decode(StatsAnswer.self, from: Data(#"{"items":{"tracks":[\#(tracks)],"albums":[\#(albums)]}}"#.utf8)) }
+        let wrong = try answer(#"{"name":"Sajna","artists":[{"name":"Cover Band"}],"externalIds":{"spotify":["\#(id(1))"]}}"#, #"{"name":"Sajna","type":"single","artists":[{"name":"Cover Band"}],"externalIds":{"spotify":["\#(id(2))"]}}"#)
+        let right = try answer(#"{"name":"Sajana","artists":[{"name":"Other"}],"externalIds":{"spotify":["\#(id(3))"]}},{"name":"Sajana","artists":[{"name":"Bo"}],"albums":[{"name":"\#(film)"}],"externalIds":{"spotify":["\#(id(4))"]}}"#, #"{"name":"\#(film)","type":"album","artists":[{"name":"Bo"}],"externalIds":{"spotify":[]}}"#)
+        let meant = SongCatalog.results("sajna", exact: wrong, hits: apple, more: [right])
+        check(meant.list.songs.map(\.id) == [id(4), id(1)], "the song that was meant comes first, by its own artist")
+        check(meant.albums.map(\.page) == [.ofSong(id(4))], "its album shows too, found through the song when it has no Spotify ID; singles don't")
         check(Album(id: "p", title: "", songs: [], source: .playlist).context == "spotify:playlist:p", "a playlist keeps its playback context")
         let page = #"<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"state":{"data":{"entity":{"id":"x","name":"Porch","trackList":[{"uri":"spotify:track:a","title":"One","duration":1000,"isPlayable":true},{"uri":"spotify:episode:b","title":"Talk","duration":1},{"uri":"spotify:track:c","title":"Two","duration":2000,"isPlayable":false}]}}}}}}</script>"#
         check(AlbumPage.album(inPage: page)?.songs.map(\.id) == ["a", "c"], "an album page lists its songs")

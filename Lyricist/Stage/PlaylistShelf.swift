@@ -53,10 +53,10 @@ struct Ripple: View {
 
 struct CoverFlight: Identifiable {
     let id = UUID()
-    let list: Album, from: CGRect, to: CGRect, vanishes: Bool
+    let list: Album, from: CGRect, to: CGRect
 }
 
-struct FlyingCover: View {  // from the search to the shelf, or into the button that opens it
+struct FlyingCover: View {  // from the search into the button that opens the shelf
     let flight: CoverFlight
     var artwork: NSImage?
     let onLand: () -> Void
@@ -83,7 +83,7 @@ struct FlyingCover: View {  // from the search to the shelf, or into the button 
                 .frame(width: max(1, side), height: max(1, side))
                 .clipShape(.rect(cornerRadius: min(9, side * 0.2)))
                 .shadow(color: .black.opacity(0.35), radius: 6 + 14 * lift, y: 4 + 8 * lift)
-                .opacity(flight.vanishes ? min(1, (1 - way) / 0.12) : 1)
+                .opacity(min(1, (1 - way) / 0.12))
                 .position(x: a.midX + (b.midX - a.midX) * way, y: a.midY + (b.midY - a.midY) * way + 70 * lift)
         }
     }
@@ -93,8 +93,6 @@ struct PlaylistShelf: View {
     @Environment(NowPlaying.self) private var now
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let panel: PanelSize, tallest: CGFloat
-    let arriving: String?
-    @Binding var firstSlot: CGRect
     let onAdd: () -> Void
     @State private var opened: String?
     @State private var content: CGFloat = 200
@@ -160,10 +158,8 @@ struct PlaylistShelf: View {
     private var grid: some View {
         ScrollView {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: panel(12)), count: 2), alignment: .leading, spacing: panel(14)) {
-                ForEach(Array(now.playlists.all.enumerated()), id: \.element.id) { place, list in
-                    tile(list).background { if place == 0 { slot } }
-                }
-                addTile.background { if now.playlists.all.isEmpty { slot } }
+                ForEach(now.playlists.all) { tile($0) }
+                addTile
             }
             .padding(.horizontal, panel(20)).padding(.top, panel(2)).padding(.bottom, panel(20))
             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { content = $0 }
@@ -172,14 +168,9 @@ struct PlaylistShelf: View {
         .modifier(SteadyScroll())
     }
 
-    private var slot: some View {
-        Color.clear.onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { firstSlot = CGRect(origin: $0.origin, size: CGSize(width: side, height: side)) }
-    }
-
     private func tile(_ list: Album) -> some View {
         PlaylistTile(list: list, side: side, panel: panel, isPlaying: now.playingFrom?.id == list.id) {
             PlaylistCover(list: list).matchedGeometryEffect(id: list.id, in: covers).frame(width: side, height: side)
-                .opacity(arriving == list.id ? 0 : 1)
         } open: { opened = list.id } play: { now.play(list, shuffled: false) }
             .contextMenu {  // afterMenu
                 Button("Play") { afterMenu { now.play(list, shuffled: false) } }

@@ -9,7 +9,8 @@ import SwiftUI
 // shortcut: one shared scale for every lyrics view (there is only the one fullscreen window); pass it per view if that changes.
 private var lyricScale: CGFloat = 1
 private var lyricSongTimeMS: () -> Double = { 0 }  // word fill follows the player clock (frozen while paused)
-private var primaryFont:     NSFont { NSFont.boldSystemFont(ofSize: 40 * lyricScale) }
+private var primaryFont:     NSFont { lyricFont(scale: lyricScale) }
+private func lyricFont(scale: CGFloat) -> NSFont { NSFont.boldSystemFont(ofSize: 40 * scale) }
 private var cellPad:    CGFloat { 20 * lyricScale }
 private var trailInset: CGFloat { 100 * lyricScale }
 
@@ -388,6 +389,17 @@ struct LyricsView: NSViewRepresentable {
     var wordAtATime:             Bool = false
     var songTimeMS:              () -> Double = { 0 }
     var onSeek:                  (Int) -> Void = { _ in }
+
+    static func centering(_ lines: [LyricLine], scale: CGFloat, width: CGFloat) -> CGFloat {  // how far to move the column so the words, not the column, are in the middle: one place for the whole song, long lines weigh more
+        let room = max(0, width - 140 * scale), font = lyricFont(scale: scale)
+        var sum: CGFloat = 0, squares: CGFloat = 0
+        for line in lines {
+            let wide = min(room, textSize(line.words, font: font, width: room).width)
+            (sum, squares) = (sum + wide, squares + wide * wide)
+        }
+        let block = sum > 0 ? squares / sum : room
+        return width / 2 - 20 * scale - block / 2
+    }
 
     // MARK: Coordinator
 

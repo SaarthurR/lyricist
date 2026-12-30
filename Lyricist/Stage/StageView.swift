@@ -13,8 +13,8 @@ struct StageView: View {
     @State private var panelActivity = Date.distantPast
     @State private var flight: CoverFlight?
     @State private var landed = 0
-    @State private var firstSlot = CGRect.zero
-    @State private var isOverShelf = false
+    @State private var centered: [LyricLine] = []  // stays the last song's while its lyrics fade out
+    @State private var shelf = CGRect.zero
     @State private var isFullScreen = false
     @State private var settingsBuilt = false
     @State private var settingsIn = false  // built unseen first: building takes 0.1 s, which ate the start of the slide
@@ -124,12 +124,8 @@ struct StageView: View {
                 let isOpen = isFree && now.showsPlaylists
                 ZStack(alignment: .topLeading) {
                     if isOpen {
-                        PlaylistShelf(panel: PanelSize(window: geo.size), tallest: geo.size.height - 32, arriving: flight?.list.id, firstSlot: $firstSlot) {
-                            if geo.size.width <= 980 { now.showsPlaylists = false }
-                            now.searching = true
-                        }
-                        .onHover { isOverShelf = $0 }
-                        .onDisappear { isOverShelf = false }
+                        PlaylistShelf(panel: PanelSize(window: geo.size), tallest: geo.size.height - 32) { (now.showsPlaylists, now.searching) = (false, true) }
+                        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { shelf = $0 }
                         .padding(16)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -24)))
                     } else if isFree && controlsVisible {
@@ -152,6 +148,7 @@ struct StageView: View {
         .overlay { if let flight { FlyingCover(flight: flight) { land(flight) }.id(flight.id) } }
         .onChange(of: now.searching || now.showsPlaylists) { if $1 { panelActivity = .now } }
         .onChange(of: now.showsSongs) { now.searching = false }
+        .onChange(of: now.lines, initial: true) { if !now.lines.isEmpty { centered = now.lines } }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { note in
             if let window = Self.window, note.object as? NSWindow === window { (now.searching, now.showsPlaylists) = (false, false) }
         }
@@ -197,9 +194,9 @@ struct StageView: View {
 
     private func add(_ list: Album, from: CGRect) {
         panelActivity = .now
-        let at = PlaylistsButton.center(isFullScreen: isFullScreen), isShelved = now.showsPlaylists
+        let at = PlaylistsButton.center(isFullScreen: isFullScreen)
         if !reduceMotion {
-            flight = CoverFlight(list: list, from: from, to: isShelved ? firstSlot : CGRect(x: at.x - 8, y: at.y - 8, width: 16, height: 16), vanishes: !isShelved)
+            flight = CoverFlight(list: list, from: from, to: CGRect(x: at.x - 8, y: at.y - 8, width: 16, height: 16))
         }
         now.playlists.add(list)
     }
@@ -243,7 +240,7 @@ struct StageView: View {
             if layout.hasLyrics {
                 lyrics(in: size, clearsControls: layout == .lyrics && controlsVisible)
                     .frame(width: size.width / 2)  // always, so no line wraps anew on the way
-                    .offset(x: layout == .both ? size.width / 4 : 50 * lyricScale(in: size))
+                    .offset(x: layout == .both ? size.width / 4 : LyricsView.centering(centered, scale: lyricScale(in: size), width: size.width / 2))
                     .transition(.opacity)
             }
             CoverView(size: size, layout: layout, controlsVisible: controlsVisible,
@@ -303,7 +300,8 @@ struct StageView: View {
             if ((pointer != last || scrolls) && isOver) || firstRun != .over { (last, movedAt) = (pointer, .now) }
             if now.isPlaying != wasPlaying { (wasPlaying, movedAt) = (now.isPlaying, .now) }  // play and pause show them again
             let idle = Date.now.timeIntervalSince(max(movedAt, panelActivity)) > (now.searching || now.showsPlaylists ? 8 : 2)  // time to read what was found
-            let rests = !settingsOpen && !isWelcoming && !isCovered && flight == nil && (idle && !isOverShelf || !window.isKeyWindow)
+            let at = window.convertPoint(fromScreen: pointer), isOverShelf = now.showsPlaylists && shelf.contains(CGPoint(x: at.x, y: window.frame.height - at.y))  // asked, not remembered: a hover's end can get lost, and then nothing ever hid
+            let rests = !settingsOpen && !isWelcoming && !isCovered && (idle && !isOverShelf || !window.isKeyWindow)
             if rests { (now.searching, now.showsPlaylists) = (false, false) }
             guard rests == controlsVisible else { continue }
             withAnimation(rests ? .easeInOut(duration: 0.9) : .spring(response: 0.55, dampingFraction: 0.9)) { controlsVisible = !rests }

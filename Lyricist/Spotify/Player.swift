@@ -102,25 +102,35 @@ final class SpotifyPlayer: Player {
         DispatchQueue.global(qos: .userInitiated).async { command(app) }
     }
     private var activation: AnyCancellable?
+    private var guarding: Task<Void, Never>?
+    private var before: (hidden: Bool, displays: Set<CGDirectDisplayID>?)?
+
+    private func keepBehind(_ spotify: NSRunningApplication) {  // Spotify puts itself in front on every "play this song", twice in a row and before its window is up
+        let before = self.before ?? (spotify.isHidden, PlaybackWindow.displays(for: spotify.processIdentifier))
+        self.before = before
+        func putBack() {
+            if spotify.isActive { NSApp.activate() }
+            if !spotify.isHidden, PlaybackWindow.shouldHide(wasHidden: before.hidden, before: before.displays, after: PlaybackWindow.displays(for: spotify.processIdentifier)) { spotify.hide() }
+        }
+        activation = NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification).sink { note in
+            if note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication == spotify { NSApp.activate() }
+            putBack()
+        }
+        guarding?.cancel()
+        guarding = Task { @MainActor [weak self] in
+            for _ in 0..<20 {
+                guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+                putBack()
+            }
+            self?.activation = nil
+            self?.before = nil
+        }
+    }
+
     func play(_ song: Album.Entry, in album: Album) {
         guard let spotify = NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).first else { return }
-        activation = nil
         let pid = spotify.processIdentifier
-        if NSApp.isActive {
-            let hidden = spotify.isHidden
-            let before = PlaybackWindow.displays(for: pid)
-            let center = NSWorkspace.shared.notificationCenter
-            activation = center.publisher(for: NSWorkspace.didActivateApplicationNotification)
-                .prefix(untilOutputFrom: Just(()).delay(for: .seconds(1), scheduler: RunLoop.main))
-                .prefix(1)
-                .sink { note in
-                    guard let next = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                          next == spotify else { return }
-                    let hide = PlaybackWindow.shouldHide(wasHidden: hidden, before: before, after: PlaybackWindow.displays(for: pid))
-                    if hide { spotify.hide() }
-                    NSApp.activate()
-                }
-        }
+        if NSApp.isActive || before != nil { keepBehind(spotify) }
         DispatchQueue.global(qos: .userInitiated).async {
             guard let target = SBApplication(processIdentifier: pid) else { return }
             target.sendMode = AESendMode(kAEWaitReply | kAENeverInteract)

@@ -147,7 +147,7 @@ private struct PlaylistLesson: View {  // the real search card and the real flig
                     try await Task.sleep(for: .seconds(1.5))
                     step = .added
                     if reduceMotion { step = .landed } else {
-                        flight = CoverFlight(list: list, from: cover, to: CGRect(x: corner.x - 8, y: corner.y - 8, width: 16, height: 16), vanishes: true)
+                        flight = CoverFlight(list: list, from: cover, to: CGRect(x: corner.x - 8, y: corner.y - 8, width: 16, height: 16))
                     }
                     try await Task.sleep(for: .seconds(6))
                     if !reduceMotion { step = .empty }
