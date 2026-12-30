@@ -210,17 +210,17 @@ struct PlaylistShelf: View {
                 Text(list.count).font(.system(size: panel(12), weight: .medium)).opacity(0.6).padding(.top, 3)
                 HStack(spacing: panel(10)) {
                     Button { now.playOrPause(list) } label: {
-                        HStack(spacing: 6) { PlayPauseIcon(play: isPlaying ? 0 : 1, size: panel(16), color: .black); Text(isPlaying ? "Pause" : "Play").contentTransition(.opacity) }
-                            .foregroundStyle(.black).frame(maxWidth: .infinity).frame(height: panel(34)).background(.white, in: .capsule)
+                        PlayPauseLabel(pause: isPlaying ? 1 : 0, size: panel(16))
+                            .animation(reduceMotion ? nil : .spring(response: 0.57, dampingFraction: 0.75), value: isPlaying)  // in here, or the press's own 0.12 s takes over
+                            .frame(maxWidth: .infinity).frame(height: panel(34)).background(.white, in: .capsule)
                     }
                     .buttonStyle(Press(lift: 1.03))
-                    .animation(reduceMotion ? nil : .spring(response: 0.57, dampingFraction: 0.75), value: isPlaying)
                     Button { now.shuffle(list) } label: {
-                        Label("Shuffle", systemImage: "shuffle").frame(maxWidth: .infinity).frame(height: panel(34))
-                            .background(.white.opacity(isShuffling ? 0.28 : 0), in: .capsule).quietFill(.capsule)
+                        PouredLabel(name: "Shuffle", symbol: "shuffle", height: panel(34), full: isShuffling ? 1 : 0)
+                            .animation(reduceMotion ? nil : .timingCurve(0.45, 0, 0.15, 1, duration: 0.6), value: isShuffling)
+                            .quietFill(.capsule)
                     }
                     .buttonStyle(Press(lift: 1.03))
-                    .animation(.easeOut(duration: 0.2), value: isShuffling)
                     .tip(isShuffling ? "Shuffle is on" : isCurrent ? "Shuffle" : "Play in random order")
                     .accessibilityAddTraits(isShuffling ? .isSelected : [])
                 }
