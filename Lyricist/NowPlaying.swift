@@ -63,6 +63,11 @@ final class NowPlaying {
     @ObservationIgnored private let isDemo: Bool
     @ObservationIgnored private var opening: Task<Void, Never>?
     @ObservationIgnored private var checking: Task<Void, Never>?
+    @ObservationIgnored private var arriving: Task<Void, Never>?
+    @ObservationIgnored private var refreshing: Task<Void, Never>?
+    @ObservationIgnored private var asksAgain = false
+    @ObservationIgnored private var clears = 0
+    @ObservationIgnored private var changedAt = Date.distantPast
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var following: Task<Void, Never>?
     @ObservationIgnored private var settling: Task<Void, Never>?
@@ -110,10 +115,20 @@ final class NowPlaying {
     }
 
     private func update(_ found: Link) {
-        let before = link
-        link = found
-        if link != .ready { clear() } else if before != .ready { refresh() }
-        if before == .notRunning, link == .ready, song == nil { waitForSong() }
+        arriving?.cancel()
+        guard found == .ready, link != .ready else {
+            link = found
+            if found != .ready { clear() }
+            return
+        }
+        arriving = Task {  // ready once the song is known, or "Nothing is playing" would flash by
+            let reading = await player.read()
+            guard !Task.isCancelled else { return }
+            let before = link
+            link = .ready
+            take(reading)
+            if before == .notRunning, song == nil { waitForSong() }
+        }
     }
 
     func openSpotify() {
@@ -151,18 +166,33 @@ final class NowPlaying {
     /// Reads the player: which song, playing or not, and where in it.
     func refresh() {
         guard link == .ready else { return }
-        let now = player.song, isNew = now != song
-        if isNew || !isToggling { isPlaying = player.isPlaying }
-        readSettings()
+        guard !isDemo else { return take(player.reading) }
+        asksAgain = true
+        guard refreshing == nil else { return }
+        refreshing = Task {
+            while asksAgain {
+                asksAgain = false
+                let era = clears, reading = await player.read()
+                if link == .ready, era == clears { take(reading) }
+            }
+            refreshing = nil
+        }
+    }
+
+    private func take(_ reading: Reading) {
+        let now = reading.song, isNew = now != song
+        if isNew || !isToggling { isPlaying = reading.isPlaying }
+        takeSettings(reading)
         guard let now else { return clear() }
         guard isNew else { return follow() }
         let before = fraction
-        durationMS = player.durationMS
-        leap(toMS: (player.positionMS ?? 0) + Self.leadMS, from: before)
+        durationMS = reading.durationMS
+        leap(toMS: (reading.positionMS ?? 0) + (isPlaying ? Date.now.timeIntervalSince(reading.at) * 1000 : 0) + Self.leadMS, from: before)
         load(now)
     }
 
     private func clear() {
+        clears += 1
         loading?.cancel(); following?.cancel(); settling?.cancel()
         isPlaying = false
         (song, artwork, movingCover, lines, lineIndex, hasLyrics, lacksLyrics) = (nil, nil, nil, [], nil, false, false)
@@ -288,13 +318,20 @@ final class NowPlaying {
     /// Volume and shuffle can be changed in Spotify too, and it doesn't say so.
     func readSettings() {
         guard link == .ready else { return }
-        (volume, isShuffling) = (player.volume, player.isShuffling)
+        guard !isDemo else { return takeSettings(player.settings) }
+        Task { takeSettings(await player.readSettings()) }
+    }
+
+    private func takeSettings(_ reading: Reading) {
+        guard reading.began.timeIntervalSince(changedAt) > 0.3 else { return }  // read before Spotify had heard of the change
+        if volume != reading.volume { volume = reading.volume }
+        if isShuffling != reading.isShuffling { isShuffling = reading.isShuffling }
     }
 
     func setVolume(_ wanted: Double) {
         let next = (max(0, min(1, wanted)) * 100).rounded() / 100
         guard next != volume else { return }
-        (volume, player.volume) = (next, next)
+        (volume, player.volume, changedAt) = (next, next, .now)
     }
 
     func toggleMute() {
@@ -303,7 +340,7 @@ final class NowPlaying {
 
     func toggleShuffle() {
         isShuffling.toggle()
-        player.isShuffling = isShuffling
+        (player.isShuffling, changedAt) = (isShuffling, .now)
     }
 
     func seek(toMS ms: Double) {

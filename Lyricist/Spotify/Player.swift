@@ -2,8 +2,15 @@ import AppKit
 import ScriptingBridge
 import Combine
 
+struct Reading {
+    var began = Date.now, song: Song?, isPlaying = false, durationMS = 0.0, volume = 1.0, isShuffling = false
+    var positionMS: Double?, at = Date.now
+}
+
 /// What the stage needs from a music player.
 protocol Player: AnyObject {
+    func read() async -> Reading  // Spotify takes 16 ms for each answer: all of them on the main thread held up every skip
+    func readSettings() async -> Reading
     var song: Song? { get }
     var durationMS: Double { get }
     var positionMS: Double? { get }
@@ -25,6 +32,20 @@ protocol Player: AnyObject {
     func open(_ album: Album)
     /// Spotify reports a position that drifts right after a song starts; telling it to play again corrects it.
     func settleClock()
+}
+
+extension Player {
+    var settings: Reading { Reading(volume: volume, isShuffling: isShuffling) }
+    var reading: Reading {
+        var found = settings
+        (found.song, found.isPlaying, found.durationMS) = (song, isPlaying, durationMS)
+        let asked = Date.now
+        found.positionMS = positionMS
+        found.at = asked + Date.now.timeIntervalSince(asked) / 2
+        return found
+    }
+    func read() async -> Reading { reading }
+    func readSettings() async -> Reading { settings }
 }
 
 final class SpotifyPlayer: Player {
@@ -57,6 +78,14 @@ final class SpotifyPlayer: Player {
     var durationMS: Double { Double(app?.currentTrack?.duration ?? 0) }
     var positionMS: Double? { Self.isRunning ? app?.playerPosition.map { $0 * 1000 } : nil }
     private let reads = DispatchQueue(label: "Lyricist.spotify.reads", qos: .userInitiated)
+    private func ask<Answer>(_ question: @escaping (SpotifyPlayer) -> Answer) async -> Answer {
+        nonisolated(unsafe) let question = { [self] in question(self) }
+        return await withCheckedContinuation { answer in
+            reads.async { nonisolated(unsafe) let found = question(); answer.resume(returning: found) }
+        }
+    }
+    func read() async -> Reading { await ask(\.reading) }
+    func readSettings() async -> Reading { await ask(\.settings) }
     func position() async -> (ms: Double, at: Date)? {
         guard Self.isRunning, let found = app else { return nil }
         nonisolated(unsafe) let app = found  // only asked from the queue below
@@ -70,24 +99,24 @@ final class SpotifyPlayer: Player {
     var isPlaying: Bool { Self.isRunning && app?.playerState == .playing }
 
     // One after the other, or a fast drag could end on an older value.
-    private let settings = DispatchQueue(label: "Lyricist.spotify.settings", qos: .userInitiated)
+    private let writes = DispatchQueue(label: "Lyricist.spotify.settings", qos: .userInitiated)
     var volume: Double {
         get { Self.isRunning ? Double(app?.soundVolume ?? 100) / 100 : 1 }
         set {
             guard Self.isRunning, let app else { return }
-            settings.async { app.setSoundVolume?(Int((newValue * 100).rounded())) }
+            writes.async { app.setSoundVolume?(Int((newValue * 100).rounded())) }
         }
     }
     var isShuffling: Bool {
         get { Self.isRunning && app?.shuffling == true }
         set {
             guard Self.isRunning, let app else { return }
-            settings.async { app.setShuffling?(newValue) }
+            writes.async { app.setShuffling?(newValue) }
         }
     }
 
     func artwork() async -> NSImage? {
-        guard let address = app?.currentTrack?.artworkUrl, let url = URL(string: address),
+        guard let address = await ask({ $0.app?.currentTrack?.artworkUrl }), let url = URL(string: address),
               let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
         return NSImage(data: data)
     }
@@ -146,9 +175,11 @@ final class SpotifyPlayer: Player {
     func togglePlayback() { send { $0.playpause?() } }
     func previous() { send { $0.previousTrack?() } }
     func next() { send { $0.nextTrack?() } }
-    func settleClock() { if isPlaying { app?.play?() } }
-    /// Not in the background: the next position read has to see the new spot.
-    func seek(toMS ms: Double) { app?.setPlayerPosition?(ms / 1000) }
+    func settleClock() { send { if $0.playerState == .playing { $0.play?() } } }
+    func seek(toMS ms: Double) {
+        guard let app else { return }
+        reads.async { app.setPlayerPosition?(ms / 1000) }  // in line with the reads: the next one has to see the new spot
+    }
 
     func open(_ album: Album) {
         if let url = URL(string: "spotify:album:\(album.id)") { NSWorkspace.shared.open(url) }

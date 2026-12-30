@@ -14,7 +14,6 @@ struct StageView: View {
     @State private var flight: CoverFlight?
     @State private var landed = 0
     @State private var centered: [LyricLine] = []  // stays the last song's while its lyrics fade out
-    @State private var shelf = CGRect.zero
     @State private var isFullScreen = false
     @State private var settingsBuilt = false
     @State private var settingsIn = false  // built unseen first: building takes 0.1 s, which ate the start of the slide
@@ -125,7 +124,6 @@ struct StageView: View {
                 ZStack(alignment: .topLeading) {
                     if isOpen {
                         PlaylistShelf(panel: PanelSize(window: geo.size), tallest: geo.size.height - 32) { (now.showsPlaylists, now.searching) = (false, true) }
-                        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { shelf = $0 }
                         .padding(16)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -24)))
                     } else if isFree && controlsVisible {
@@ -164,14 +162,7 @@ struct StageView: View {
             if let window = Self.window, note.object as? NSWindow === window { now.isSeen = window.occlusionState.contains(.visible) }
         }
         .task { await hideControlsWhenIdle() }
-        .task(id: now.artwork) {
-            // Off the main thread: 80 to 220 ms, a visible hitch on every skip.
-            guard let artwork = now.artwork else { return }
-            let found = await Task.detached(priority: .userInitiated) {
-                try? artwork.dominantColors(with: .best, algorithm: .kMeansClustering)
-            }.value
-            if let found, !found.isEmpty, !Task.isCancelled { now.albumColors = found.map(Self.deepened) }
-        }
+        .task(id: now.artwork) { await readColors() }
     }
 
     private func welcome(in size: CGSize) -> some View {
@@ -297,11 +288,11 @@ struct StageView: View {
             let pointer = NSEvent.mouseLocation
             let isOver = window.isKeyWindow && window.frame.contains(pointer)  // working on another screen doesn't count
             let scrolls = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .scrollWheel) < 0.3
-            if ((pointer != last || scrolls) && isOver) || firstRun != .over { (last, movedAt) = (pointer, .now) }
+            let moved = hypot(pointer.x - last.x, pointer.y - last.y) > 3  // a mouse on a desk trembles
+            if ((moved || scrolls) && isOver) || firstRun != .over { (last, movedAt) = (pointer, .now) }
             if now.isPlaying != wasPlaying { (wasPlaying, movedAt) = (now.isPlaying, .now) }  // play and pause show them again
             let idle = Date.now.timeIntervalSince(max(movedAt, panelActivity)) > (now.searching || now.showsPlaylists ? 8 : 2)  // time to read what was found
-            let at = window.convertPoint(fromScreen: pointer), isOverShelf = now.showsPlaylists && shelf.contains(CGPoint(x: at.x, y: window.frame.height - at.y))  // asked, not remembered: a hover's end can get lost, and then nothing ever hid
-            let rests = !settingsOpen && !isWelcoming && !isCovered && (idle && !isOverShelf || !window.isKeyWindow)
+            let rests = !settingsOpen && !isWelcoming && !isCovered && (idle || !window.isKeyWindow)  // a pointer left lying on the shelf counts as idle too, or nothing ever hid
             if rests { (now.searching, now.showsPlaylists) = (false, false) }
             guard rests == controlsVisible else { continue }
             withAnimation(rests ? .easeInOut(duration: 0.9) : .spring(response: 0.55, dampingFraction: 0.9)) { controlsVisible = !rests }
@@ -311,6 +302,14 @@ struct StageView: View {
             }
             if rests, isOver { NSCursor.setHiddenUntilMouseMoves(true) }
         }
+    }
+
+    private func readColors() async {
+        guard let artwork = now.artwork else { return }
+        let found = await Task.detached(priority: .userInitiated) {  // off the main thread: 80 to 220 ms, a visible hitch on every skip
+            try? artwork.dominantColors(with: .best, algorithm: .kMeansClustering)
+        }.value
+        if let found, !found.isEmpty, !Task.isCancelled { now.albumColors = found.map(Self.deepened) }
     }
 
     /// Cover colors, darker and richer, so white lyrics stay readable on them.
