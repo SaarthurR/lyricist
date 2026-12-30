@@ -47,7 +47,7 @@ function slide(t){
   if(!pull&&Math.abs(goal-y)<.2&&Math.abs(vel)<4&&Math.abs(hazeAt()-haze)<.003){y=goal;haze=hazeAt();vel=0;running=false;calm()}
   paint();
 }
-function go(to){rest=to;pull=0;run();if(to)live.teach?.()}
+function go(to){rest=to;pull=0;run()}
 let letters;  // the name's size: only a new window changes it, the settings don't
 function size(glide){
   const vw=document.documentElement.clientWidth,vh=innerHeight,low=vh<=500&&vw>vh,narrow=!low&&(vw<=760||(vh>vw&&vw<=1100)); // low: a phone on its side

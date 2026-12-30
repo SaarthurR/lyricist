@@ -2,13 +2,8 @@
  * beat follower (GlowMotion.swift) and settings, ported to the web. The glow comes from AppleIntelligenceGlowEffect
  * (MIT, Jacob Mobin) and the background from RandomPathAnimation (Alexey Vorobyov): see licenses/.
  * The words come from LRCLIB while the page runs, like in the app. */
-const ALBUMS={
-  nitrous:{name:"NITROUS",page:"https://music.apple.com/us/album/nitrous/6844289979",songs:[["CENTERSTAGE (feat. Roy Blair)",135],["VOGUE (feat. Tame Impala & FKA Twigs)",188],["$100,000,000",147],["NEW LIFE (feat. ye.)",232],["MSG (feat. SZA)",160],["Are You In Love?",191],["DONCHELLA",172],["Headache",129],["Crème Brûlée (feat. YoungBoy Never Broke Again)",146],["Party With The Boys",155],["2 MUCH $ (feat. THE-DREAM)",186],["SURREAL (feat. SAILORR)",146],["Company Pt. 4 (feat. USHER)",151],["Let's Get Back",126],["War Hero",158],["Leave This Moment (feat. Malcolm Todd)",165]]},
-  hardstone:{name:"HARDSTONE PSYCHO",page:"https://music.apple.com/us/album/hardstone-psycho/1754428698",songs:[["KRYPTONITE",182],["TORE UP",127],["BROTHER STONE (FEAT. KODAK BLACK)",203],["ATTITUDE (FEAT. CHARLIE WILSON & CASH COBAIN)",161],["BANDIT",148],["GLOCK",229],["ICE AGE (FEAT. TRAVIS SCOTT)",218],["4X4",203],["PURPLE RAIN (FEAT. FUTURE & METRO BOOMIN)",208],["NEW DROP",217],["BACKSTREETS (FEAT. TEEZO TOUCHDOWN)",198],["DEEP IN THE WATER",170],["INSIDE (FEAT. TRAVIS SCOTT)",250],["5 TO 10",194],["LAST LAUGH",241],["HARDSTONE NATIONAL ANTHEM",161],["ROCKSTAR GIRL",178],["LOVE IS A DRUG",188],["DONNY DARKO (FEAT. LIL UZI VERT)",117],["GEEKED UP (FEAT. YEAT)",158]]},
-  sos:{name:"SOS",page:"https://music.apple.com/us/album/sos/1658650093",songs:[["SOS",118],["Kill Bill",154],["Seek & Destroy",204],["Low",181],["Love Language",184],["Blind",151],["Used (feat. Don Toliver)",147],["Snooze",202],["Notice Me",161],["Gone Girl",244],["Smoking on my Ex Pack",84],["Ghost in the Machine (feat. Phoebe Bridgers)",219],["F2F",185],["Nobody Gets Me",181],["Conceited",151],["Special",159],["Too Late",164],["Far",181],["Shirt",182],["Open Arms (feat. Travis Scott)",240],["I Hate U",174],["Good Days",278],["Forgiveless (feat. Ol' Dirty Bastard)",142]]},
-};
 const SONGS=[{
-  name:"War Hero",artist:"Don Toliver",cover:"cover.jpg",album:ALBUMS.nitrous,
+  name:"War Hero",artist:"Don Toliver",cover:"cover.jpg",
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1a/95/19/1a9519ee-ec6f-2088-6fe6-72e0222425f8/mzaf_777088622828087552.plus.aac.p.m4a",  // empty = silent, no Sound button
   page:"https://music.apple.com/us/album/war-hero/6844289979?i=6844290383",
   words:"https://lrclib.net/api/get/41963218",
@@ -21,7 +16,7 @@ const SONGS=[{
   colors:[0xb3a6a4,0x7c7a70,0x43403f,0x8e8a85,0x5d5452],glow:[0xfffcfb,0xedebea,0xdbd9d8,0xcccac9],
   paper:"#f4f4f3",  // the page around the app
 },{
-  name:"DEEP IN THE WATER",artist:"Don Toliver",cover:"deep-in-the-water.jpg",album:ALBUMS.hardstone,
+  name:"DEEP IN THE WATER",artist:"Don Toliver",cover:"deep-in-the-water.jpg",
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a3/e6/2a/a3e62a65-1bb5-b532-0282-efe810eec627/mzaf_2654581955484214953.plus.aac.p.m4a",
   page:"https://music.apple.com/us/album/deep-in-the-water/1754428698?i=1754430017",
   words:"https://lrclib.net/api/get/9922679",
@@ -32,7 +27,7 @@ const SONGS=[{
   colors:[0xa37a2d,0x235b63,0xa6b2b9,0x8b9b9b,0x6c8686,0x507679,0x003947,0x081819],glow:[0x0e2f3b,0x5b7478,0x565137,0xa07b41],
   paper:"#d3e4e7",
 },{
-  name:"BANDIT",artist:"Don Toliver",cover:"bandit.jpg",album:ALBUMS.hardstone,
+  name:"BANDIT",artist:"Don Toliver",cover:"bandit.jpg",
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ff/d0/f2/ffd0f28b-7ac2-39d4-80a4-1d837b786f43/mzaf_2623561114685478443.plus.aac.p.m4a",
   page:"https://music.apple.com/us/album/bandit/1754428698?i=1754429229",
   words:"https://lrclib.net/api/get/6307999",
@@ -43,7 +38,7 @@ const SONGS=[{
   colors:[0x6f4415,0x231600,0xc4b9a8,0xae9d8b,0x976d42,0x835c30,0x7a2e00,0x512c00],glow:[0x7a583b,0x9d7a5a,0x5f1a07,0xf7ecde],
   paper:"#f0dfcb",
 },{
-  name:"Kill Bill",artist:"SZA",cover:"sos.jpg",album:ALBUMS.sos,video:"sos.mp4",
+  name:"Kill Bill",artist:"SZA",cover:"sos.jpg",video:"sos.mp4",
   sound:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b7/53/eb/b753ebcf-0425-c27e-f008-69ad8708fd1a/mzaf_10828589607655945282.plus.aac.p.m4a",
   page:"https://music.apple.com/us/album/kill-bill/1658650093?i=1658650488",
   words:"https://lrclib.net/api/get/7233154",
@@ -148,7 +143,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const LOUD=icon('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),MUTE=icon('<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>');
   const MELT=icon('<filter id=melt x=-50% y=-50% width=200% height=200% color-interpolation-filters=sRGB><feGaussianBlur/><feColorMatrix/></filter><path/>'),NEXT='<path d="M2.52 6.65v10.7L11.85 12zM13.85 6.65v10.7L23.17 12z"/>',ROUND='<path d="M10.9 4.58A8 8 0 1 0 16.8 6.1"/><path d="M11 2.7v4l3.1-2z" fill="currentColor" stroke-width="1.2"/>',flip=d=>`<g transform="matrix(-1 0 0 1 24 0)">${d}</g>`,FIFTEEN='<text x="11.92" y="15.35">15</text>';
   const key=(name,cls,d,move="")=>`<button class="ctl ${cls}" aria-label="${name}" data-tip="${name}" data-move="${move}">${d}</button>`;
-  const song=make(`<div class=song><div class=side><div class=cover><i><a class=face target=_blank rel=noopener draggable=false data-tip="Open in Apple Music" data-at=inside></a><div class="face back" inert></div></i><span class=swipe aria-hidden=true>Swipe to see the album</span></div><div class=name></div><div class=artist></div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=ends><button class="ctl shuffle" aria-label=Shuffle data-tip=Shuffle aria-pressed=false>${icon('<path d="M3 7h3.2c5 0 6.3 10 11.3 10H21M3 17h3.2c1.9 0 3.2-1.4 4.2-3.2M13.3 10.2C14.3 8.4 15.6 7 17.5 7H21M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/>')}</button><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div><div class="hold volume"><button class=ctl aria-label=Mute></button><div class="tray up"><div><input type=range min=0 max=1 step=.01 aria-label=Volume></div></div></div></div></div></div></div><div class=words></div></div>`,stage);
+  const song=make(`<div class=song><div class=side><div class=cover><i><a class=face target=_blank rel=noopener draggable=false data-tip="Open in Apple Music" data-at=inside></a></i></div><div class=name></div><div class=artist></div><div class=controls><div><div class="slide time"><input class=seek type=range min=0 max=30 step=.01 value=0 aria-label=Position><i></i></div><div class=times><span></span><span></span></div><div class=ends><button class="ctl shuffle" aria-label=Shuffle data-tip=Shuffle aria-pressed=false>${icon('<path d="M3 7h3.2c5 0 6.3 10 11.3 10H21M3 17h3.2c1.9 0 3.2-1.4 4.2-3.2M13.3 10.2C14.3 8.4 15.6 7 17.5 7H21M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/>')}</button><div class=keys>${key("Previous","skip",icon(flip(NEXT)),"translateX(-9px)")}${key("Back 15 seconds","jump",icon(`<g>${flip(ROUND)}</g>`+FIFTEEN),"rotate(-360deg)")}<button class="ctl play">${MELT}</button>${key("Forward 15 seconds","jump",icon(`<g>${ROUND}</g>`+FIFTEEN),"rotate(360deg)")}${key("Next","skip",icon(NEXT),"translateX(9px)")}</div><div class="hold volume"><button class=ctl aria-label=Mute></button><div class="tray up"><div><input type=range min=0 max=1 step=.01 aria-label=Volume></div></div></div></div></div></div></div><div class=words></div></div>`,stage);
   const corner=make(`<div class=corner><button class=sound></button><div class="hold views"><button class=ctl></button><div class="tray down"><i></i>${Object.entries(VIEWS).map(([v,[name,d]])=>`<button data-view=${v} aria-label="${name}" data-tip="${name}" data-at=beside>${icon(d)}</button>`).join("")}</div></div><button class=ctl aria-label=Settings data-tip=Settings>${icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>')}</button></div>`,stage);
   const[soundButton,views,gear]=corner.children,playButton=song.querySelector(".play"),bar=song.querySelector(".seek"),times=song.querySelectorAll(".times span");
 
@@ -370,77 +365,17 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     peek.textContent=clock(k*track.length);peek.style.left=b.left+k*b.width-m.left-peek.offsetWidth/2+"px";peek.style.top=b.top-m.top-22+"px";peek.classList.add("on")});
   for(const n of["pointerleave","pointerdown"])bar.addEventListener(n,noPeek);
 
-  const cover=song.querySelector(".cover"),card=cover.firstChild,[art,rear]=card.children,lean=[0,0],leaning=[0,0];let aim=null;
+  const cover=song.querySelector(".cover"),card=cover.firstChild,art=card.firstChild,lean=[0,0],leaning=[0,0];let aim=null;
   if(!still){
     cover.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;const b=cover.getBoundingClientRect(),at=(p,from)=>Math.max(-1,Math.min(1,(p-from)/b.width*2-1));aim=[at(e.clientX,b.left),at(e.clientY,b.top)]});
     cover.addEventListener("pointerleave",()=>{aim=null});
   }
-  let angle=0,spin=0,goal=0,spring=[.7,.8],grab=null,most=7,isBack=false;  // CoverCard.swift: a swipe or a drag turns it over
-  const facing=a=>Math.round(a/180)%2!==0;
-  const turnTo=(to,s=[.7,.8])=>{goal=to;spring=s},face=(yes,s)=>{if(facing(goal)!==yes)turnTo(goal+(yes?180:-180),s)};
-  const hold=()=>{lesson=null;learned=true;if(!grab){const from=Math.round(angle/180)*180;grab={from,x:(angle-from)/180*cover.offsetWidth,v:0}}};  // caught half way, it goes on from there
-  const pullCard=(dx,ms)=>{grab.x+=dx;grab.v=grab.v*.6+dx/Math.max(ms,1)*.4;angle=grab.from+Math.max(-180,Math.min(180,grab.x/cover.offsetWidth*180))};
-  const release=()=>{if(!grab)return;const{from,x,v}=grab,far=x+v*180;grab=null;turnTo(Math.abs(far)>cover.offsetWidth*.35?from+(far>0?180:-180):from)};
-  let wheeled=-1e4,coasting=false,down=null,dropped=false,fast=0,falling=0,rising=0,step=0;  // a browser doesn't say when the fingers lift: the trackpad's coasting only ever slows down
-  cover.addEventListener("wheel",e=>{
-    const n=performance.now(),gap=n-wheeled,side=Math.abs(e.deltaX)>Math.abs(e.deltaY);dx=e.deltaX,was=step;step=dx||was;rising=dx*was>0&&Math.abs(dx)>Math.abs(was)?rising+1:0;
-    if(gap>160||dx*was<0||rising>2||Math.abs(dx)>Math.abs(was)*1.6+6||(!side&&Math.abs(e.deltaY)>4))coasting=false;
-    if(gap>160||dx*was<0||!grab)fast=falling=0;
-    if(!side&&!grab&&!coasting)return;
-    e.preventDefault();e.stopPropagation();wheeled=n;if(coasting)return;
-    fast=Math.max(fast,Math.abs(dx));falling=Math.abs(dx)<Math.abs(was)?falling+1:Math.abs(dx)>Math.abs(was)?0:falling;
-    hold();pullCard(-dx*1.4,Math.min(gap,40));if(Math.abs(grab.x)>cover.offsetWidth*.7||(fast>8&&falling>3)){coasting=true;release()}
-  },{passive:false});
-  cover.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,at:e.timeStamp};dropped=false});
-  cover.addEventListener("pointermove",e=>{
-    if(!down||!e.buttons)return;const dx=e.clientX-down.x;
-    if(!dropped){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(e.clientY-down.y))return;dropped=true;cover.setPointerCapture(e.pointerId);hold()}
-    if(grab)pullCard(dx,e.timeStamp-down.at);down={x:e.clientX,y:down.y,at:e.timeStamp};
-  });
-  for(const n of["pointerup","pointercancel"])cover.addEventListener(n,()=>{if(dropped)release();down=null});
-  cover.addEventListener("click",e=>{if(dropped){e.preventDefault();e.stopPropagation();dropped=false}},true);
-  cover.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();lesson=null;learned=true;turnTo(goal+(e.key==="ArrowRight"?180:-180))}});
-  let lesson=null,learned=false;const swipeWords=cover.querySelector(".swipe");
-  function teach(n){
-    if(lesson===null)return swipeWords.classList.remove("on");
-    const t=(n-lesson)/1000;swipeWords.classList.toggle("on",t>1.6&&t<7.5);
-    if(t>2.4&&t<5.4)face(true,[1.1,.9]);else if(t>=5.4){face(false,[1.1,.9]);if(t>7.5)lesson=null}
-  }
-  const softened={};  // SoftCover in CoverCard.swift: blurred once, small, not again for every frame of a turn or a scroll
-  const softCover=src=>softened[src]??=(async()=>{
-    const image=new Image(),n=64,wide=16,c=document.createElement("canvas"),g=c.getContext("2d");image.src=src;await image.decode();c.width=c.height=n;g.drawImage(image,0,0,n,n);
-    const data=g.getImageData(0,0,n,n),weights=Array.from({length:2*wide+1},(_,i)=>Math.exp(-((i-wide)**2)/125)),all=weights.reduce((a,b)=>a+b),clamp=v=>Math.max(0,Math.min(n-1,v));
-    let from=Float32Array.from(data.data);
-    for(const[dx,dy]of[[1,0],[0,1]]){const to=new Float32Array(from.length);for(let y=0;y<n;y++)for(let x=0;x<n;x++)for(let i=0;i<=2*wide;i++){const k=(clamp(y+dy*(i-wide))*n+clamp(x+dx*(i-wide)))*4,o=(y*n+x)*4;for(let j=0;j<4;j++)to[o+j]+=from[k+j]*weights[i]/all}from=to}
-    for(let o=0;o<from.length;o+=4){const grey=.213*from[o]+.715*from[o+1]+.072*from[o+2];for(let j=0;j<3;j++)data.data[o+j]=(grey+(from[o+j]-grey)*1.35)*.58;data.data[o+3]=255}
-    g.putImageData(data,0,0);return c.toDataURL()})();
-  let album=null,listed=null,leftAt=0;
-  function writeAlbum(){
-    if(album!==track.album){
-      album=track.album;const min=Math.round(album.songs.reduce((s,x)=>s+x[1],0)/60);
-      rear.innerHTML=`<b></b><div class=songs tabindex=-1><a class=album href="${album.page}" target=_blank rel=noopener draggable=false><span data-tip="Open in Apple Music"><strong>${album.name}</strong><small>${album.songs.length} songs, ${min} min</small></span></a>${album.songs.map(([name,s])=>{const[,title,rest]=name.match(/^(.+?)(\s+\(.*)?$/);return`<button><span>${title}</span><small>${rest?.trim()??""}</small><time>${clock(s)}</time></button>`}).join("")}</div>`;
-      [...rear.querySelectorAll("button")].forEach((b,i)=>{const s=SONGS.find(s=>s.album===album&&s.name===album.songs[i][0]);b.onclick=()=>{if(!s)return visit(album.page);load(s);start()}});
-    }
-    const{cover}=track;softCover(cover).then(soft=>{if(track.cover===cover)rear.firstChild.style.backgroundImage=`url(${soft})`});
-    const rows=[...rear.querySelectorAll("button")],at=album.songs.findIndex(x=>x[0]===track.name);
-    rows.forEach((b,i)=>{b.classList.toggle("on",i===at);b.style.setProperty("--f",Math.min(1,Math.abs(i-at)/6))});listed=rows[at];center();
-  }
-  const visit=url=>window.open(url,"_blank","noopener");
-  function center(){const box=rear.querySelector(".songs");if(box&&listed)box.scrollTo({top:listed.offsetTop+listed.offsetHeight/2-box.clientHeight/2,behavior:still?"auto":"smooth"})}
-  rear.addEventListener("pointerleave",()=>{leftAt=performance.now()});rear.addEventListener("pointerenter",()=>{leftAt=0});
-  function tilt(dt,n){
-    teach(n);if(leftAt&&n-leftAt>1500){leftAt=0;center()}
-    if(grab&&!(down&&dropped)&&n-wheeled>90)release();
-    if(still&&!grab)angle=goal;
-    else if(!grab&&(angle!==goal||spin)){const w=2*Math.PI/spring[0];for(let t=dt;t>0;t-=.004){const s=Math.min(t,.004);spin+=(w*w*(goal-angle)-2*spring[1]*w*spin)*s;angle+=spin*s}if(Math.abs(goal-angle)<.05&&Math.abs(spin)<.5){angle=goal;spin=0}}else spin=0;
-    const over=facing(angle);if(over!==isBack){isBack=over;art.inert=over;rear.inert=!over;card.classList.toggle("turned",over)}
-    if(!aim&&!card.style.transform&&!angle)return;
-    most+=((isBack?1.5:7)-most)*(1-Math.exp(-dt/.15));
+  function tilt(dt){
+    if(!aim&&!card.style.transform)return;
     const w=2*Math.PI/(aim?.35:.6),z=aim?.8:.7,to=aim??[0,0];
     for(let t=dt;t>0;t-=.004){const s=Math.min(t,.004);for(const i of[0,1]){leaning[i]+=(w*w*(to[i]-lean[i])-2*z*w*leaning[i])*s;lean[i]+=leaning[i]*s}}
     const flat=!aim&&[...lean,...leaning].every(v=>Math.abs(v)<.001);if(flat){lean.fill(0);leaning.fill(0)}
-    const edge=Math.abs(Math.sin(angle*Math.PI/180));for(const f of[art,rear])f.style.setProperty("--edge",edge.toFixed(3));
-    card.style.transform=flat&&!(angle%360)?"":`perspective(${2*cover.offsetWidth}px) rotateY(${lean[0]*most}deg) rotateX(${-lean[1]*most}deg) scale(${1-.1*edge}) rotateY(${angle}deg)`;
+    card.style.transform=flat?"":`perspective(${2*cover.offsetWidth}px) rotateY(${lean[0]*7}deg) rotateX(${-lean[1]*7}deg)`;
   }
 
   // Two seconds without the pointer (three in the app) and the controls leave, but not before the sound has been found.
@@ -471,7 +406,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   let last=performance.now(),on=0,frame=0,calm=false,turn=0,share=only(look.style),ambient=0,speed=1,flowT=20;
   function tick(n){
     requestAnimationFrame(tick);
-    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);mingle(dt);pour(dt);tilt(dt,n);share=crossfade(share,look.style,dt);
+    const dt=Math.min(.1,Math.max(0,(n-last)/1000));last=n;glide(dt);mingle(dt);pour(dt);tilt(dt);share=crossfade(share,look.style,dt);
     const slow=still?1:1-Math.exp(-dt/.3);const calms=look.way==="ambient";ambient=mix(ambient,+calms,slow);if(!calms){swells=mix(swells,+(look.way!=="beat"),slow);flows=mix(flows,+(look.way==="flow"),slow)}speed=mix(speed,still?+!calms:look.speed,slow);const goes=playing||calms;pace+=(+goes-pace)*(1-Math.exp(-dt/.3));const step=goes||pace>.004?dt*pace:0;flowT+=step*speed;if(playing&&!held&&time()>=track.length-CROSS)skip(1);const t=time(),b=Math.min(track.beat.length-1,Math.floor(t*30));
     if(playing){kicked=track.beat[b]/255;swelled=track.swell[b]/255}
     const kick=REST+(1-REST)*hear(kicked,eased.react,eased.snap,step),size=HUSH+(1-HUSH)*swelled,heard=mix(kick,size,swells),beat=mix(heard,breath(flowT),ambient),music=mix(eased.react,.45+.55*eased.react,swells);
@@ -480,7 +415,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     const goal=target(),p=Math.max(0,Math.min(1,(n-began)/1000/over)),k=over===NEW?p*p*(3-2*p):1-(1-p)**2;shown={back:ease(before.back,goal.back,k),col:ease(before.col,goal.col,k)};
     const v={t:flowT,halo:ambient*.5,flows:flows*(1-ambient),trail:trail(heard,step),at:spots,...shown};
     if(!calm||turn++%2)draw({...v,...eased,react:mix(music,CALM,ambient),beat,on:still?1:on,share});
-    sing(t);showTime(t,dt);singPicture(n);{const rests=playing&&!open&&(sounded>0||gone)&&lesson===null&&!grab&&n-moved>2000;if(rests&&!stage.classList.contains("rest"))face(false,[.95,.9]);stage.classList.toggle("rest",rests)}
+    sing(t);showTime(t,dt);singPicture(n);stage.classList.toggle("rest",playing&&!open&&(sounded>0||gone)&&n-moved>2000)
     if(open&&frame++%2===0&&drawWay){
       const kick=hearTile(Math.exp(-3.2*(n/1000*1.2%1)),.4,.15,dt*2),size=HUSH+(1-HUSH)*pretend(n/1000),past=trailTile(size,dt*2),rest=breath(flowT);
       wayPictures.forEach((c,i)=>{drawWay({...v,tile:1,amount:.75,reach:.7,beat:[size,kick,size,rest][i],react:i<3?1:CALM,on:1,flows:+(i===2),trail:past,halo:i===3?.5:0,share:only(look.style)});c.drawImage(wayPicture,0,0)});
@@ -503,12 +438,12 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
       fade(make(`<span>${track[key]}</span>`,el),1,350,()=>{});
     }
     panel.querySelector('[data-v="-1"] i').style.background=`linear-gradient(135deg,${track.colors.slice(0,3).map(n=>css(rgb(n)))})`;
-    writeAlbum();if(track.silent)track.ask();showWords();apply();onSong?.(track);
+    if(track.silent)track.ask();showWords();apply();onSong?.(track);
   }
   function skip(by){const step=mixed&&by>0?1+Math.floor(Math.random()*(SONGS.length-1)):by;load(SONGS[(SONGS.indexOf(track)+step+SONGS.length)%SONGS.length]);start()}
   load(track);for(const s of SONGS)new Image().src=s.cover;
   buttons();if(playing)audio.play().catch(()=>{});requestAnimationFrame(tick);
-  return{look,time,teach(){if(!learned&&!still){learned=true;lesson=performance.now()}},get open(){return open},calm(yes){calm=yes},resize(w,h,n,room,low){
+  return{look,time,get open(){return open},calm(yes){calm=yes},resize(w,h,n,room,low){
     W=w;H=h;stage.style.height=h+"px";const cw=Math.round(w),ch=Math.round(h);if(canvas.width!==cw)canvas.width=cw;if(canvas.height!==ch)canvas.height=ch;
     const out=n||low;if(out!==(narrow||short))(out?stage.parentElement:stage).append(panel);
     narrow=n;short=low;
