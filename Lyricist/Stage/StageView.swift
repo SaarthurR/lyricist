@@ -21,7 +21,6 @@ struct StageView: View {
 
     /// Dusk: shown until the first cover loads.
     static let restingColors = [0x20304F, 0x8E3B2E, 0xC77B3B, 0x2B1B33, 0x3C5C86].map(Color.init(rgb:))
-    private static let settingsWidth: CGFloat = 348
 
     private var colors: [Color] { look.background == BackgroundColor.album ? now.albumColors : BackgroundColor.shades(of: look.background) }
     private var isReady: Bool { now.link == .ready && look.glowAsked && now.song != nil }
@@ -34,7 +33,7 @@ struct StageView: View {
     var body: some View {
         GeometryReader { geo in
             let docked = settingsIn && geo.size.width > 980
-            let size = CGSize(width: geo.size.width - (docked ? Self.settingsWidth : 0), height: geo.size.height)
+            let size = CGSize(width: geo.size.width - (docked ? PanelSize(window: geo.size).width + 16 : 0), height: geo.size.height)
             ZStack {
                 if firstRun != .over { welcome(in: size).transition(.opacity) } else if isWelcoming && !isChecking { NothingPlaying(size: size).transition(.opacity) }
                 if !isWelcoming {
@@ -81,14 +80,19 @@ struct StageView: View {
         .animation(.easeInOut(duration: 0.4), value: look.glowOn)
         .background { if firstRun == .over { AskClock(mayAsk: !settingsOpen && isReady && !isCovered && !now.showsSongs) { asking = $0 } } }
         .onChange(of: look.coverMoves) { Task { await now.updateMovingCover() } }
-        .overlay(alignment: .topTrailing) {  // above the glow, so a bright one can't wash out the settings
-            if settingsBuilt {
-                SettingsPanel(albumColors: now.albumColors) { settingsOpen = false }
-                    .frame(width: Self.settingsWidth - 16)
-                    .padding(16)
-                    .opacity(settingsIn ? 1 : 0).offset(x: settingsIn ? 0 : 24)
-                    .allowsHitTesting(settingsIn).accessibilityHidden(!settingsIn)
-                    .onAppear { afterMenu { afterMenu { slideSettings(in: settingsOpen) } } }  // two turns of the run loop: drawn once by then
+        .overlay {  // above the glow, so a bright one can't wash out the settings
+            GeometryReader { geo in
+                let panel = PanelSize(window: geo.size)
+                if settingsBuilt {
+                    SettingsPanel(albumColors: now.albumColors) { settingsOpen = false }
+                        .frame(width: panel.width)
+                        .environment(\.panelSize, panel)
+                        .padding(16)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .opacity(settingsIn ? 1 : 0).offset(x: settingsIn ? 0 : 24)
+                        .allowsHitTesting(settingsIn).accessibilityHidden(!settingsIn)
+                        .onAppear { afterMenu { afterMenu { slideSettings(in: settingsOpen) } } }  // two turns of the run loop: drawn once by then
+                }
             }
         }
         .onChange(of: settingsOpen, initial: true) {

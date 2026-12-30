@@ -37,7 +37,7 @@ struct Look: DynamicProperty {
     @AppStorage("glowAsked") var glowAsked = false
     @AppStorage("glowAmbient") var glowAmbient = false  // the picked style over a soft halo, moving by itself instead of with the music
     @AppStorage("glowFollows") var glowFollows = GlowMove.breathe
-    @AppStorage("glowDrift") var glowDrift = 1.2  // how fast Ambient moves, 0 = still
+    @AppStorage("glowDrift") var glowDrift = 2.4  // how fast Ambient moves, 0 = still
     @AppStorage("glowSpeed") var glowSpeed = 1.9
     @AppStorage("glowStyle") var glowStyle = GlowStyle.wave
     @AppStorage("glowAmount") var glowAmount = 0.49
@@ -45,6 +45,7 @@ struct Look: DynamicProperty {
     @AppStorage("glowReaction") var glowReaction = 0.11
     @AppStorage("glowSnap") var glowSnap = 0.635  // how fast the glow lets go after a hit; past this it turns into a spike (GlowMotion.spikesFrom)
 
+    @AppStorage("resets") var resets = 0  // counts resets and undos: the sliders glide on those, and follow the hand otherwise
     @AppStorage("newsSeen") var newsSeen = 0  // the build whose new features were shown last, -1 = came in through the first run
     @AppStorage("turnHints") var turnHints = 0  // how often the cover showed that it turns; turning it once is enough
 
@@ -74,63 +75,28 @@ struct Look: DynamicProperty {
     }
 
     @MainActor static func reset() {  // the glow stays on or off: that is a permission, not a taste
-        gliding?.finish()
         let store = UserDefaults.standard, before = Look().values
         for key in before.keys { store.removeObject(forKey: key) }
         let standard = Look().values
         if !NSDictionary(dictionary: before).isEqual(to: standard) { store.set(before, forKey: kept) }  // a second reset must not lose what the first one kept
         store.set(standard, forKey: fresh)
-        glide(from: before, to: standard)
+        put(standard)
     }
 
     @MainActor static var offersUndo: Bool {  // until something is changed after the reset, also when the settings or the app were closed
         guard UserDefaults.standard.dictionary(forKey: kept) != nil, let standard = UserDefaults.standard.dictionary(forKey: fresh) else { return false }
-        return gliding?.isRunning == true || NSDictionary(dictionary: Look().values).isEqual(to: standard)
+        return NSDictionary(dictionary: Look().values).isEqual(to: standard)
     }
     @MainActor static func undoReset() {
-        gliding?.finish()
         guard let saved = UserDefaults.standard.dictionary(forKey: kept) else { return }
         UserDefaults.standard.removeObject(forKey: kept)
-        let before = Look().values
-        glide(from: before, to: before.merging(saved) { $1 })
+        put(Look().values.merging(saved) { $1 })
     }
 
     private static let kept = "beforeReset", fresh = "afterReset"
-    @MainActor private static var gliding: Glide?
-    @MainActor private static func glide(from before: [String: Any], to after: [String: Any]) {
-        let store = UserDefaults.standard, sliders = ["glowAmount", "glowReach", "glowReaction", "glowSnap", "glowSpeed", "glowDrift"]
-        for (key, value) in after { store.set(sliders.contains(key) ? before[key] : value, forKey: key) }
-        gliding = Glide(seconds: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.7) { part in
-            for key in sliders {
-                guard let from = before[key] as? Double, let to = after[key] as? Double else { continue }
-                store.set(part == 1 ? to : from + (to - from) * part, forKey: key)
-            }
-        }
-    }
-}
-
-@MainActor private final class Glide {
-    private let move: (Double) -> Void
-    private var running: Task<Void, Never>?
-
-    init(seconds: Double, move: @escaping (Double) -> Void) {
-        self.move = move
-        let start = Date.now
-        running = Task {
-            while !Task.isCancelled {
-                let t = seconds > 0 ? min(1, Date.now.timeIntervalSince(start) / seconds) : 1
-                move(t == 1 ? 1 : 1 - pow(1 - t, 4))
-                if t == 1 { running = nil; return }
-                try? await Task.sleep(for: .milliseconds(8))
-            }
-        }
-    }
-
-    var isRunning: Bool { running != nil }
-    func finish() {
-        guard let running else { return }
-        running.cancel()
-        self.running = nil
-        move(1)
+    @MainActor private static func put(_ values: [String: Any]) {  // once, not in steps: every write redraws the whole window, and that swallowed the button's morph
+        let store = UserDefaults.standard
+        for (key, value) in values { store.set(value, forKey: key) }
+        store.set(store.integer(forKey: "resets") + 1, forKey: "resets")
     }
 }

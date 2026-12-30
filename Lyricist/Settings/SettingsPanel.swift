@@ -1,37 +1,60 @@
 import SwiftUI
 
+struct PanelSize: Equatable {
+    static let base: CGFloat = 332
+    var scale: CGFloat = 1, air: CGFloat = 0
+
+    init() {}
+    init(window: CGSize) {
+        let spare = max(0, window.height - 923)  // a 13 inch Mac in full screen: up to there nothing grows
+        scale = 1 + max(0, min(spare / 1000, (window.width - 1470) / 2800, 0.35))
+        air = max(0, min(spare, window.height - 32 - 768 * scale)) / 21  // 768: the panel with every slider out; 21: its gaps, those between sections count twice
+    }
+
+    var width: CGFloat { Self.base * scale }
+    var controls: ControlSize { scale > 1.1 ? .regular : .small }
+    func callAsFunction(_ points: CGFloat) -> CGFloat { points * scale }
+    func gap(_ points: CGFloat, parts: CGFloat = 1) -> CGFloat { points * scale + air * parts }
+}
+
+extension EnvironmentValues { @Entry var panelSize = PanelSize() }
+
 /// Sits beside the song, so every change shows on the real thing at once.
 struct SettingsPanel: View {
     @Environment(NowPlaying.self) private var now
+    @Environment(\.panelSize) private var size
     let albumColors: [Color]
     let close: () -> Void
     private let look = Look()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var undoShown = Look.offersUndo ? 1.0 : 0
     @State private var playing: WordStyle?  // the tile under the pointer
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
+    private var columns: [GridItem] { Array(repeating: GridItem(.flexible(), spacing: size(10)), count: 3) }
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: size.gap(12, parts: 2)) {
                     HStack {
-                        Text("Settings").font(.system(size: 20, weight: .bold))
+                        Text("Settings").font(.system(size: size(20), weight: .bold))
                         Spacer(minLength: 0)
                         Button {
                             Look.offersUndo ? Look.undoReset() : Look.reset()
                         } label: {
-                            MorphingButtonText(long: "Reset to defaults", short: "Undo", progress: Look.offersUndo ? 1 : 0)
-                            .font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28)
+                            MorphingButtonText(long: "Reset to defaults", short: "Undo", progress: undoShown)
+                            .font(.system(size: size(12), weight: .medium)).padding(.horizontal, size(12)).frame(height: size(28))
                             .quietFill(.capsule).clipShape(.capsule)
                         }
                         .buttonStyle(Press())
                         Button(action: close) {
-                            Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).frame(width: 28, height: 28)
+                            Image(systemName: "xmark").font(.system(size: size(12), weight: .bold)).frame(width: size(28), height: size(28))
                                 .quietFill(.circle)
                         }
                         .buttonStyle(Press()).keyboardShortcut(.cancelAction).accessibilityLabel("Close settings").tip("Close")
                     }
-                    .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.55), value: Look.offersUndo)
+                    .onChange(of: Look.offersUndo) { _, offers in
+                        afterMenu { withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.55)) { undoShown = offers ? 1 : 0 } }  // a turn later: in the same one as the settings it jumped
+                    }
                     lyrics
                         .allowsHitTesting(!now.lacksLyrics).disabled(now.lacksLyrics).opacity(now.lacksLyrics ? 0.35 : 1)
                         .overlay { if now.lacksLyrics { Color.clear.contentShape(.rect).tip("No lyrics for this song", .beside) } }
@@ -40,7 +63,7 @@ struct SettingsPanel: View {
                     header("Live covers", isOn: look.$coverMoves, tip: "Some albums have a cover that moves")
                     glow
                 }
-                .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 12)
+                .padding(.horizontal, size(20)).padding(.top, size(14)).padding(.bottom, size(12))
             }
             .scrollIndicators(.never)
             .scrollBounceBehavior(.basedOnSize)
@@ -55,7 +78,7 @@ struct SettingsPanel: View {
 
     private var lyrics: some View {
         section("Lyrics", isOn: look.$showLyrics) {
-            LazyVGrid(columns: columns, spacing: 10) {
+            LazyVGrid(columns: columns, spacing: size(10)) {
                 ForEach(WordStyle.allCases, id: \.self) { style in
                     Tile(name: style.name, isPicked: look.wordStyle == style) { look.wordStyle = style } picture: {
                         WordStylePicture(style: style, isPlaying: playing == style)
@@ -72,7 +95,7 @@ struct SettingsPanel: View {
 
     private var background: some View {
         section("Background") {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 5), spacing: 6) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 5), spacing: size.gap(6)) {
                 swatch("Album colors", BackgroundColor.album, albumColors)
                 ForEach(BackgroundColor.presets, id: \.rgb) { swatch($0.name, $0.rgb, BackgroundColor.shades(of: $0.rgb)) }
                 customSwatch
@@ -84,7 +107,7 @@ struct SettingsPanel: View {
     private var glow: some View {
         section("Glow", isOn: look.$glowOn) {
             group("Motion") {
-                HStack(spacing: 6) {
+                HStack(spacing: size(6)) {
                     ForEach(GlowMove.allCases, id: \.self) { move in
                         Tile(name: move.name, isPicked: look.glowMove == move, isNamedInside: true) { look.glowMove = move } picture: { glowPicture(look.glowStyle, move) }
                             .tip(move.tip)
@@ -93,7 +116,7 @@ struct SettingsPanel: View {
                 .modifier(PickRing(pick: look.glowMove))
             }
             group("Shape") {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: size(6)), count: 3), spacing: size.gap(6)) {
                     ForEach(GlowStyle.edges, id: \.self) { style in
                         Tile(name: style.name, isPicked: look.glowStyle == style, isNamedInside: true) { look.glowStyle = style } picture: { glowPicture(style, look.glowMove) }
                     }
@@ -105,7 +128,7 @@ struct SettingsPanel: View {
             slider("Speed", look.glowAmbient ? look.$glowDrift : look.$glowSpeed, 0...2.4, tip: "How fast the shape itself moves, with or without a beat")
             VStack(spacing: 0) {
                 slider("Sensitivity", look.$glowReaction, 0...1, tip: "How much it reacts to the music")
-                slider("Snap back", look.$glowSnap, 0...1, tip: "How fast it settles after a beat").padding(.top, 9)
+                slider("Snap back", look.$glowSnap, 0...1, tip: "How fast it settles after a beat").padding(.top, size.gap(9))
                     .modifier(Fold(isFolded: look.glowFollows != .beat))
             }
             .modifier(Fold(isFolded: look.glowAmbient))
@@ -133,37 +156,37 @@ struct SettingsPanel: View {
 
     private func header(_ name: String, isOn: Binding<Bool>?, tip: String? = nil) -> some View {
         HStack {
-            let title = Text(name).font(.system(size: 14, weight: .semibold))
+            let title = Text(name).font(.system(size: size(14), weight: .semibold))
             if let tip { title.contentShape(.rect).tip(tip, .beside) } else { title }
             Spacer()
             if let isOn {
-                Toggle(name, isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.small).tint(.green)
+                Toggle(name, isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(size.controls).tint(.green)
             }
         }
     }
 
     private var footer: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: size(8)) {
             OutsideButton(name: "Coffee", symbol: "cup.and.saucer", tip: "Buy me a coffee", place: .coffee)
             OutsideButton(name: "Star", symbol: "star", tip: "Star on GitHub", place: .star)
             OutsideButton(name: "Report", symbol: "exclamationmark.bubble", tip: "Report an issue", place: .issue)
         }
-        .padding(.horizontal, 16).padding(.bottom, 16)
+        .padding(.horizontal, size(16)).padding(.bottom, size(16))
     }
 
     private func section(_ name: String, isOn: Binding<Bool>? = nil, @ViewBuilder content: () -> some View) -> some View {
         let isOff = isOn?.wrappedValue == false
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: size.gap(10)) {
             header(name, isOn: isOn)
-            VStack(alignment: .leading, spacing: 9) { content() }
+            VStack(alignment: .leading, spacing: size.gap(9)) { content() }
                 .opacity(isOff ? 0.35 : 1)
                 .disabled(isOff)
         }
     }
 
     private func group(_ name: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(name).font(.system(size: 13)).opacity(0.75)
+        VStack(alignment: .leading, spacing: size(4)) {
+            Text(name).font(.system(size: size(13))).opacity(0.75)
             content()
         }
     }
@@ -178,12 +201,13 @@ struct SettingsPanel: View {
     private func slider(_ name: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, tip: String) -> some View {
         HStack {
             label(name, tip)
-            Slider(value: value, in: range).controlSize(.small).accessibilityLabel(name)
+            GlidingSlider(shown: value.wrappedValue, value: value, range: range).controlSize(size.controls).accessibilityLabel(name)
+                .animation(reduceMotion ? nil : .smooth(duration: 0.7), value: look.resets)
         }
     }
 
     private func label(_ name: String, _ tip: String) -> some View {
-        Text(name).font(.system(size: 13)).opacity(0.75).contentShape(.rect).tip(tip, .beside).frame(width: 76, alignment: .leading)
+        Text(name).font(.system(size: size(13))).opacity(0.75).contentShape(.rect).tip(tip, .beside).frame(width: size(76), alignment: .leading)
     }
 
     private func swatch(_ name: String, _ rgb: Int, _ colors: [Color]) -> some View {
@@ -199,16 +223,16 @@ struct SettingsPanel: View {
         } fill: {
             ZStack {
                 if isCustom { Color(rgb: look.background) } else { Color.white.opacity(0.12) }
-                Image(systemName: "plus").font(.system(size: 13, weight: .semibold))
+                Image(systemName: "plus").font(.system(size: size(13), weight: .semibold))
             }
         }
     }
 
     private func dot(_ name: String, isPicked: Bool, pick: @escaping () -> Void, @ViewBuilder fill: () -> some View) -> some View {
         Button(action: pick) {
-            fill().frame(width: 32, height: 32).clipShape(.circle)
+            fill().frame(width: size(32), height: size(32)).clipShape(.circle)
                 .overlay { Circle().strokeBorder(.white.opacity(0.16)) }
-                .padding(4)
+                .padding(size(4))
                 .overlay { Circle().strokeBorder(.white, lineWidth: 2).opacity(isPicked ? 1 : 0) }
                 .contentShape(.circle)
         }
@@ -219,18 +243,30 @@ struct SettingsPanel: View {
     }
 }
 
+private struct GlidingSlider: View, Animatable {  // the system's slider jumps to a new value
+    var shown: Double
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    nonisolated var animatableData: Double {
+        get { shown }
+        set { shown = newValue }
+    }
+    var body: some View { Slider(value: Binding { shown } set: { value = $0 }, in: range) }
+}
+
 private struct OutsideButton: View {
     let name, symbol, tip: String, place: Outside
+    @Environment(\.panelSize) private var size
     @State private var isOver = false
 
     var body: some View {
         Button(action: place.open) {
-            HStack(spacing: 6) {
-                Image(systemName: isOver ? symbol + ".fill" : symbol).contentTransition(.symbolEffect(.replace)).font(.system(size: 12, weight: .semibold)).frame(width: 18)
-                Text(name).font(.system(size: 12, weight: .medium))
+            HStack(spacing: size(6)) {
+                Image(systemName: isOver ? symbol + ".fill" : symbol).contentTransition(.symbolEffect(.replace)).font(.system(size: size(12), weight: .semibold)).frame(width: size(18))
+                Text(name).font(.system(size: size(12), weight: .medium))
             }
             .opacity(isOver ? 1 : 0.8)
-            .frame(maxWidth: .infinity).frame(height: 32)
+            .frame(maxWidth: .infinity).frame(height: size(32))
             .quietFill(.capsule)
         }
         .buttonStyle(Press(lift: 1.03))
@@ -259,6 +295,7 @@ struct Segments<Value: Hashable>: View {
     let name: String
     @Binding var pick: Value
     let options: [(String, Value)]
+    @Environment(\.panelSize) private var size
     @State private var hovered: Value?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -266,8 +303,8 @@ struct Segments<Value: Hashable>: View {
         HStack(spacing: 0) {
             ForEach(options, id: \.1) { title, value in
                 Button { pick = value } label: {
-                    Text(title).font(.system(size: 12, weight: pick == value ? .semibold : .regular)).lineLimit(1).fixedSize()
-                        .frame(maxWidth: .infinity).frame(height: 20).contentShape(.rect)
+                    Text(title).font(.system(size: size(12), weight: pick == value ? .semibold : .regular)).lineLimit(1).fixedSize()
+                        .frame(maxWidth: .infinity).frame(height: size(20)).contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .opacity(pick == value || hovered == value ? 1 : 0.7)
@@ -280,7 +317,7 @@ struct Segments<Value: Hashable>: View {
             GeometryReader { geo in
                 if let i = options.firstIndex(where: { $0.1 == pick }) {
                     let width = geo.size.width / Double(options.count)
-                    RoundedRectangle(cornerRadius: 6)
+                    RoundedRectangle(cornerRadius: size(6))
                         .fill(LinearGradient(colors: [.white.opacity(0.3), .white.opacity(0.18)], startPoint: .top, endPoint: .bottom))
                         .strokeBorder(LinearGradient(colors: [.white.opacity(0.5), .white.opacity(0.12)], startPoint: .top, endPoint: .bottom), lineWidth: 0.5)
                         .shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
@@ -290,13 +327,14 @@ struct Segments<Value: Hashable>: View {
             .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85), value: pick)
         }
         .padding(2)
-        .background(.white.opacity(0.1), in: .rect(cornerRadius: 8))
+        .background(.white.opacity(0.1), in: .rect(cornerRadius: size(8)))
         .accessibilityElement(children: .contain).accessibilityLabel(name)
     }
 }
 
 struct PickRing<Pick: Equatable>: ViewModifier {
     let pick: Pick
+    @Environment(\.panelSize) private var size
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
@@ -304,7 +342,7 @@ struct PickRing<Pick: Equatable>: ViewModifier {
             GeometryReader { geo in
                 if let picked {
                     let tile = geo[picked]
-                    RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2)
+                    RoundedRectangle(cornerRadius: size(12)).strokeBorder(.white, lineWidth: 2)
                         .frame(width: tile.width, height: tile.height).offset(x: tile.minX, y: tile.minY)
                 }
             }
@@ -326,17 +364,18 @@ struct Tile<Picture: View>: View {
     var isNamedInside = false
     let pick: () -> Void
     @ViewBuilder let picture: Picture
+    @Environment(\.panelSize) private var size
     @State private var isHovering = false
 
     var body: some View {
         Button(action: pick) {
-            VStack(spacing: 7) {
+            VStack(spacing: size(7)) {
                 picture
-                    .frame(maxWidth: .infinity).frame(height: isNamedInside ? 32 : 46)
+                    .frame(maxWidth: .infinity).frame(height: size(isNamedInside ? 32 : 46))
                     .overlay { if isNamedInside { label.shadow(color: .black.opacity(0.8), radius: 2.5) } }
-                    .clipShape(.rect(cornerRadius: 9))
-                    .padding(3)
-                    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2).opacity(isHovering && !isPicked ? 0.35 : 0) }
+                    .clipShape(.rect(cornerRadius: size(9)))
+                    .padding(size(3))
+                    .overlay { RoundedRectangle(cornerRadius: size(12)).strokeBorder(.white, lineWidth: 2).opacity(isHovering && !isPicked ? 0.35 : 0) }
                     .anchorPreference(key: PickRingKey.self, value: .bounds) { isPicked ? $0 : nil }
                 if !isNamedInside { label.opacity(isPicked || isHovering ? 1 : 0.7) }
             }
@@ -349,13 +388,14 @@ struct Tile<Picture: View>: View {
         .accessibilityAddTraits(isPicked ? .isSelected : [])
     }
 
-    private var label: some View { Text(name).font(.system(size: 12, weight: isPicked ? .semibold : .regular)) }
+    private var label: some View { Text(name).font(.system(size: size(12), weight: isPicked ? .semibold : .regular)) }
 }
 
 /// Two lines, both lit until the pointer is on them. Then they are sung in a loop, lit by the same code as the real lyrics.
 struct WordStylePicture: View {
     let style: WordStyle
     let isPlaying: Bool
+    @Environment(\.panelSize) private var size
     @State private var startedAt = Date.now
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private static let lines = ["Sing it to", "me again"]
@@ -366,7 +406,7 @@ struct WordStylePicture: View {
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(0..<2) { i in Text(text(i, at: t)) }
             }
-            .font(.system(size: 14, weight: .bold))
+            .font(.system(size: size(14), weight: .bold))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(.black.opacity(0.35))
