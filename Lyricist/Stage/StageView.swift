@@ -34,9 +34,33 @@ struct StageView: View {
     private var isWelcoming: Bool { !isReady || firstRun == .steps || firstRun == .pressed }
 
     private var isCovered: Bool { !news.isEmpty || asking != nil }
+    private var mayRest: Bool { !settingsOpen && !isWelcoming && !isCovered }
     private var isFree: Bool { isReady && !settingsOpen && !isCovered && firstRun == .over }  // only the song is there, so search and playlists may open
 
     var body: some View {
+        withSearch
+        .onChange(of: now.searching || now.showsPlaylists) { if $1, isFree { panelActivity = .now } else if $1 { (now.searching, now.showsPlaylists) = (false, false) } }  // P also works while the settings are open
+        .onChange(of: now.showsSongs) { now.searching = false }
+        .onChange(of: now.lines, initial: true) { if !now.lines.isEmpty { centered = now.lines } }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { note in
+            if let window = Self.window, note.object as? NSWindow === window { (now.searching, now.showsPlaylists) = (false, false) }
+        }
+        .onChange(of: isFree) { if !isFree { (now.searching, now.showsPlaylists) = (false, false) } }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { _ in withAnimation { isFullScreen = true } }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { _ in withAnimation { isFullScreen = false } }
+        .onAppear { isFullScreen = Self.window?.styleMask.contains(.fullScreen) == true }
+        .modifier(TipLayer())
+        .background { BackgroundView(colors: colors, duration: reduceMotion ? 0 : look.drift, pick: look.background, isMoving: now.isSeen && (now.isPlaying || now.song == nil), spots: $spots) }
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)) { note in
+            if let window = Self.window, note.object as? NSWindow === window { now.isSeen = window.occlusionState.contains(.visible) }
+        }
+        .task(id: mayRest) { await hideControlsWhenIdle(mayRest: mayRest) }
+        .task(id: now.artwork) { await readColors() }
+    }
+
+    private var pages: some View {
         GeometryReader { geo in
             let docked = settingsIn && geo.size.width > 980
             let panel = PanelSize(window: geo.size).width + 16, shelved = isFree && now.showsPlaylists && geo.size.width > 980
@@ -68,6 +92,10 @@ struct StageView: View {
             .animation(.easeInOut(duration: 0.8), value: asking)
             .animation(firstRun == .landing ? scroll : .easeInOut(duration: 1), value: isWelcoming)
         }
+    }
+
+    private var withHandlers: some View {
+        pages
         .onChange(of: firstRun == .pressed && isReady) { _, starts in if starts { land() } }
         .task(id: isReady && firstRun == .over && !settingsOpen) {
             guard isReady, firstRun == .over, !settingsOpen, (try? await Task.sleep(for: .seconds(look.newsSeen < 0 ? 3.5 : 1.5))) != nil else { return }
@@ -81,6 +109,10 @@ struct StageView: View {
             Button(look.showCover ? "Hide Cover" : "Show Cover") { afterMenu { look.showCover.toggle() } }
             Button("Settings…") { afterMenu { settingsOpen = true } }
         }
+    }
+
+    private var withSettings: some View {
+        withHandlers
         .overlay {
             if look.glowOn {
                 MusicGlowView(bundleID: now.isPlaying && !look.glowAmbient ? SpotifyPlayer.bundleID : nil, hasSong: now.song != nil, isSeen: now.isSeen, artwork: now.artwork, style: look.glowStyle,
@@ -113,6 +145,10 @@ struct StageView: View {
         .onChange(of: settingsOpen, initial: true) {
             if settingsOpen, !settingsBuilt { settingsBuilt = true } else { slideSettings(in: settingsOpen) }
         }
+    }
+
+    private var withSearch: some View {
+        withSettings
         .background {
             if isFree {
                 Button("Search") { now.searching = true }.keyboardShortcut("f").opacity(0).allowsHitTesting(false).accessibilityHidden(true)
@@ -144,25 +180,6 @@ struct StageView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: now.searching)
         .overlay { if let flight { FlyingCover(flight: flight) { land(flight) }.id(flight.id) } }
-        .onChange(of: now.searching || now.showsPlaylists) { if $1, isFree { panelActivity = .now } else if $1 { (now.searching, now.showsPlaylists) = (false, false) } }  // P also works while the settings are open
-        .onChange(of: now.showsSongs) { now.searching = false }
-        .onChange(of: now.lines, initial: true) { if !now.lines.isEmpty { centered = now.lines } }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { note in
-            if let window = Self.window, note.object as? NSWindow === window { (now.searching, now.showsPlaylists) = (false, false) }
-        }
-        .onChange(of: isFree) { if !isFree { (now.searching, now.showsPlaylists) = (false, false) } }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { _ in withAnimation { isFullScreen = true } }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { _ in withAnimation { isFullScreen = false } }
-        .onAppear { isFullScreen = Self.window?.styleMask.contains(.fullScreen) == true }
-        .modifier(TipLayer())
-        .background { BackgroundView(colors: colors, duration: reduceMotion ? 0 : look.drift, pick: look.background, isMoving: now.isSeen && (now.isPlaying || now.song == nil), spots: $spots) }
-        .ignoresSafeArea()
-        .preferredColorScheme(.dark)
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)) { note in
-            if let window = Self.window, note.object as? NSWindow === window { now.isSeen = window.occlusionState.contains(.visible) }
-        }
-        .task { await hideControlsWhenIdle() }
-        .task(id: now.artwork) { await readColors() }
     }
 
     private func welcome(in size: CGSize) -> some View {
@@ -281,7 +298,7 @@ struct StageView: View {
 
     /// Two seconds without the pointer, playing or paused, and the controls, the traffic lights and the cursor go.
     /// Polled, because the cover and the lyrics each eat their own hover events.
-    private func hideControlsWhenIdle() async {
+    private func hideControlsWhenIdle(mayRest: Bool) async {  // handed in: in the released app a task keeps reading the saved settings it started with, so after the first run nothing ever hid
         var last = NSEvent.mouseLocation, movedAt = Date.now, wasPlaying = now.isPlaying
         while (try? await Task.sleep(for: .milliseconds(250))) != nil {
             guard let window = Self.window else { continue }
@@ -292,7 +309,7 @@ struct StageView: View {
             if ((moved || scrolls) && isOver) || firstRun != .over { (last, movedAt) = (pointer, .now) }
             if now.isPlaying != wasPlaying { (wasPlaying, movedAt) = (now.isPlaying, .now) }  // play and pause show them again
             let idle = Date.now.timeIntervalSince(max(movedAt, panelActivity)) > (now.searching || now.showsPlaylists ? 8 : 2)  // time to read what was found
-            let rests = !settingsOpen && !isWelcoming && !isCovered && (idle || !window.isKeyWindow)  // a pointer left lying on the shelf counts as idle too, or nothing ever hid
+            let rests = mayRest && (idle || !window.isKeyWindow)  // a pointer left lying on the shelf counts as idle too, or nothing ever hid
             if rests { (now.searching, now.showsPlaylists) = (false, false) }
             guard rests == controlsVisible else { continue }
             withAnimation(rests ? .easeInOut(duration: 0.9) : .spring(response: 0.55, dampingFraction: 0.9)) { controlsVisible = !rests }
