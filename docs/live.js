@@ -425,7 +425,19 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const visit=url=>window.open(url,"_blank","noopener");
   function center(){const box=rear.querySelector(".songs");if(box&&listed)box.scrollTo({top:listed.offsetTop+listed.offsetHeight/2-box.clientHeight/2,behavior:still?"auto":"smooth"})}
   rear.addEventListener("pointerleave",()=>{leftAt=performance.now()});rear.addEventListener("pointerenter",()=>{leftAt=0});
+  let give=0,giving=0;  // Wheel in Swipe.swift: a small give at the ends that never has to be scrolled back
+  rear.addEventListener("wheel",e=>{
+    const box=e.target.closest(".songs"),d=e.deltaY*(e.deltaMode?16:1);if(!box||still||Math.abs(d)<=Math.abs(e.deltaX))return;
+    if(d*giving<0)giving=0;
+    if(d<0?box.scrollTop<=0:box.scrollTop+box.clientHeight>=box.scrollHeight-1)giving+=d*4/(1+Math.abs(give)/20);
+  },{passive:true});
+  function stretch(dt){
+    const pull=13,push=giving+pull*give,left=Math.exp(-pull*dt);give=(give+push*dt)*left;giving=(giving-pull*push*dt)*left;
+    if(Math.abs(give)<.1&&Math.abs(giving)<2)give=giving=0;
+    rear.querySelector(".songs").style.translate=give?`0 ${-give}px`:"";
+  }
   function tilt(dt,n){
+    if(give||giving)stretch(dt);
     teach(n);if(leftAt&&n-leftAt>1500){leftAt=0;center()}
     if(grab&&!down&&n-wheeled>90)release();
     if(still&&!grab)angle=goal;

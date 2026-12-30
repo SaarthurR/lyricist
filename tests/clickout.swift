@@ -13,6 +13,8 @@ final class Host<Content: View>: NSHostingView<Content> { override func acceptsF
 final class Offscreen: NSWindow {
     override var canBecomeKey: Bool { true }
     override var isKeyWindow: Bool { true }
+    var pointer: NSPoint?
+    override var mouseLocationOutsideOfEventStream: NSPoint { pointer ?? super.mouseLocationOutsideOfEventStream }
     override func constrainFrameRect(_ rect: NSRect, to screen: NSScreen?) -> NSRect { rect }
 }
 
@@ -143,6 +145,27 @@ final class Offscreen: NSWindow {
         saved.set(false, forKey: "starAsked"); saved.set(0, forKey: "starNos"); expect(!coffee(3), "never before the star page"); saved.set(1, forKey: "starNos")
         CoffeeAsks.asked(); expect(!coffee(9.9) && coffee(10), "once more after 10 hours")
         CoffeeAsks.asked(); expect(!coffee(100) && CoffeeAsks.isOver, "never after the second no")
+        let list = NSScrollView(frame: NSRect(origin: .zero, size: size)), page = Offscreen(contentRect: list.frame, styleMask: .borderless, backing: .buffered, defer: false), wheel = Wheel()
+        list.documentView = NSView(frame: NSRect(x: 0, y: 0, width: size.width, height: 2000))
+        page.contentView = list
+        page.setFrameOrigin(window.frame.origin)
+        page.orderFrontRegardless()
+        page.pointer = NSPoint(x: 640, y: 400)
+        func finger(_ points: Int32, _ phase: Int64 = 2) -> Double {
+            let e = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: points, wheel2: 0, wheel3: 0)!
+            for (field, value) in [(CGEventField.scrollWheelEventIsContinuous, 1), (.scrollWheelEventScrollPhase, phase), (CGEventField(rawValue: 51)!, Int64(page.windowNumber))] { e.setIntegerValueField(field, value: value) }
+            expect(wheel.takes(NSEvent(cgEvent: e)!), "a finger on the album's list moves it")
+            return list.contentView.bounds.minY
+        }
+        for (end, way) in [(0.0, Int32(12)), (2000 - size.height, -12)] {
+            list.contentView.scroll(to: NSPoint(x: 0, y: end))
+            _ = finger(way, 1)
+            for _ in 0..<20 { _ = finger(way); settle(0.016) }
+            let far = list.contentView.bounds.minY
+            expect(abs(far - end) < 60 && abs(finger(-way) - far) > 11, "turning around at the end of the album's list moves it at once")
+            _ = finger(0, 4)
+            expect(soon: { wheel.isResting }, "the list comes to rest")
+        }
         let laggy = Laggy(), song = NowPlaying(player: laggy, isDemo: true)
         song.refresh(); settle(0.5)
         song.seek(toMS: 20_000); settle(0.5)

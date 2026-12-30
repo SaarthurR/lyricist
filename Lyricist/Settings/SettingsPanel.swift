@@ -44,6 +44,7 @@ struct SettingsPanel: View {
             }
             .scrollIndicators(.never)
             .scrollBounceBehavior(.basedOnSize)
+            .modifier(SteadyScroll())
             footer
         }
         .tint(.white)

@@ -14,12 +14,6 @@ Press play in Spotify. The words light up as they are sung, and the colors come 
 
 There is no account to make and nothing to log in to.
 
-## Turn the cover over
-
-![The back of the cover: the album's name and its songs](docs/songs.webp)
-
-Swipe the cover to see the album. Click a song to play it.
-
 ## Make it yours
 
 ![Settings open beside the song](docs/settings.webp)
@@ -77,4 +71,4 @@ Click a line to jump to it.
 
 Lyricist grew out of [Lyric Fever](https://github.com/aviwadhwa2003/LyricFever) by Avi Wadhwa. If you want lyrics in your menu bar, Apple Music or translations, use that. Everyone else whose work is in here is listed in [licenses](licenses/README.md).
 
-MIT licensed, except the files marked MPL 2.0. "War Hero" and its cover, shown in two of the pictures and on the web page, belong to Don Toliver and his label. Not affiliated with Spotify.
+MIT licensed, except the files marked MPL 2.0. "War Hero" and its cover, shown in the pictures and on the web page, belong to Don Toliver and his label. Not affiliated with Spotify.

@@ -12,13 +12,14 @@ struct CoverCard: View {
     @State private var hasTurned = false
     @State private var grabbed: Double?  // where the card rested when the swipe began
     @State private var swipe = SwipeReader()
+    @State private var wheel = Wheel()
     @State private var hint = SwipeHint.Stage.off
     @State private var hinting: Task<Void, Never>?
 
     private static let settle = Animation.spring(response: 0.7, dampingFraction: 0.8), calm = Animation.spring(response: 0.95, dampingFraction: 0.9)
 
     var body: some View {
-        TurningCard(angle: angle, fades: reduceMotion, front: front, back: SongList(side: side) { keepOpen() })
+        TurningCard(angle: angle, fades: reduceMotion, front: front, back: SongList(side: side, wheel: wheel) { keepOpen() })
             .frame(width: side, height: side)
             .modifier(Tilt(side: side, isList: now.showsSongs, isStill: hint != .off))
             .overlay { SwipeHint(stage: hint, side: side, hasWords: !isLesson) }
@@ -32,6 +33,7 @@ struct CoverCard: View {
             .onAppear {
                 swipe.onMove = { follow($0 * 1.4) }
                 swipe.onEnd = { release($0 * 1.4, speed: $1 * 1.4) }
+                swipe.onScroll = wheel.takes
                 angle = now.showsSongs ? 180 : 0
                 if isLesson || look.turnHints < SwipeHint.shows { now.loadAlbum() }
             }
@@ -198,10 +200,10 @@ private struct SongList: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.listLean) private var lean
     let side: CGFloat
+    let wheel: Wheel
     let onPlay: () -> Void
     @State private var isBrowsing = false
     @State private var isScrolling = false
-    @State private var wheel = Wheel()
     private var k: CGFloat { max(0.6, min(1.15, side / 550)) }
 
     var body: some View {
@@ -261,8 +263,8 @@ private struct SongList: View {
             .scrollIndicators(.never)
             .onScrollPhaseChange { _, phase in isScrolling = phase.isScrolling }
             .onAppear { wheel.onRun = { isScrolling = $0 } }
-            .onChange(of: isBrowsing) { wheel.isListening = isBrowsing }
-            .onDisappear { wheel.isListening = false }
+            .onChange(of: isBrowsing) { if !isBrowsing { wheel.letGo() } }
+            .onDisappear { wheel.stop() }
             .mask {
                 LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.07), .init(color: .black, location: 0.78), .init(color: .clear, location: 1)],
                                startPoint: .top, endPoint: .bottom)
@@ -280,58 +282,6 @@ private struct SongList: View {
 
     private func center(_ reader: ScrollViewProxy) {
         withAnimation(reduceMotion ? nil : .spring(response: 0.8, dampingFraction: 0.9)) { reader.scrollTo(now.song?.id ?? "", anchor: .center) }
-    }
-}
-
-@MainActor private final class Wheel: NSObject {  // a mouse wheel jumps a few lines at a time; a trackpad is smooth already
-    var onRun: (Bool) -> Void = { _ in }
-    private var monitor: Any?
-    private var link: CADisplayLink?
-    private weak var list: NSScrollView?
-    private var at = 0.0, goal = 0.0, speed = 0.0
-
-    var isListening = false {
-        didSet {
-            guard isListening != oldValue else { return }
-            monitor.map(NSEvent.removeMonitor)
-            monitor = !isListening ? nil : NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
-                MainActor.assumeIsolated { self?.takes(event) == true } ? nil : event
-            }
-            if !isListening { stop() }
-        }
-    }
-
-    private func takes(_ event: NSEvent) -> Bool {
-        guard event.phase.isEmpty, event.momentumPhase.isEmpty else { stop(); return false }
-        guard abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX), !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
-              let window = event.window, let list = window.contentView?.hitTest(window.mouseLocationOutsideOfEventStream)?.enclosingScrollView, let content = list.documentView else { return false }
-        if link == nil {
-            (self.list, at, goal, speed) = (list, list.contentView.bounds.minY, list.contentView.bounds.minY, 0)
-            link = (window.screen ?? .main)?.displayLink(target: self, selector: #selector(step))
-            link?.add(to: .main, forMode: .common)
-            onRun(true)
-        }
-        let end = max(0, content.frame.height - list.contentView.bounds.height)
-        goal = min(end, max(0, goal - event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 30)))
-        return true
-    }
-
-    @objc private func step(_ link: CADisplayLink) {
-        guard let list else { return stop() }
-        let t = min(0.05, link.targetTimestamp - link.timestamp), pull = 13.0, gap = at - goal, push = speed + pull * gap, left = exp(-pull * t)
-        at = goal + (gap + push * t) * left
-        speed = (speed - pull * push * t) * left
-        let isDone = abs(at - goal) < 0.3 && abs(speed) < 8
-        list.contentView.scroll(to: NSPoint(x: 0, y: isDone ? goal : at))
-        list.reflectScrolledClipView(list.contentView)
-        if isDone { stop() }
-    }
-
-    private func stop() {
-        guard link != nil else { return }
-        link?.invalidate()
-        link = nil
-        onRun(false)
     }
 }
 
