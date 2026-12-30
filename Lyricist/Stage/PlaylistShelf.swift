@@ -118,6 +118,7 @@ struct PlaylistShelf: View {
         .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.9), value: content)
         .onDisappear { now.playlists.forgetRemoved() }
         .onChange(of: opened) { now.searching = false }
+        .onAppear { now.readSettings() }
         .task { await now.playlists.refresh() }
     }
 
@@ -169,12 +170,12 @@ struct PlaylistShelf: View {
     }
 
     private func tile(_ list: Album) -> some View {
-        PlaylistTile(list: list, side: side, panel: panel, isPlaying: now.playingFrom?.id == list.id) {
+        PlaylistTile(list: list, side: side, panel: panel, isCurrent: now.isFrom(list), isPlaying: now.isFrom(list) && now.isPlaying) {
             PlaylistCover(list: list).matchedGeometryEffect(id: list.id, in: covers).frame(width: side, height: side)
-        } open: { opened = list.id } play: { now.play(list, shuffled: false) }
+        } open: { opened = list.id } play: { now.playOrPause(list) }
             .contextMenu {  // afterMenu
-                Button("Play") { afterMenu { now.play(list, shuffled: false) } }
-                Button("Shuffle") { afterMenu { now.play(list, shuffled: true) } }
+                Button(now.isFrom(list) && now.isPlaying ? "Pause" : "Play") { afterMenu { now.playOrPause(list) } }
+                Button(now.isFrom(list) && now.isShuffling ? "Turn Shuffle Off" : "Shuffle") { afterMenu { now.shuffle(list) } }
                 Divider()
                 Button("Remove from Lyricist") { afterMenu { now.playlists.remove(list) } }
             }
@@ -199,7 +200,7 @@ struct PlaylistShelf: View {
     // MARK: One of them
 
     private func songs(of list: Album) -> some View {
-        let isPlaying = now.playingFrom?.id == list.id
+        let isCurrent = now.isFrom(list), isPlaying = isCurrent && now.isPlaying, isShuffling = isCurrent && now.isShuffling, current = isCurrent ? now.song.flatMap(list.entry) : nil
         return ScrollView {
             LazyVStack(spacing: 0) {
                 PlaylistCover(list: list).matchedGeometryEffect(id: list.id, in: covers)
@@ -208,19 +209,25 @@ struct PlaylistShelf: View {
                 Text(verbatim: list.title).font(.system(size: panel(20), weight: .bold)).lineLimit(2).multilineTextAlignment(.center).padding(.top, panel(16))
                 Text(list.count).font(.system(size: panel(12), weight: .medium)).opacity(0.6).padding(.top, 3)
                 HStack(spacing: panel(10)) {
-                    Button { now.play(list, shuffled: false) } label: {
-                        Label("Play", systemImage: "play.fill").foregroundStyle(.black).frame(maxWidth: .infinity).frame(height: panel(34)).background(.white, in: .capsule)
+                    Button { now.playOrPause(list) } label: {
+                        HStack(spacing: 6) { PlayPauseIcon(play: isPlaying ? 0 : 1, size: panel(16), color: .black); Text(isPlaying ? "Pause" : "Play").contentTransition(.opacity) }
+                            .foregroundStyle(.black).frame(maxWidth: .infinity).frame(height: panel(34)).background(.white, in: .capsule)
                     }
                     .buttonStyle(Press(lift: 1.03))
-                    Button { now.play(list, shuffled: true) } label: {
-                        Label("Shuffle", systemImage: "shuffle").frame(maxWidth: .infinity).frame(height: panel(34)).quietFill(.capsule)
+                    .animation(reduceMotion ? nil : .spring(response: 0.57, dampingFraction: 0.75), value: isPlaying)
+                    Button { now.shuffle(list) } label: {
+                        Label("Shuffle", systemImage: "shuffle").frame(maxWidth: .infinity).frame(height: panel(34))
+                            .background(.white.opacity(isShuffling ? 0.28 : 0), in: .capsule).quietFill(.capsule)
                     }
                     .buttonStyle(Press(lift: 1.03))
+                    .animation(.easeOut(duration: 0.2), value: isShuffling)
+                    .tip(isShuffling ? "Shuffle is on" : isCurrent ? "Shuffle" : "Play in random order")
+                    .accessibilityAddTraits(isShuffling ? .isSelected : [])
                 }
                 .font(.system(size: panel(13), weight: .semibold))
                 .padding(.vertical, panel(16))
                 ForEach(Array(list.songs.enumerated()), id: \.offset) { _, song in
-                    SmallSongRow(song: song, isCurrent: isPlaying && now.song?.id == song.id) { now.play(song, in: list) }
+                    SmallSongRow(song: song, isCurrent: current?.id == song.id) { now.play(song, in: list) }
                 }
             }
             .padding(.horizontal, panel(20)).padding(.top, panel(8)).padding(.bottom, panel(24))
@@ -234,10 +241,11 @@ struct PlaylistShelf: View {
 }
 
 private struct PlaylistTile<Cover: View>: View {
-    let list: Album, side: CGFloat, panel: PanelSize, isPlaying: Bool
+    let list: Album, side: CGFloat, panel: PanelSize, isCurrent: Bool, isPlaying: Bool
     @ViewBuilder let cover: Cover
     let open: () -> Void, play: () -> Void
     @State private var isOver = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: open) {
@@ -258,16 +266,18 @@ private struct PlaylistTile<Cover: View>: View {
         .accessibilityLabel(list.title).accessibilityValue(list.count)
         .overlay(alignment: .topTrailing) {
             Button(action: play) {
-                Image(systemName: "play.fill").font(.system(size: panel(13), weight: .semibold)).offset(x: 1)
+                PlayPauseIcon(play: isPlaying ? 0 : 1, size: panel(18))
+                    .animation(reduceMotion ? nil : .spring(response: 0.57, dampingFraction: 0.75), value: isPlaying)
                     .frame(width: panel(34), height: panel(34)).glass(in: .circle, shade: 0.4).contentShape(.circle)
             }
             .buttonStyle(Press(lift: 1.08))
-            .accessibilityLabel("Play \(list.title)")
-            .opacity(isOver ? 1 : 0).scaleEffect(isOver ? 1 : 0.85)
+            .accessibilityLabel("\(isPlaying ? "Pause" : "Play") \(list.title)")
+            .opacity(isOver || isCurrent ? 1 : 0).scaleEffect(isOver || isCurrent ? 1 : 0.85)
             .padding(.trailing, 8).padding(.top, side - panel(34) - 8)
         }
         .onHover { isOver = $0 }
         .animation(.easeOut(duration: 0.18), value: isOver)
         .animation(.easeOut(duration: 0.25), value: isPlaying)
+        .animation(.easeOut(duration: 0.25), value: isCurrent)
     }
 }

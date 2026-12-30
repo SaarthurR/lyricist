@@ -33,7 +33,9 @@ final class NowPlaying {
     var searching = false
     var showsPlaylists = false
     let playlists = Playlists()
-    private(set) var playingFrom: Album?  // the playlist started here, while its songs play
+    private(set) var playingFrom: Album? {  // the playlist started here, while its songs play; its ID is kept, so it still shows after a restart
+        didSet { if !isDemo, playingFrom?.id != oldValue?.id { UserDefaults.standard.set(playingFrom?.id, forKey: "playingFrom") } }
+    }
     var showsSongs = false  // the cover is turned over
     var albumColors = StageView.restingColors
     private(set) var volume = 1.0
@@ -201,10 +203,11 @@ final class NowPlaying {
 
     private func load(_ next: Song) {
         if song?.album != next.album || song?.artist != next.artist { movingCover = nil }
+        if song == nil, playingFrom == nil, !isDemo, let id = UserDefaults.standard.string(forKey: "playingFrom") { playingFrom = playlists.all.first { $0.id == id && $0.entry(of: next) != nil } }
         song = next
         (lines, lineIndex) = ([], nil)
         if album?.songs.contains(where: { $0.id == next.id }) == false { album = nil }
-        if let from = playingFrom, from.songs.count < Album.most, !from.songs.contains(where: { $0.id == next.id || $0.title == next.title }) { playingFrom = nil }
+        if let from = playingFrom, from.songs.count < Album.most, from.entry(of: next) == nil { playingFrom = nil }
         if showsSongs { loadAlbum() }
         loading?.cancel(); following?.cancel(); settling?.cancel()
         settling = Task {
@@ -260,9 +263,13 @@ final class NowPlaying {
     func play(_ list: Album, shuffled: Bool) {
         let songs = list.songs.filter(\.isPlayable)
         guard let first = shuffled ? songs.randomElement() : songs.first else { return }
-        if isShuffling != shuffled { toggleShuffle() }
+        shuffle(shuffled)  // also when it seems right already: it may have been changed in Spotify
         play(first, in: list)
     }
+
+    func isFrom(_ list: Album) -> Bool { song != nil && playingFrom?.id == list.id }
+    func playOrPause(_ list: Album) { isFrom(list) ? togglePlayback() : play(list, shuffled: false) }
+    func shuffle(_ list: Album) { isFrom(list) ? toggleShuffle() : play(list, shuffled: true) }
 
     // MARK: Following the song
 
@@ -338,8 +345,10 @@ final class NowPlaying {
         if volume > 0 { beforeMute = volume; setVolume(0) } else { setVolume(beforeMute) }
     }
 
-    func toggleShuffle() {
-        isShuffling.toggle()
+    func toggleShuffle() { shuffle(!isShuffling) }
+
+    private func shuffle(_ isOn: Bool) {
+        isShuffling = isOn
         (player.isShuffling, changedAt) = (isShuffling, .now)
     }
 

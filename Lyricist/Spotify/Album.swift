@@ -9,6 +9,7 @@ struct Album: Equatable, Identifiable, Codable {
     static let most = 100  // Spotify's public page names no more songs than this
     static let longest = 86_400_000.0  // a day: a number too big for a clock would crash the app
     var count: String { songs.count >= Self.most ? "First \(Self.most) songs" : songs.count == 1 ? "1 song" : "\(songs.count) songs" }
+    func entry(of song: Song) -> Entry? { songs.first { $0.id == song.id } ?? songs.first { $0.title == song.title } }  // Spotify may play the same song under another ID
     var context: String? {
         switch source {
         case .album: return "spotify:album:\(id)"

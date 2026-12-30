@@ -3,6 +3,7 @@ import SwiftUI
 struct PlayPauseIcon: View, Animatable {  // sources in licenses/README.md; `pour` in docs/live.js is its copy
     var play: Double  // 0 = pause, 1 = play
     let size: CGFloat
+    var color = Color.white
 
     nonisolated var animatableData: Double {
         get { play }
@@ -11,7 +12,7 @@ struct PlayPauseIcon: View, Animatable {  // sources in licenses/README.md; `pou
 
     var body: some View {
         let wet = max(0, sin(.pi * play)), blur = 1.3 * wet * size / 24
-        let icon = Halves(play: play, wet: wet).fill(.white).stroke(.white, style: StrokeStyle(lineWidth: size / 12, lineJoin: .round)).frame(width: size, height: size).padding(size / 4)
+        let icon = Halves(play: play, wet: wet).fill(color).stroke(color, style: StrokeStyle(lineWidth: size / 12, lineJoin: .round)).frame(width: size, height: size).padding(size / 4)
         ZStack {
             if blur > 0.05 {
                 icon.blur(radius: blur).colorEffect(ShaderLibrary.hardEdge(.float(max(1, blur * 9))))

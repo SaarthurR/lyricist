@@ -137,6 +137,13 @@ final class Offscreen: NSWindow {
         expect(demo.song?.id == "y" && playing.playingFrom == list, "a playlist starts at its first song that can be played")
         if !demo.isPlaying { demo.togglePlayback() }
         settle(1)
+        playing.playOrPause(list); let paused = !demo.isPlaying; playing.playOrPause(list)
+        expect(paused && demo.isPlaying && demo.song?.id == "y" && playing.isFrom(list) && !playing.isFrom(other), "the button of the playlist that plays pauses it and goes on where it was")
+        playing.shuffle(list); expect(playing.isShuffling && demo.isShuffling && playing.isFrom(list), "its shuffle button is the player's own")
+        playing.playOrPause(other); expect(!demo.isShuffling && playing.isFrom(other), "play on another one starts it in order")
+        playing.shuffle(list); expect(demo.isShuffling && playing.isFrom(list), "shuffle on another one starts it in random order")
+        playing.toggleShuffle(); settle(1)
+        expect(list.entry(of: Song(id: "relinked", title: "Y", artist: "", album: ""))?.id == "y", "a song Spotify plays under another ID is still found in its playlist")
         demo.togglePlayback()
         settle(1)
         func cells(in view: NSView) -> [LyricCellView] { (view as? LyricCellView).map { [$0] } ?? view.subviews.flatMap(cells) }
