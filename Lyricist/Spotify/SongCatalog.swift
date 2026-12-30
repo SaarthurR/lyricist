@@ -2,7 +2,7 @@ import Foundation
 
 enum SongCatalog {
     static func playlist(_ id: String) async throws -> Album {
-        guard var found = AlbumPage.album(inPage: try await AlbumPage.get("embed/playlist/\(id)")) else { throw URLError(.cannotParseResponse) }
+        guard var found = AlbumPage.album(inPage: try await AlbumPage.get("embed/playlist/\(id)")), found.id == id else { throw URLError(.cannotParseResponse) }
         found.source = .playlist
         return found
     }
@@ -44,8 +44,9 @@ enum SongCatalog {
         let songs = (best + exact.tracks).compactMap { track -> Album.Entry? in
             guard let id = track.spotifyID, seen.insert(id).inserted else { return nil }
             let artist = track.artists.map(\.name).joined(separator: ", ")
-            guard versions.insert("\(artist.lowercased())\n\(track.name.lowercased())\n\(Int((track.durationMs ?? 0) / 1000))").inserted else { return nil }
-            return Album.Entry(id: id, title: track.name, durationMS: track.durationMs ?? 0, isPlayable: true, artist: artist)
+            let length = min(track.durationMs ?? 0, Album.longest)
+            guard versions.insert("\(artist.lowercased())\n\(track.name.lowercased())\n\(Int(length / 1000))").inserted else { return nil }
+            return Album.Entry(id: id, title: track.name, durationMS: length, isPlayable: true, artist: artist)
         }
 
         let known = (exact.albums + more.flatMap(\.albums)).filter { $0.type != "single" }.sorted { ($0.spotifyPopularity ?? 0) > ($1.spotifyPopularity ?? 0) }

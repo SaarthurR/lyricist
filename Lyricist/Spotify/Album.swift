@@ -7,6 +7,7 @@ struct Album: Equatable, Identifiable, Codable {
     var source = Source.album
     var cover: URL?
     static let most = 100  // Spotify's public page names no more songs than this
+    static let longest = 86_400_000.0  // a day: a number too big for a clock would crash the app
     var count: String { songs.count >= Self.most ? "First \(Self.most) songs" : songs.count == 1 ? "1 song" : "\(songs.count) songs" }
     var context: String? {
         switch source {
@@ -52,7 +53,7 @@ enum AlbumPage {
               let found = try? JSONDecoder().decode(Page.self, from: Foundation.Data(json.1.utf8)).props.pageProps.state.data.entity else { return nil }
         let songs = found.trackList.compactMap { track -> Album.Entry? in
             guard track.uri.hasPrefix("spotify:track:") else { return nil }
-            return .init(id: String(track.uri.dropFirst(14)), title: track.title, durationMS: track.duration, isPlayable: track.isPlayable ?? true, artist: track.subtitle ?? "")
+            return .init(id: String(track.uri.dropFirst(14)), title: track.title, durationMS: min(track.duration, Album.longest), isPlayable: track.isPlayable ?? true, artist: track.subtitle ?? "")
         }
         let pictures = [found.visualIdentity?.image, found.coverArt?.sources].compactMap { $0 }.first { !$0.isEmpty } ?? []
         return songs.isEmpty ? nil : Album(id: found.id, title: found.name, songs: songs, cover: pictures.max { ($0.maxWidth ?? 0) < ($1.maxWidth ?? 0) }.flatMap { URL(string: $0.url) })

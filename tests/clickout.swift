@@ -142,6 +142,8 @@ final class Offscreen: NSWindow {
         func cells(in view: NSView) -> [LyricCellView] { (view as? LyricCellView).map { [$0] } ?? view.subviews.flatMap(cells) }
         box.open = true
         settle(1)
+        playing.showsPlaylists = true
+        expect(soon: { !playing.showsPlaylists }, "the playlists stay shut while the settings are open")
         let words = cells(in: window.contentView!).map { $0.convert($0.textRect, to: nil) }.filter { $0.midY > 100 && $0.midY < 350 }
         guard let line = words.first, let before = demo.positionMS else { print("FAILED: no lyrics to click"); exit(1) }
         click(line.midX, size.height - line.midY, leavesOpen: false, "a click on a lyric closes the settings")

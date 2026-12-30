@@ -34,7 +34,9 @@ final class Playlists {
 
     func forgetRemoved() { removed = nil }
 
-    func refresh(_ list: Album) async {  // no answer keeps what was saved
+    func refresh() async { await withTaskGroup(of: Void.self) { for list in all { $0.addTask { await self.refresh(list) } } } }
+
+    private func refresh(_ list: Album) async {  // no answer keeps what was saved
         guard let fresh = try? await SongCatalog.playlist(list.id), fresh != list, let place = all.firstIndex(where: { $0.id == list.id }) else { return }
         all[place] = fresh
     }

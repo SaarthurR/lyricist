@@ -112,8 +112,10 @@ final class SpotifyPlayer: Player {
             if spotify.isActive { NSApp.activate() }
             if !spotify.isHidden, PlaybackWindow.shouldHide(wasHidden: before.hidden, before: before.displays, after: PlaybackWindow.displays(for: spotify.processIdentifier)) { spotify.hide() }
         }
-        activation = NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification).sink { note in
-            if note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication == spotify { NSApp.activate() }
+        activation = NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification).sink { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard app == spotify || app == .current else { return self?.stopGuarding() ?? () }  // someone went to another app on purpose
+            if app == spotify { NSApp.activate() }
             putBack()
         }
         guarding?.cancel()
@@ -122,9 +124,13 @@ final class SpotifyPlayer: Player {
                 guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
                 putBack()
             }
-            self?.activation = nil
-            self?.before = nil
+            self?.stopGuarding()
         }
+    }
+
+    private func stopGuarding() {
+        guarding?.cancel()
+        (guarding, activation, before) = (nil, nil, nil)
     }
 
     func play(_ song: Album.Entry, in album: Album) {

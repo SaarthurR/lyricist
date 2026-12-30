@@ -40,7 +40,7 @@ struct StageView: View {
     var body: some View {
         GeometryReader { geo in
             let docked = settingsIn && geo.size.width > 980
-            let panel = PanelSize(window: geo.size).width + 16, shelved = now.showsPlaylists && geo.size.width > 980
+            let panel = PanelSize(window: geo.size).width + 16, shelved = isFree && now.showsPlaylists && geo.size.width > 980
             let size = CGSize(width: geo.size.width - (docked ? panel : 0) - (shelved ? panel : 0), height: geo.size.height)
             ZStack {
                 if firstRun != .over { welcome(in: size).transition(.opacity) } else if isWelcoming && !isChecking { NothingPlaying(size: size).transition(.opacity) }
@@ -146,7 +146,7 @@ struct StageView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: now.searching)
         .overlay { if let flight { FlyingCover(flight: flight) { land(flight) }.id(flight.id) } }
-        .onChange(of: now.searching || now.showsPlaylists) { if $1 { panelActivity = .now } }
+        .onChange(of: now.searching || now.showsPlaylists) { if $1, isFree { panelActivity = .now } else if $1 { (now.searching, now.showsPlaylists) = (false, false) } }  // P also works while the settings are open
         .onChange(of: now.showsSongs) { now.searching = false }
         .onChange(of: now.lines, initial: true) { if !now.lines.isEmpty { centered = now.lines } }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { note in
@@ -188,7 +188,7 @@ struct StageView: View {
 
     private func openNews(since build: Int) {
         let found = NewFeature.since(build)
-        guard isReady, firstRun == .over, !found.isEmpty else { return }
+        guard isReady, firstRun == .over, news.isEmpty, !found.isEmpty else { return }
         (settingsOpen, news, asking) = (false, found, nil)
     }
 

@@ -77,6 +77,7 @@ func starts(_ lines: [LyricLine]) -> [Double] { lines.map { $0.startTimeMS.round
         let covered = page.replacing(#""name":"Porch","#, with: #""name":"Porch","visualIdentity":{"image":[{"url":"https://a/64","maxWidth":64},{"url":"https://a/640","maxWidth":640},{"url":"https://a/300","maxWidth":300}]},"#)
         check(AlbumPage.album(inPage: covered)?.cover?.lastPathComponent == "640" && AlbumPage.album(inPage: page)?.cover == nil, "the biggest cover is taken, and a page without one still opens")
         check(["https://open.spotify.com/playlist/x", "open.spotify.com/playlist/x", "spotify:playlist:x"].allSatisfy(SongCatalog.isLink) && !SongCatalog.isLink("Violet: live"), "a link is told from a song's name")
+        check(AlbumPage.album(inPage: page.replacing(/"duration":\d+/, with: #""duration":1e30"#))?.songs.first?.durationMS == Album.longest, "an impossible length is cut, not a crash later")
         check(AlbumPage.album(inPage: "<html>changed</html>") == nil, "a page in another format is no album, not a crash")
 
         // Lyrics saved on people's Macs by 0.1 have to keep opening.
