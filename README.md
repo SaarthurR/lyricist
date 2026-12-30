@@ -22,6 +22,12 @@ Pick how the words light up, the background, and the glow: six shapes and four w
 
 The button at the top right switches between cover and lyrics, lyrics alone, cover alone, or only the song's name.
 
+## Bring your playlists
+
+![A playlist link pasted into the search, added, and waiting on the shelf with the others](docs/playlist.webp)
+
+Paste a playlist link into the search and add it. Songs you add in Spotify show up here too.
+
 ## Install
 
 You need a Mac with Apple silicon, macOS 15 or later, and the Spotify app.
@@ -74,4 +80,4 @@ Click a line to jump to it.
 
 Lyricist grew out of [Lyric Fever](https://github.com/aviwadhwa2003/LyricFever) by Avi Wadhwa. If you want lyrics in your menu bar, Apple Music or translations, use that. Everyone else whose work is in here is listed in [licenses](licenses/README.md).
 
-MIT licensed, except the files marked MPL 2.0. "War Hero" and its cover, shown in the pictures and on the web page, belong to Don Toliver and his label. Not affiliated with Spotify.
+MIT licensed, except the files marked MPL 2.0. "War Hero" and its cover, shown in the pictures and on the web page, belong to Don Toliver and his label. The playlist covers belong to Spotify and the artists on them. Not affiliated with Spotify.
