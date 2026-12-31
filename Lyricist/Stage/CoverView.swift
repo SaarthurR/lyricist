@@ -11,9 +11,12 @@ struct CoverView: View {
 
     static func bar(in size: CGSize) -> Double { min(470, size.width * 0.6) }
 
+    static func side(in size: CGSize, _ layout: StageLayout) -> Double {
+        max(160, min(layout == .both ? 550 : 700, size.width * (layout == .both ? 0.39 : 0.78), size.height - 330))
+    }
+
     var body: some View {
-        let column = layout == .both ? size.width / 2 : size.width
-        let side = max(160, min(layout == .both ? 550 : 700, column * 0.78, size.height - 330))
+        let side = Self.side(in: size, layout)
         let bar = layout.hasCover ? side : Self.bar(in: size)
         VStack(spacing: 0) {
             Spacer()
@@ -22,7 +25,7 @@ struct CoverView: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.92)))
             }
 
-            if layout == .name { Color.clear.frame(height: SongName.height(in: size)) }
+            if layout == .name || layout == .both { Color.clear.frame(height: SongName.height(in: size, layout)) }
 
             if controlsVisible {
                 VStack(spacing: 14) {
@@ -55,17 +58,32 @@ struct SongName: View {
     let controlsVisible: Bool
     static let edge = 44.0
 
-    private static func big(in size: CGSize) -> Double { min(76, max(34, size.width * 0.055)) }
-    static func height(in size: CGSize) -> Double { big(in: size) * 1.68 + 6 }
+    private static func title(in size: CGSize, _ layout: StageLayout) -> Double {
+        switch layout {
+        case .name: min(76, max(34, size.width * 0.055))
+        case .both: max(18, 30 * CoverView.side(in: size, layout) / 550)
+        case .lyrics, .cover: min(30, max(18, size.width * 0.016))
+        }
+    }
+    private static func artist(in size: CGSize, _ layout: StageLayout) -> Double { max(14, title(in: size, layout) * (layout == .name ? 0.4 : 0.7)) }
+    private static func air(in size: CGSize, _ layout: StageLayout) -> Double { layout == .both ? 36 * CoverView.side(in: size, layout) / 550 : 0 }  // between the cover and the title
+    static func height(in size: CGSize, _ layout: StageLayout) -> Double { air(in: size, layout) + (title(in: size, layout) + artist(in: size, layout)) * 1.193 + 6 }
 
     var body: some View {
-        let isBig = layout == .name, title = isBig ? Self.big(in: size) : min(30, max(18, size.width * 0.016))
+        let isCentered = layout == .name || layout == .both, side = CoverView.side(in: size, layout)
         let beside = (size.width - CoverView.bar(in: size)) / 2 - Self.edge - 24, isAbove = layout == .lyrics && beside < 160  // a narrow window: over the controls, not beside them
-        let room = isBig ? size.width * 0.8 : layout == .lyrics && !isAbove ? beside : size.width / 2 - Self.edge
-        ZStack(alignment: isBig ? .center : .leading) {
-            VStack(alignment: isBig ? .center : .leading, spacing: isBig ? 6 : 3) {
-                ScrollingTitle(text: now.song?.title ?? "", size: title).geometryGroup()  // or its soft edges stay behind on the way to the middle and cut the letters off
-                GrowingText(text: now.song?.artist ?? "", size: max(14, title * (isBig ? 0.4 : 0.7)), weight: .medium)
+        let room = switch layout {
+        case .name: size.width * 0.8
+        case .both: side
+        case .lyrics where !isAbove: beside
+        case .lyrics, .cover: size.width / 2 - Self.edge
+        }
+        let controls = !controlsVisible ? 0 : layout == .name ? 129.0 : 109  // what CoverView puts under the title
+        let middle = CGSize(width: layout == .both ? -size.width / 4 : 0, height: ((layout == .both ? side + Self.air(in: size, layout) : 0) - controls) / 2)
+        ZStack(alignment: isCentered ? .center : .leading) {
+            VStack(alignment: isCentered ? .center : .leading, spacing: isCentered ? 6 : 3) {
+                ScrollingTitle(text: now.song?.title ?? "", size: Self.title(in: size, layout)).geometryGroup()  // or its soft edges stay behind on the way to the middle and cut the letters off
+                GrowingText(text: now.song?.artist ?? "", size: Self.artist(in: size, layout), weight: .medium)
                     .opacity(0.75)
             }
             .lineLimit(1)
@@ -73,11 +91,11 @@ struct SongName: View {
             .transition(.opacity)
         }
         .animation(.easeInOut(duration: 0.35), value: now.song)
-        .frame(maxWidth: room, alignment: isBig ? .center : .leading)
+        .frame(maxWidth: room, alignment: isCentered ? .center : .leading)
         .opacity(layout != .lyrics || controlsVisible ? 1 : 0)
-        .offset(y: isBig && controlsVisible ? -64 : 0)  // half of the controls under it
-        .padding(isBig ? 0 : Self.edge).padding(.bottom, isBig ? 0 : isAbove ? 84 : -12)
-        .frame(width: size.width, height: size.height, alignment: isBig ? .center : .bottomLeading)
+        .offset(isCentered ? middle : .zero)
+        .padding(isCentered ? 0 : Self.edge).padding(.bottom, isCentered ? 0 : isAbove ? 84 : -12)
+        .frame(width: size.width, height: size.height, alignment: isCentered ? .center : .bottomLeading)
         .allowsHitTesting(false)
     }
 }

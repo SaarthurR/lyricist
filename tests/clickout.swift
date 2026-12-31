@@ -118,7 +118,7 @@ final class Offscreen: NSWindow {
         own.removePersistentDomain(forName: "clickout.playlists")
         playing.searching = true; settle(1)
         let was = demo.isPlaying
-        send(.leftMouseDown, 320, 669); send(.leftMouseUp, 320, 669)
+        send(.leftMouseDown, 320, 713); send(.leftMouseUp, 320, 713)
         expect(soon: { !playing.searching && demo.isPlaying != was }, "a click on pause while searching closes the search and pauses")
         playing.searching = true; settle(0.5); playing.showsSongs = true
         expect(soon: { !playing.searching }, "turning the cover closes the search")
