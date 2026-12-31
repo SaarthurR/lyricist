@@ -2,15 +2,23 @@
 <h1 align="center">Lyricist</h1>
 <p align="center">A beautiful, minimal music player for Spotify on your Mac.</p>
 
-![The album cover alone in the middle, with the glow around the edge](docs/album.webp)
+![DEEP IN THE WATER playing: the cover in the middle, its blue-green and gold in the background and the glow, the song's name at the bottom left](docs/album.webp)
 
-The album fills your screen, and the edges glow with the beat.
+The background and the glow take their colors from the album cover. A new album, new colors.
+
+<p align="center">
+  <img src="docs/colors-1.webp" width="32%" alt="BANDIT: a brown and rust background from the cover">
+  <img src="docs/colors-2.webp" width="32%" alt="Kill Bill: a blue background from the cover">
+  <img src="docs/colors-3.webp" width="32%" alt="War Hero: a gray background from the cover">
+</p>
+
+The edges glow with the beat.
 
 ## Turn on the lyrics
 
 ![A song in Lyricist: the cover on the left, the lyrics on the right, a ribbon of light around the edge](docs/stage.webp)
 
-Press play in Spotify. The words light up as they are sung, and the colors come from the cover. Press L to show or hide them.
+Press play in Spotify. The words light up as they are sung. Press L to show or hide them.
 
 There is no account to make and nothing to log in to.
 
@@ -71,7 +79,7 @@ Click a line to jump to it.
 
 - Lyrics come from LRCLIB, NetEase, Kugou and QQ Music. The song's title, artist and album are sent to them to find a match.
 - What you type into the search is sent to stats.fm, Apple and Deezer to find the song or album. Playlists are read from Spotify's public page, so they have to be public.
-- Some albums have a cover that moves, and Lyricist plays it. It comes from Apple Music's public album page, so the artist and album are sent to Apple to find it.
+- Some albums have a cover that moves. Turn on Live covers in the settings to see it. It comes from Apple Music's public album page, so the artist and album are sent to Apple to find it.
 - Pause the music or cover the window, and Lyricist all but stops working too, so it stays light on your Mac.
 - Songs without word timing get an estimate from the length of each word.
 - It looks for a new version on this project's web page every six hours. Nothing about you is sent.
@@ -80,4 +88,4 @@ Click a line to jump to it.
 
 Lyricist grew out of [Lyric Fever](https://github.com/aviwadhwa2003/LyricFever) by Avi Wadhwa. If you want lyrics in your menu bar, Apple Music or translations, use that. Everyone else whose work is in here is listed in [licenses](licenses/README.md).
 
-MIT licensed, except the files marked MPL 2.0. "War Hero" and its cover, shown in the pictures and on the web page, belong to Don Toliver and his label. The playlist covers belong to Spotify and the artists on them. Not affiliated with Spotify.
+MIT licensed, except the files marked MPL 2.0. "War Hero", "DEEP IN THE WATER" and "BANDIT" and their covers, shown in the pictures and on the web page, belong to Don Toliver and his label, "Kill Bill" and its cover to SZA and her label. The playlist covers belong to Spotify and the artists on them. Not affiliated with Spotify.
