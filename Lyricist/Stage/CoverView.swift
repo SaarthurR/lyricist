@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The cover, the title and the controls. The controls leave when idle and the cover glides to the middle.
+/// The cover and the controls. The controls leave when idle and the cover glides to the middle.
 struct CoverView: View {
     @Environment(NowPlaying.self) private var now
     let size: CGSize
@@ -9,11 +9,12 @@ struct CoverView: View {
     let mayHint: Bool
     @State private var volumeOpen = false
 
+    static func bar(in size: CGSize) -> Double { min(470, size.width * 0.6) }
+
     var body: some View {
         let column = layout == .both ? size.width / 2 : size.width
         let side = max(160, min(layout == .both ? 550 : 700, column * 0.78, size.height - 330))
-        let bar = layout.hasCover ? side : min(470, size.width * 0.6)
-        let k = side / 550
+        let bar = layout.hasCover ? side : Self.bar(in: size)
         VStack(spacing: 0) {
             Spacer()
             if layout.hasCover {
@@ -21,23 +22,7 @@ struct CoverView: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.92)))
             }
 
-            if layout != .lyrics || controlsVisible {
-                ZStack {
-                    VStack(spacing: 6) {
-                        ScrollingTitle(text: now.song?.title ?? "", size: titleSize(k))
-                        GrowingText(text: now.song?.artist ?? "", size: max(14, titleSize(k) * (layout == .name ? 0.4 : 0.7)), weight: .medium)
-                            .opacity(0.75)
-                    }
-                    .lineLimit(1)
-                    .id(now.song?.id)
-                    .transition(.opacity)
-                }
-                .frame(maxWidth: layout == .name ? size.width * 0.8 : bar)
-                .contentTransition(.identity)
-                .animation(.easeInOut(duration: 0.35), value: now.song)
-                .padding(.top, layout.hasCover ? 36 * k : 0)
-                .transition(.opacity.combined(with: .offset(y: 12)))
-            }
+            if layout == .name { Color.clear.frame(height: SongName.height(in: size)) }
 
             if controlsVisible {
                 VStack(spacing: 14) {
@@ -61,13 +46,39 @@ struct CoverView: View {
             if layout == .lyrics { Color.clear.frame(height: 24) } else { Spacer() }
         }
     }
+}
 
-    private func titleSize(_ k: Double) -> Double {
-        switch layout {
-        case .both, .cover: max(18, 30 * k)
-        case .lyrics: 18
-        case .name: min(76, max(34, size.width * 0.055))
+struct SongName: View {
+    @Environment(NowPlaying.self) private var now
+    let size: CGSize
+    let layout: StageLayout
+    let controlsVisible: Bool
+    static let edge = 44.0
+
+    private static func big(in size: CGSize) -> Double { min(76, max(34, size.width * 0.055)) }
+    static func height(in size: CGSize) -> Double { big(in: size) * 1.68 + 6 }
+
+    var body: some View {
+        let isBig = layout == .name, title = isBig ? Self.big(in: size) : min(30, max(18, size.width * 0.016))
+        let beside = (size.width - CoverView.bar(in: size)) / 2 - Self.edge - 24, isAbove = layout == .lyrics && beside < 160  // a narrow window: over the controls, not beside them
+        let room = isBig ? size.width * 0.8 : layout == .lyrics && !isAbove ? beside : size.width / 2 - Self.edge
+        ZStack(alignment: isBig ? .center : .leading) {
+            VStack(alignment: isBig ? .center : .leading, spacing: isBig ? 6 : 3) {
+                ScrollingTitle(text: now.song?.title ?? "", size: title).geometryGroup()  // or its soft edges stay behind on the way to the middle and cut the letters off
+                GrowingText(text: now.song?.artist ?? "", size: max(14, title * (isBig ? 0.4 : 0.7)), weight: .medium)
+                    .opacity(0.75)
+            }
+            .lineLimit(1)
+            .id(now.song?.id)
+            .transition(.opacity)
         }
+        .animation(.easeInOut(duration: 0.35), value: now.song)
+        .frame(maxWidth: room, alignment: isBig ? .center : .leading)
+        .opacity(layout != .lyrics || controlsVisible ? 1 : 0)
+        .offset(y: isBig && controlsVisible ? -64 : 0)  // half of the controls under it
+        .padding(isBig ? 0 : Self.edge).padding(.bottom, isBig ? 0 : isAbove ? 84 : -12)
+        .frame(width: size.width, height: size.height, alignment: isBig ? .center : .bottomLeading)
+        .allowsHitTesting(false)
     }
 }
 

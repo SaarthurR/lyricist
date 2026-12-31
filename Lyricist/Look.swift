@@ -28,7 +28,7 @@ enum GlowMove: String, CaseIterable {
 struct Look: DynamicProperty {
     @AppStorage("showLyrics") var showLyrics = true
     @AppStorage("showCover") var showCover = true
-    @AppStorage("coverMoves") var coverMoves = true
+    @AppStorage("coverMoves") var coverMoves = false
     @AppStorage("wordStyle") var wordStyle = WordStyle.smooth
     @AppStorage("lyricSize") var lyricSize = 1.0
     @AppStorage("background") var background = BackgroundColor.album  // 0xRRGGBB, or the album's colors

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Spotify-style title: cut off with "…" for a second, scrolls through once, loops back to the start, pauses again.
-/// Text that fits stays centered.
+/// Text that fits stays where it is.
 struct ScrollingTitle: View {
     let text: String, size: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

@@ -55,13 +55,13 @@ struct SettingsPanel: View {
                     .onChange(of: Look.offersUndo) { _, offers in
                         afterMenu { withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.55)) { undoShown = offers ? 1 : 0 } }  // a turn later: in the same one as the settings it jumped
                     }
+                    background
+                    glow
                     lyrics
                         .allowsHitTesting(!now.lacksLyrics).disabled(now.lacksLyrics).opacity(now.lacksLyrics ? 0.35 : 1)
                         .overlay { if now.lacksLyrics { Color.clear.contentShape(.rect).tip("No lyrics for this song", .beside) } }
                         .animation(.easeInOut(duration: 0.3), value: now.lacksLyrics)
-                    background
                     header("Live covers", isOn: look.$coverMoves, tip: "Some albums have a cover that moves")
-                    glow
                 }
                 .padding(.horizontal, size(20)).padding(.top, size(14)).padding(.bottom, size(12))
             }
@@ -95,18 +95,18 @@ struct SettingsPanel: View {
 
     private var background: some View {
         section("Background") {
+            choice("Motion", look.$drift, [("Still", 0), ("Slow", 40), ("Medium", 20), ("Fast", 8)], tip: "How fast the colors drift")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 5), spacing: size.gap(6)) {
                 swatch("Album colors", BackgroundColor.album, albumColors)
                 ForEach(BackgroundColor.presets, id: \.rgb) { swatch($0.name, $0.rgb, BackgroundColor.shades(of: $0.rgb)) }
                 customSwatch
             }
-            choice("Movement", look.$drift, [("Still", 0), ("Slow", 40), ("Medium", 20), ("Fast", 8)], tip: "How fast the colors drift")
         }
     }
 
     private var glow: some View {
-        section("Glow", isOn: look.$glowOn) {
-            group("Motion") {
+        section("Edge glow", isOn: look.$glowOn) {
+            group("Reaction") {
                 HStack(spacing: size(6)) {
                     ForEach(GlowMove.allCases, id: \.self) { move in
                         Tile(name: move.name, isPicked: look.glowMove == move, isNamedInside: true) { look.glowMove = move } picture: { glowPicture(look.glowStyle, move) }
@@ -137,7 +137,7 @@ struct SettingsPanel: View {
     }
 
     private func glowPicture(_ style: GlowStyle, _ move: GlowMove) -> some View {
-        MusicGlowView(style: style, ambientSpeed: move == .ambient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: move, amount: 0.75, reach: 0.7, reaction: 1, speed: reduceMotion ? 0 : look.glowSpeed, isPreview: true, previewColors: glowColors)
+        MusicGlowView(isSeen: look.glowOn, style: style, ambientSpeed: move == .ambient ? (reduceMotion ? 0 : look.glowDrift) : nil, follows: move, amount: 0.75, reach: 0.7, reaction: 1, speed: reduceMotion ? 0 : look.glowSpeed, isPreview: true, previewColors: glowColors)
             .background(LinearGradient(colors: Array(pictureColors.prefix(3)), startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.55))
             .background(.black)
     }
@@ -176,12 +176,13 @@ struct SettingsPanel: View {
 
     private func section(_ name: String, isOn: Binding<Bool>? = nil, @ViewBuilder content: () -> some View) -> some View {
         let isOff = isOn?.wrappedValue == false
-        return VStack(alignment: .leading, spacing: size.gap(10)) {
+        return VStack(alignment: .leading, spacing: 0) {
             header(name, isOn: isOn)
             VStack(alignment: .leading, spacing: size.gap(9)) { content() }
-                .opacity(isOff ? 0.35 : 1)
-                .disabled(isOff)
+                .padding(.top, size.gap(10))
+                .modifier(Fold(isFolded: isOff))
         }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.45), value: isOff)
     }
 
     private func group(_ name: String, @ViewBuilder content: () -> some View) -> some View {
@@ -281,12 +282,25 @@ private struct OutsideButton: View {
 struct Fold: ViewModifier {
     let isFolded: Bool
     func body(content: Content) -> some View {
-        content
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(height: isFolded ? 0 : nil, alignment: .top)
+        Folding(open: isFolded ? 0 : 1) { content }
             .clipped()
             .opacity(isFolded ? 0 : 1)
             .disabled(isFolded).accessibilityHidden(isFolded)
+    }
+
+    private struct Folding: Layout {  // a real height on every frame, so what is below moves along; a frame's nil and 0 have nothing in between, and it jumped
+        var open: Double
+        var animatableData: Double {
+            get { open }
+            set { open = newValue }
+        }
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            let full = subviews[0].sizeThatFits(.init(width: proposal.width, height: nil))
+            return CGSize(width: full.width, height: full.height * max(0, open))
+        }
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            subviews[0].place(at: bounds.origin, proposal: .init(width: bounds.width, height: nil))
+        }
     }
 }
 

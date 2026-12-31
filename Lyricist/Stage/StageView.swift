@@ -255,6 +255,7 @@ struct StageView: View {
                       mayHint: firstRun == .over && !settingsOpen && !isCovered && NewFeature.since(look.newsSeen).isEmpty)
                 .frame(width: layout == .both ? size.width / 2 : size.width)
                 .offset(x: layout == .both ? -size.width / 4 : 0)
+            SongName(size: size, layout: layout, controlsVisible: controlsVisible)
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.3) : .spring(response: 0.6, dampingFraction: 0.85), value: layout)
     }
