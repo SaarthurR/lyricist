@@ -136,7 +136,7 @@ final class NowPlaying {
     }
 
     func openSpotify() {
-        SpotifyPlayer.launch()
+        (player as? SpotifyPlayer)?.launch()
         waitForSong()
     }
 

@@ -55,11 +55,17 @@ final class SpotifyPlayer: Player {
     static var isInstalled: Bool { NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil }
     static var isRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty }
 
-    static func launch() {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
-        let quietly = NSWorkspace.OpenConfiguration()
-        quietly.activates = false
-        NSWorkspace.shared.openApplication(at: url, configuration: quietly)
+    func launch() {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID) else { return }
+        let quietly = NSWorkspace.OpenConfiguration(), stage = NSApp.mainWindow
+        (quietly.activates, quietly.hides) = (false, true)
+        NSWorkspace.shared.openApplication(at: url, configuration: quietly) { spotify, _ in
+            Task { @MainActor [weak self] in
+                guard let self, let spotify, NSApp.isActive || spotify.isActive else { return }
+                before = (true, nil, stage)
+                keepBehind(spotify, for: 10)  // its window comes seconds after the start, and in front
+            }
+        }
     }
 
     /// macOS's Automation permission. `ask` shows the system prompt. Blocks until Spotify or the prompt answers: never on the main thread.
@@ -138,7 +144,7 @@ final class SpotifyPlayer: Player {
     private var returning: AnyCancellable?
     private var before: (hidden: Bool, displays: Set<CGDirectDisplayID>?, stage: NSWindow?)?
 
-    private func keepBehind(_ spotify: NSRunningApplication) {  // Spotify puts itself in front on every "play this song", twice in a row and before its window is up
+    private func keepBehind(_ spotify: NSRunningApplication, for seconds: Int = 1) {  // Spotify puts itself in front on every "play this song", twice in a row and before its window is up
         let before = self.before ?? (spotify.isHidden, PlaybackWindow.displays(for: spotify.processIdentifier), NSApp.mainWindow)
         self.before = before
         func putBack() {
@@ -158,7 +164,7 @@ final class SpotifyPlayer: Player {
         }
         guarding?.cancel()
         guarding = Task { @MainActor [weak self] in
-            for _ in 0..<20 {
+            for _ in 0..<seconds * 20 {
                 guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
                 putBack()
             }
