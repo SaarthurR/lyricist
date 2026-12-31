@@ -70,7 +70,7 @@ struct SongName: View {
     static func height(in size: CGSize, _ layout: StageLayout) -> Double { air(in: size, layout) + (title(in: size, layout) + artist(in: size, layout)) * 1.193 + 6 }
 
     var body: some View {
-        let isCentered = layout == .name || layout == .both, side = CoverView.side(in: size, layout)
+        let isCentered = layout == .name, isCorner = layout == .cover || layout == .lyrics, side = CoverView.side(in: size, layout)
         let beside = (size.width - CoverView.bar(in: size)) / 2 - Self.edge - 24, isAbove = layout == .lyrics && beside < 160  // a narrow window: over the controls, not beside them
         let room = switch layout {
         case .name: size.width * 0.8
@@ -81,7 +81,7 @@ struct SongName: View {
         let controls = !controlsVisible ? 0 : layout == .name ? 129.0 : 109  // what CoverView puts under the title
         let middle = CGSize(width: layout == .both ? -size.width / 4 : 0, height: ((layout == .both ? side + Self.air(in: size, layout) : 0) - controls) / 2)
         ZStack(alignment: isCentered ? .center : .leading) {
-            VStack(alignment: isCentered ? .center : .leading, spacing: isCentered ? 6 : 3) {
+            VStack(alignment: isCentered ? .center : .leading, spacing: isCorner ? 3 : 6) {
                 ScrollingTitle(text: now.song?.title ?? "", size: Self.title(in: size, layout)).geometryGroup()  // or its soft edges stay behind on the way to the middle and cut the letters off
                 GrowingText(text: now.song?.artist ?? "", size: Self.artist(in: size, layout), weight: .medium)
                     .opacity(0.75)
@@ -93,9 +93,9 @@ struct SongName: View {
         .animation(.easeInOut(duration: 0.35), value: now.song)
         .frame(maxWidth: room, alignment: isCentered ? .center : .leading)
         .opacity(layout != .lyrics || controlsVisible ? 1 : 0)
-        .offset(isCentered ? middle : .zero)
-        .padding(isCentered ? 0 : Self.edge).padding(.bottom, isCentered ? 0 : isAbove ? 84 : -12)
-        .frame(width: size.width, height: size.height, alignment: isCentered ? .center : .bottomLeading)
+        .offset(isCorner ? .zero : middle)
+        .padding(isCorner ? Self.edge : 0).padding(.bottom, !isCorner ? 0 : isAbove ? 84 : -12)
+        .frame(width: size.width, height: size.height, alignment: isCorner ? .bottomLeading : .center)
         .allowsHitTesting(false)
     }
 }

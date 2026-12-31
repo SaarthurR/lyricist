@@ -139,7 +139,8 @@ video,canvas{display:block}
 [data-view=lyrics].rest :is(.name,.artist){opacity:0}[data-view=lyrics].rest:not(.aside) :is(.name,.artist){translate:0 calc(12*var(--u))}[data-view=lyrics].rest .controls{pointer-events:none}
 .aside{--west:calc(44*var(--u));--south:var(--floor)}.aside[data-view=lyrics]{--west:calc((44 - var(--sw)/4)*var(--u));--south:calc(var(--floor) + var(--sink))}
 .aside :is(.name,.artist){position:absolute;left:var(--west);bottom:var(--south);margin:0;white-space:nowrap}
-.aside .name{bottom:calc(var(--south) + (var(--by)*1.3 + 3)*var(--u))}.aside .was{left:0;translate:none}
+.aside .name{bottom:calc(var(--south) + (var(--by)*1.3 + 3)*var(--u))}:is(.aside,[data-view=both]) .was{left:0;translate:none}
+[data-view=both] :is(.name,.artist){align-self:flex-start;margin-left:calc(50% - var(--side)*var(--u)/2)}
 /* HoverTray.swift */
 .hold{position:relative}.hold[hidden]{display:none}
 .tray{position:absolute;z-index:2;left:50%;translate:-50%;border-radius:20px;background:#0006;backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);box-shadow:inset 0 .5px 0 #ffffff59,inset 0 0 0 .5px #ffffff26,0 2px 8px #0003;opacity:0;visibility:hidden;scale:.85;transition:opacity .2s .2s,scale .3s cubic-bezier(.3,1.1,.4,1) .2s,visibility 0s .4s}

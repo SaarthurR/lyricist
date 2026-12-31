@@ -64,7 +64,6 @@ private struct SongSearch: View {
     let activity: () -> Void, onAdd: (Album, CGRect) -> Void
     @Environment(NowPlaying.self) private var now
     @FocusState private var focused: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var text = ""
     @State private var result: Album?
     @State private var message = ""
@@ -82,7 +81,9 @@ private struct SongSearch: View {
                 Color.clear.frame(width: 16, height: 16)
                 TextField(playlist == nil ? "Song, album or playlist link" : playlist?.source == .album ? "Search this album" : "Search this playlist", text: $text)
                     .textFieldStyle(.plain).font(.system(size: 15, weight: .medium)).tint(.white)
-                    .focused($focused).onSubmit { if displayed == query, let first = result?.songs.first(where: \.isPlayable) { play(first) } }
+                    .focused($focused).onSubmit {
+                        if displayed == query, let first = result?.songs.first(where: \.isPlayable) { play(first) } else { afterMenu { Keyboard.toEnd() } }
+                    }
                 if loading {
                     ProgressView().controlSize(.small).frame(width: 16, height: 16).transition(.opacity)
                 }
@@ -121,13 +122,7 @@ private struct SongSearch: View {
         .onChange(of: text) { activity() }
         .onChange(of: playlist == nil) { if playlist == nil { (result, text, focused) = (asked?.found.list, asked?.query ?? "", true) } }
         .onAppear { focused = true }
-        .task {  // polled: macOS makes a new caret whenever it likes
-            var tries = 30
-            while (try? await Task.sleep(for: .milliseconds(50))) != nil {
-                tries -= 1
-                SoftCaret.keep(isStill: reduceMotion, takesFocus: tries > 0)
-            }
-        }
+        .task { for _ in 0..<30 where (try? await Task.sleep(for: .milliseconds(50))) != nil { Keyboard.take() } }
         .task(id: query) { await search() }
         .task(id: opening?.id) { await open() }
         .onDisappear { readAhead([]) }
@@ -207,16 +202,16 @@ private struct SongSearch: View {
     }
 }
 
-@MainActor private enum SoftCaret {  // macOS's own caret blinks and can stay away after a click in the shelf: here it is always lit and breathes
-    static func keep(isStill: Bool, takesFocus: Bool) {
-        if takesFocus, let window = NSApp.windows.first(where: \.isKeyWindow), !(window.firstResponder is NSTextView), let field: NSTextField = find(in: window.contentView, where: \.isEditable) { window.makeFirstResponder(field) }  // SwiftUI's own focus can get lost while the bubble opens
-        guard let field = NSApp.windows.lazy.compactMap({ ($0.firstResponder as? NSTextView)?.delegate as? NSTextField }).first, let caret: NSTextInsertionIndicator = find(in: field) else { return }
-        if caret.displayMode != .visible, field.currentEditor()?.selectedRange.length == 0 { caret.displayMode = .visible }
-        guard !isStill, let layer = caret.layer, layer.animation(forKey: "breath") == nil else { return }
-        let breath = CABasicAnimation(keyPath: "opacity")
-        (breath.fromValue, breath.toValue, breath.duration) = (1, 0.3, 0.8)
-        (breath.autoreverses, breath.repeatCount, breath.timingFunction) = (true, .infinity, CAMediaTimingFunction(name: .easeInEaseOut))
-        layer.add(breath, forKey: "breath")
+@MainActor private enum Keyboard {
+    static func take() {  // SwiftUI's own focus can get lost while the bubble opens
+        guard let window = NSApp.windows.first(where: \.isKeyWindow), !(window.firstResponder is NSTextView), let field: NSTextField = find(in: window.contentView, where: \.isEditable) else { return }
+        window.makeFirstResponder(field)
+        toEnd()
+    }
+
+    static func toEnd() {  // Return selects the whole text, and a selection has no cursor
+        guard let text = NSApp.windows.first(where: \.isKeyWindow)?.firstResponder as? NSTextView else { return }
+        text.selectedRange = NSRange(location: text.string.utf16.count, length: 0)
     }
 
     private static func find<Found: NSView>(in view: NSView?, where fits: @escaping (Found) -> Bool = { _ in true }) -> Found? {

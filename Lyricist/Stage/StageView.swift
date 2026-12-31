@@ -35,7 +35,8 @@ struct StageView: View {
 
     private var isCovered: Bool { !news.isEmpty || asking != nil }
     private var mayRest: Bool { !settingsOpen && !isWelcoming && !isCovered }
-    private var isFree: Bool { isReady && !settingsOpen && !isCovered && firstRun == .over }  // only the song is there, so search and playlists may open
+    private var isFree: Bool { isReady && mayShelve }  // only the song is there, so search and playlists may open
+    private var mayShelve: Bool { now.link == .ready && look.glowAsked && !settingsOpen && !isCovered && firstRun == .over }  // also without a song: Spotify can have none for a moment between two
 
     var body: some View {
         withSearch
@@ -43,9 +44,10 @@ struct StageView: View {
         .onChange(of: now.showsSongs) { now.searching = false }
         .onChange(of: now.lines, initial: true) { if !now.lines.isEmpty { centered = now.lines } }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { note in
-            if let window = Self.window, note.object as? NSWindow === window { (now.searching, now.showsPlaylists) = (false, false) }
+            if let window = Self.window, note.object as? NSWindow === window { now.searching = false }
         }
-        .onChange(of: isFree) { if !isFree { (now.searching, now.showsPlaylists) = (false, false) } }
+        .onChange(of: isFree) { if !isFree { now.searching = false } }
+        .onChange(of: mayShelve) { if !mayShelve { now.showsPlaylists = false } }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { _ in withAnimation { isFullScreen = true } }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { _ in withAnimation { isFullScreen = false } }
         .onAppear { isFullScreen = Self.window?.styleMask.contains(.fullScreen) == true }
@@ -63,7 +65,7 @@ struct StageView: View {
     private var pages: some View {
         GeometryReader { geo in
             let docked = settingsIn && geo.size.width > 980
-            let panel = PanelSize(window: geo.size).width + 16, shelved = isFree && now.showsPlaylists && geo.size.width > 980
+            let panel = PanelSize(window: geo.size).width + 16, shelved = mayShelve && now.showsPlaylists && geo.size.width > 980
             let size = CGSize(width: geo.size.width - (docked ? panel : 0) - (shelved ? panel : 0), height: geo.size.height)
             ZStack {
                 if firstRun != .over { welcome(in: size).transition(.opacity) } else if isWelcoming && !isChecking { NothingPlaying(size: size).transition(.opacity) }
@@ -103,7 +105,8 @@ struct StageView: View {
         }
         .onChange(of: now.wantsNews) { if now.wantsNews { openNews(since: 0); now.wantsNews = false } }
         .contentShape(.rect)
-        .simultaneousGesture(TapGesture().onEnded { (settingsOpen, now.searching, now.showsPlaylists) = (false, false, false) }, isEnabled: settingsOpen || now.searching || now.showsPlaylists)  // a click beside a panel closes it and still does what it was for
+        .simultaneousGesture(TapGesture().onEnded { (settingsOpen, now.searching) = (false, false) }, isEnabled: settingsOpen || now.searching)  // a click beside a panel closes it and still does what it was for
+        .gesture(TapGesture().onEnded { now.showsPlaylists = false }, isEnabled: now.showsPlaylists)  // the playlists only on an empty place: a button, a lyric or the cover takes the click itself
         .contextMenu {  // afterMenu
             LyricsMenuItem(now: now)
             Button(look.showCover ? "Hide Cover" : "Show Cover") { afterMenu { look.showCover.toggle() } }
@@ -156,11 +159,12 @@ struct StageView: View {
         }
         .overlay {
             GeometryReader { geo in
-                let isOpen = isFree && now.showsPlaylists
+                let isOpen = mayShelve && now.showsPlaylists
                 ZStack(alignment: .topLeading) {
                     if isOpen {
                         PlaylistShelf(panel: PanelSize(window: geo.size), tallest: geo.size.height - 32) { (now.showsPlaylists, now.searching) = (false, true) }
                         .padding(16)
+                        .geometryGroup()  // or the X, still in its press's 0.12 s, leaves before the panel
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -24)))
                     } else if isFree && controlsVisible {
                         let at = PlaylistsButton.center(isFullScreen: isFullScreen)
@@ -311,7 +315,7 @@ struct StageView: View {
             if now.isPlaying != wasPlaying { (wasPlaying, movedAt) = (now.isPlaying, .now) }  // play and pause show them again
             let idle = Date.now.timeIntervalSince(max(movedAt, panelActivity)) > (now.searching || now.showsPlaylists ? 8 : 2)  // time to read what was found
             let rests = mayRest && (idle || !window.isKeyWindow)  // a pointer left lying on the shelf counts as idle too, or nothing ever hid
-            if rests { (now.searching, now.showsPlaylists) = (false, false) }
+            if rests { now.searching = false }
             guard rests == controlsVisible else { continue }
             withAnimation(rests ? .easeInOut(duration: 0.9) : .spring(response: 0.55, dampingFraction: 0.9)) { controlsVisible = !rests }
             if rests { now.showsSongs = false }

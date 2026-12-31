@@ -124,6 +124,18 @@ final class Offscreen: NSWindow {
         expect(soon: { !playing.searching }, "turning the cover closes the search")
         playing.showsSongs = false
         playing.showsPlaylists = true; settle(1)
+        func press(_ x: Double) { send(.leftMouseDown, x, 651); send(.leftMouseUp, x, 651) }
+        let played = demo.isPlaying; press(581)
+        expect(soon: { demo.isPlaying != played }, "pause works beside the open playlists"); settle(0.3)
+        expect(playing.showsPlaylists, "and leaves them open")
+        let at = demo.positionMS ?? 0; press(629)
+        expect(soon: { abs((demo.positionMS ?? 0) - at) > 10_000 }, "so does 15 seconds on"); settle(0.3)
+        expect(playing.showsPlaylists, "and it leaves them open")
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window); settle(0.3)
+        expect(playing.showsPlaylists, "another app in front, like Spotify when a song is picked, leaves the playlists open")
+        playing.play(list, shuffled: false); settle(0.3)
+        expect(playing.showsPlaylists, "a song picked in them leaves them open")
+        press(581); settle(0.3)
         send(.leftMouseDown, 700, 770); send(.leftMouseUp, 700, 770)
         expect(soon: { !playing.showsPlaylists }, "a click beside the playlists closes them")
         let short = ["नदी के पार उजाला है", "घर की राह", "रात का रंग गहरा है"].map { LyricLine(startTime: 0, words: $0) }, long = LyricLine(startTime: 0, words: String(repeating: "every window on the river ", count: 8))
@@ -155,6 +167,11 @@ final class Offscreen: NSWindow {
         guard let line = words.first, let before = demo.positionMS else { print("FAILED: no lyrics to click"); exit(1) }
         click(line.midX, size.height - line.midY, leavesOpen: false, "a click on a lyric closes the settings")
         guard demo.positionMS != before else { print("FAILED: that click still jumps to the line"); exit(1) }
+        playing.showsPlaylists = true; settle(1.5)
+        guard let other = cells(in: window.contentView!).map({ $0.convert($0.textRect, to: nil) }).filter({ $0.midY > 100 && $0.midY < 350 }).last, let from = demo.positionMS else { print("FAILED: no lyrics beside the playlists"); exit(1) }
+        send(.leftMouseDown, other.midX, size.height - other.midY); send(.leftMouseUp, other.midX, size.height - other.midY)
+        expect(soon: { demo.positionMS != from }, "a click on a lyric jumps there with the playlists open too")
+        playing.showsPlaylists = false; settle(1)
         func hear(_ seconds: Int, newSong: Int? = nil, comes: Bool = false) -> Bool {
             saved.set(seconds, forKey: "secondsHeard")
             if let newSong { playing.play(playing.album!.songs[newSong], in: playing.album!) }
