@@ -1,0 +1,122 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lyricist · Site activity</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101117;color:#f7f6fc;font:15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums;min-height:100vh;background-image:radial-gradient(ellipse at 14% -30%,#383147,transparent 63%)}
+main{width:min(960px,90%);margin:auto;padding:7vh 0}
+header,nav,footer,.row,section{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:25px;letter-spacing:-1px;margin:0}h2{font-size:15px;margin:0 0 18px;font-weight:550}
+small,footer,.row span,button,#legend{color:#b7b7c7;font-size:13px}
+nav{background:#ffffff0a;border-radius:30px;padding:4px;gap:0}
+button{font:inherit;font-size:13px;border:0;border-radius:30px;background:none;padding:8px 15px;cursor:pointer;transition:background .2s}
+button:hover{color:white}button[aria-pressed=true]{background:#ffffff21;color:white}
+section{margin:50px 0 24px}section>div{flex:1}
+strong{font-size:clamp(32px,4.6vw,50px);font-weight:500;display:block;letter-spacing:-.05em;margin-top:6px}
+i{display:inline-block;width:8px;height:8px;background:#c3afff;border-radius:3px;margin-right:6px}
+.green{background:#79e8bd}.dot{background:currentColor;border-radius:50%}.online{background:#79e8bd;box-shadow:0 0 12px #79e8bd66}
+article{background:#ffffff06;border:1px solid #ffffff12;padding:22px 24px;border-radius:22px}
+#legend{display:flex;gap:20px;align-items:center;flex-wrap:wrap}#info{margin-left:auto}
+#plot{display:flex;align-items:end;height:174px;border-bottom:1px solid #ffffff26;background:linear-gradient(#ffffff10 1px,transparent 1px) 0 0/100% 33.333%;margin:26px 0 10px}
+#plot div{flex:1;display:flex;align-items:end;justify-content:center;gap:3%;height:100%}
+#plot div:hover,#plot div:focus{background:#ffffff0b}
+#plot i{margin:0;width:36%;max-width:34px;border-radius:4px 4px 0 0}
+aside{display:grid;grid-template-columns:repeat(3,1fr);gap:6%;margin:36px 0}
+.row{margin:12px 0;font-size:14px}.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+footer{font-size:12px;flex-wrap:wrap}#status{color:#ffd19f}
+@media(max-width:620px){main{padding:26px 0}header{align-items:start;flex-direction:column;gap:20px}section{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:30px 0}aside{grid-template-columns:1fr;gap:22px}article{padding:16px}#legend{gap:10px}#info{width:100%;height:16px}nav{width:100%}button{flex:1;padding:9px 2px}}
+</style>
+<main>
+<header><h1>Lyricist</h1><nav aria-label="Date range">
+<button value="1">Today</button><button value="7" aria-pressed="true">7 days</button><button value="30">30 days</button><button value="all">All time</button>
+</nav></header>
+<section>
+<div title="Browsers active in the last minute"><small><i class="dot"></i>Active now</small><strong>—</strong></div>
+<div><small>Unique visitors</small><strong>—</strong></div>
+<div title="Visitors who clicked Download at least once"><small>Clicked Download</small><strong>—</strong></div>
+<div title="Share of visitors who clicked Download"><small>Conversion</small><strong>—</strong></div>
+</section>
+<article>
+<div id="legend"><span><i></i>Visitors</span><span><i class="green"></i>Clicked Download</span><span id="info"></span></div>
+<div id="plot" role="group" aria-label="Visitors and people who clicked Download"></div>
+<footer><span id="first"></span><span id="last"></span></footer>
+</article>
+<aside></aside>
+<footer><span id="stamp"></span><span id="status" role="status"></span><span>Counts are per browser. Clicks don’t confirm completed downloads.</span></footer>
+</main>
+<script>
+const $ = s=>document.querySelector(s)
+const number = n=>n.toLocaleString("en-US")
+const countries = new Intl.DisplayNames("en",{type:"region"})
+let range="7", pending
+function draw(d){
+  const values=[number(d.live),number(d.visitors),number(d.downloads),d.visitors?(100*d.downloads/d.visitors).toFixed(1)+"%":"—"]
+  document.querySelectorAll("strong").forEach((el,i)=>el.textContent=values[i])
+  const total=number(d.clicks)+" total click"+(d.clicks===1?"":"s")
+  const label=t=>new Date(t).toLocaleString("en-US",{timeZone:"UTC",...(range==="1"?{hour:"numeric"}:{month:"short",day:"numeric",year:range==="all"?"numeric":undefined})})
+  const start=d.since||d.series[0]?.t||Math.floor(d.now/d.unit)*d.unit
+  const data=new Map(d.series.map(s=>[s.t,s]))
+  const max=Math.max(1,...d.series.map(s=>s.visitors))
+  const bars=[]
+  for(let t=start;t<=d.now;t+=d.unit){
+    const s=data.get(t)||{visitors:0,downloads:0}
+    const pair=document.createElement("div")
+    const summary=label(t)+" · "+number(s.visitors)+" visitors · "+number(s.downloads)+" clicked"
+    pair.tabIndex=0
+    pair.setAttribute("aria-label",summary)
+    pair.onmouseenter=pair.onfocus=()=>$("#info").textContent=summary
+    pair.onmouseleave=pair.onblur=()=>$("#info").textContent=total
+    for(const [i,n] of [s.visitors,s.downloads].entries()){
+      const bar=document.createElement("i")
+      if(i)bar.className="green"
+      bar.style.height=(100*n/max)+"%"
+      pair.append(bar)
+    }
+    bars.push(pair)
+  }
+  $("#info").textContent=total
+  $("#plot").replaceChildren(...bars)
+  $("#first").textContent=label(start)
+  $("#last").textContent="Now · UTC"
+  $("aside").replaceChildren()
+  for(const [key,title] of [["source","Sources"],["country","Countries"],["device","Devices"]]){
+    const group=document.createElement("div")
+    const heading=document.createElement("h2")
+    heading.textContent=title
+    group.append(heading)
+    for(const {label,n} of d[key]){
+      const row=document.createElement("div"),name=document.createElement("span")
+      row.className="row"
+      name.textContent=key==="country"?(/^[A-Z]{2}$/.test(label)&&label!=="XX"?countries.of(label):"Unknown"):label
+      row.append(name,number(n))
+      group.append(row)
+    }
+    if(!d[key].length)group.append("—")
+    $("aside").append(group)
+  }
+  $("#stamp").textContent="Updated "+new Date(d.now).toLocaleTimeString()
+  $(".dot").classList.add("online")
+  $("#status").textContent=d.visitors?"":"No visits yet"
+}
+async function refresh(){
+  pending?.abort()
+  pending=new AbortController()
+  try {
+    const response=await fetch("/stats?range="+range,{signal:pending.signal})
+    if(!response.ok)throw Error()
+    draw(await response.json())
+  }catch(e){
+    if(e.name==="AbortError")return
+    $(".dot").classList.remove("online")
+    $("#status").textContent="Can’t refresh. Retrying in 10 seconds."
+  }
+}
+document.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  range=b.value
+  document.querySelectorAll("button").forEach(btn=>btn.setAttribute("aria-pressed",btn===b))
+  refresh()
+})
+refresh()
+setInterval(()=>{if(!document.hidden)refresh()},10000)
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()})
+</script></html>

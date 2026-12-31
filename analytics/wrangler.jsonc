@@ -1,0 +1,10 @@
+{
+  "name": "lyricist-stats",
+  "main": "worker.js",
+  "compatibility_flags":["nodejs_compat"],
+  "compatibility_date": "2026-01-01",
+  "ratelimits":[{"name":"LIMIT","namespace_id":"18437","simple":{"limit":120,"period":60}}],
+  "durable_objects": {"bindings":[{"name":"STORE","class_name":"Visits"}]},
+  "migrations":[{"tag":"v1","new_sqlite_classes":["Visits"]}],
+  "rules":[{"type":"Text","globs":["**/*.html"],"fallthrough":true}]
+}
