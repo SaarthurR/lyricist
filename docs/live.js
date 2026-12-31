@@ -136,7 +136,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     canvas.replaceWith(make(`<video src=preview.mp4 poster=preview.jpg muted loop playsinline ${still?"":"autoplay"}>`));return{resize(){},calm(){}};
   }
   let track=SONGS[0];
-  const FRESH={lyrics:true,cover:true,words:"smooth",size:1,back:-1,drift:20,covers:true,glow:true,way:"melody",move:2.4,pace:1.9,style:0,amount:.49,reach:.25,react:.28,snap:.635};
+  const FRESH={lyrics:true,cover:true,words:"smooth",size:1,back:-1,drift:20,covers:false,glow:true,way:"melody",move:2.4,pace:1.9,style:0,amount:.49,reach:.25,react:.28,snap:.635};
   const look=Object.defineProperty({...FRESH},"speed",{get(){return this.way==="ambient"?this.move:this.pace},set(v){this[this.way==="ambient"?"move":"pace"]=v}});
   const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden=true>${d}</svg>`;
   const VIEWS={both:["Cover and lyrics",'<rect x=1 y=6.5 width=11 height=11 rx=2.5 /><path d="M16 8h6M16 12h4M16 16h5"/>'],lyrics:["Only lyrics",'<path d="M6 8h12M6 12h8.5M6 16h10.5"/>'],cover:["Only the cover",'<rect x=6.5 y=6.5 width=11 height=11 rx=2.5 />'],name:["Only the name",'<path d="M5.5 12h13" stroke-width=3 />']};
@@ -170,7 +170,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const start=()=>{stamp=performance.now();playing=true;audio.play().catch(()=>{});buttons()};
   const stop=()=>{time();playing=false;for(const s of SONGS)s.audio.pause();buttons()};
   function buttons(){
-    for(const film of song.querySelectorAll(".cover video"))playing?film.play().catch(()=>{}):film.pause();
+    for(const film of song.querySelectorAll(".cover video"))playing&&look.covers?film.play().catch(()=>{}):film.pause();
     playButton.setAttribute("aria-label",playing?"Pause":"Play");
     soundButton.innerHTML=(audio.muted?MUTE:LOUD)+"Sound";soundButton.setAttribute("aria-pressed",!audio.muted);
     const loud=audio.muted?0:volume;knob.value=loud;speaker.style.setProperty("--v",loud);speaker.firstElementChild.innerHTML=loud?icon(`<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11" opacity="${loud>.5?1:.3}"/>`):MUTE;speaker.firstElementChild.setAttribute("aria-label",loud?"Mute":"Turn the sound on");
@@ -275,11 +275,11 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const slide=(name,key,min,max=1)=>row(name,`<div class=slide><input type=range min=${min} max=${max} step=.005 data-r=${key} aria-label="${name}"><i></i></div>`);
   const pic=c=>`<em class=pic data-w=${c}><span class=two>${["Sing it to","me again"].map(l=>`<span>${l.split(" ").map(w=>`<b>${w}</b>`).join(" ")}</span>`).join("")}</span></em>`;
   panel.innerHTML=`<div class=row><strong>Settings</strong><button class="quiet reset" data-a=reset><span>Reset to defaults</span><span>Undo</span></button><button class="quiet x" data-a=close aria-label="Close settings" data-tip=Close><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div>
-<section data-s=lyrics><div class=row><b>Lyrics</b>${toggle("lyrics","Lyrics")}</div><div class=body><div class=tiles>${[["Line","line"],["Smooth","smooth"],["Word","word"]].map(([n,v])=>`<button class=tile data-k=words data-v=${v}>${pic(v)}${n}</button>`).join("")}</div>${row("Size",seg("size",[["Small",.8],["Medium",1],["Large",1.25]]))}</div></section>
-<section><div class=row><b>Background</b></div><div class=body><div class=dots>${[["Album colors",-1],...PRESETS].map(([n,v])=>{const c=(v<0?track.colors.map(rgb):shades(v)).slice(0,3).map(css);return`<button class=dot data-k=back data-v=${v} aria-label="${n}" data-tip="${n}"><i style="background:linear-gradient(135deg,${c})"></i></button>`}).join("")}<label class=dot data-tip="Your own color" style="position:relative;box-sizing:border-box"><i style="background:#ffffff1f">+</i><input type=color aria-label="Your own color" value="#7a3cff"></label></div>${row("Movement",seg("drift",[["Still",0],["Slow",40],["Medium",20],["Fast",8]]),TIPS.Drift)}</div></section>
+<section><div class=row><b>Background</b></div><div class=body>${row("Motion",seg("drift",[["Still",0],["Slow",40],["Medium",20],["Fast",8]]),TIPS.Drift)}<div class=dots>${[["Album colors",-1],...PRESETS].map(([n,v])=>{const c=(v<0?track.colors.map(rgb):shades(v)).slice(0,3).map(css);return`<button class=dot data-k=back data-v=${v} aria-label="${n}" data-tip="${n}"><i style="background:linear-gradient(135deg,${c})"></i></button>`}).join("")}<label class=dot data-tip="Your own color" style="position:relative;box-sizing:border-box"><i style="background:#ffffff1f">+</i><input type=color aria-label="Your own color" value="#7a3cff"></label></div></div></section>
+<section data-s=glow><div class=row><b>Edge glow</b>${toggle("glow","Edge glow")}</div><div class=shuts><div><div class=body><div class=kind>Reaction</div><div class="tiles ways">${["Melody","Beat","Flow","Ambient"].map(n=>`<button class="tile live" data-k=way data-v=${n.toLowerCase()} data-tip="${TIPS[n]}"><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div><div class=kind>Shape</div><div class="tiles shapes">${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class="tile live" data-k=style data-v=${i}><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}${slide("Speed","speed",0,2.4)}<div class=fold data-in="beat melody flow"><div><div class=beats>${slide("Sensitivity","react",0)}</div></div></div><div class=fold data-in=beat><div><div class=beats>${slide("Snap back","snap",0)}</div></div></div></div></div></div></section>
+<section data-s=lyrics><div class=row><b>Lyrics</b>${toggle("lyrics","Lyrics")}</div><div class=shuts><div><div class=body><div class=tiles>${[["Line","line"],["Smooth","smooth"],["Word","word"]].map(([n,v])=>`<button class=tile data-k=words data-v=${v}>${pic(v)}${n}</button>`).join("")}</div>${row("Size",seg("size",[["Small",.8],["Medium",1],["Large",1.25]]))}</div></div></div></section>
 <section><div class=row><b>Live covers</b>${toggle("covers","Live covers")}</div></section>
-<section data-s=glow><div class=row><b>Glow</b>${toggle("glow","Glow")}</div><div class=body><div class=kind>Motion</div><div class="tiles ways">${["Melody","Beat","Flow","Ambient"].map(n=>`<button class="tile live" data-k=way data-v=${n.toLowerCase()} data-tip="${TIPS[n]}"><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div><div class=kind>Shape</div><div class="tiles shapes">${["Wave","Liquid","Swells","Ribbon","Smoke","Lights"].map((n,i)=>`<button class="tile live" data-k=style data-v=${i}><canvas width=126 height=100></canvas><span>${n}</span></button>`).join("")}</div>${slide("Brightness","amount",.05)}${slide("Depth","reach",.1)}${slide("Speed","speed",0,2.4)}<div class=fold data-in="beat melody flow"><div><div class=beats>${slide("Sensitivity","react",0)}</div></div></div><div class=fold data-in=beat><div><div class=beats>${slide("Snap back","snap",0)}</div></div></div></div></section>
-<div class=outside>${[["Coffee","Buy me a coffee","https://ko-fi.com/saarthr",'<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3v2.5M12.5 3v2.5"/>'],["Star","Star on GitHub","https://github.com/SaarthurR/lyricist",'<path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/>'],["Report","Report an issue","https://github.com/SaarthurR/lyricist/issues/new",'<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-5l-4 3.5V17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M12 7.5v3.5M12 13.7v.1" class=mark />']].map(([n,tip,to,d])=>`<a href="${to}" target=_blank rel=noopener data-tip="${tip}">${icon(d)}${n}</a>`).join("")}</div>`;
+<div class=outside>${[["Coffee","Buy me a coffee","https://ko-fi.com/saarthr",'<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3v2.5M12.5 3v2.5"/>'],["Star","Star on GitHub","https://github.com/SaarthurR/lyricist",'<path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/>'],["Issue","Report an issue","https://github.com/SaarthurR/lyricist/issues/new",'<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-5l-4 3.5V17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M12 7.5v3.5M12 13.7v.1" class=mark />']].map(([n,tip,to,d])=>`<a href="${to}" target=_blank rel=noopener data-tip="${tip}">${icon(d)}${n}</a>`).join("")}</div>`;
   // Two lines, both lit until the pointer is on them. Then they are sung in a loop, and the other two dim.
   let sung=null,sungAt=0;const pics=[...panel.querySelectorAll(".pic")].map(el=>({el,tile:el.parentElement,style:el.dataset.w,rows:[...el.querySelectorAll(".two>span")].map(r=>[...r.children])}));
   for(const p of pics){
@@ -290,7 +290,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     if(!sung||still)return;const t=(n-sungAt)/1000%3.6;
     sung.rows.forEach((row,i)=>{const at=i*1.8;t>=at&&t<at+1.8?light(row,row.map((_,k)=>at+.15+k*.45),t,sung.style):plain(row,.32)});
   }
-  const folds=[...panel.querySelectorAll(".fold")],sliders=[...panel.querySelectorAll("[data-r]")];
+  const folds=[...panel.querySelectorAll(".fold")],parts=[...panel.querySelectorAll(".shuts")],sliders=[...panel.querySelectorAll("[data-r]")];
   let W=1200,H=750,narrow=false,short=false,open=false,l=0,toL=0;  // l: the size of the lyrics
   const movers=[".cover",".name",".artist",".controls",".words"].map(q=>song.querySelector(q)),flips=new Map();let changing=false;
   function glideTo(change){  // what moves gets its new place and size at once and is drawn on its way there: no layout, no text set anew, for each frame
@@ -307,7 +307,8 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const apply=()=>glideTo(applyNow),show=yes=>{glideTo(()=>showNow(yes));(yes?panel.querySelector("[data-a=close]"):gear).focus({preventScroll:true})};
   function applyNow(){
     for(const b of panel.querySelectorAll("[data-k]")){const on=String(look[b.dataset.k])===b.dataset.v;b.setAttribute("aria-pressed",on);if(on&&b.parentElement.matches(".seg"))b.parentElement.style.setProperty("--i",[...b.parentElement.children].indexOf(b)-1)}
-    for(const b of panel.querySelectorAll("[data-t]")){b.setAttribute("aria-checked",look[b.dataset.t]);b.closest("section").classList.toggle("off",!look[b.dataset.t])}
+    for(const b of panel.querySelectorAll("[data-t]")){b.setAttribute("aria-checked",look[b.dataset.t]);const part=b.closest("section").querySelector(".shuts");if(part){part.classList.toggle("shut",!look[b.dataset.t]);part.inert=!look[b.dataset.t]}}
+    if(look.covers&&playing)for(const film of song.querySelectorAll(".cover video"))film.play().catch(()=>{});
     for(const r of sliders)r.value=look[r.dataset.r];
     panel.querySelector("label.dot").setAttribute("aria-pressed",look.back>=0&&!PRESETS.some(p=>p[1]===look.back));
     for(const f of folds){const shut=!f.dataset.in.split(" ").includes(look.way);f.classList.toggle("shut",shut);f.inert=shut}
@@ -321,17 +322,19 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   const rings=[...panel.querySelectorAll(".tiles")].map(t=>[t,make("<i class=ring></i>",t)]);
   function layout(){
     const spotsOf=rings.map(([tiles])=>{const b=tiles.querySelector("[aria-pressed=true]");return b&&[b.offsetWidth,b.firstElementChild.offsetHeight,b.offsetLeft,b.offsetTop]}),low=controls.offsetHeight;  // measured first and written after, or the browser lays the page out again for each one
-    // Sized with both folds open, so the panel keeps its scale when one folds away.
+    // Sized with everything open, so the panel keeps its scale when a part folds away.
     const tall=folds.map(f=>f.firstChild.firstChild.offsetHeight);
-    const full=panel.scrollHeight-folds.reduce((h,f,i)=>h+f.offsetHeight*(1-8/tall[i]),0)+tall[0]+tall[1]-16;
+    const full=panel.scrollHeight-folds.reduce((h,f,i)=>h+f.offsetHeight*(1-8/tall[i]),0)+tall[0]+tall[1]-16
+      +parts.reduce((h,p)=>{const all=p.firstChild.firstChild.offsetHeight;return h+(all-p.offsetHeight)*(1-4/all)},0);
     rings.forEach(([,ring],i)=>{const b=spotsOf[i];if(b){ring.style.width=b[0]+"px";ring.style.height=b[1]+"px";ring.style.transform=`translate(${b[2]}px,${b[3]}px)`}});
-    const u=W/1200,z=narrow||short?1:Math.min(1,(H-32)/(full||700)),docked=open&&!narrow,seen=view(),both=seen==="both";
+    const u=W/1200,z=narrow||short?1:Math.min(1,(H-32)/(full||700)),docked=open&&!narrow,seen=view(),both=seen==="both",aside=!narrow&&!short&&(seen==="cover"||seen==="lyrics");  // aside: the name in the corner
     const sw=docked?1200-(332*z+16)/u:1200,column=both?sw/2:sw;
     const set=(k,v)=>stage.style.setProperty(k,v);
     set("--u",u+"px");set("--z",z);set("--sw",sw);const side=Math.max(160,Math.min(both&&!(short&&docked)?550:700,(short&&docked?sw:column)*.78,narrow?both?500:440:420));
-    const title=seen==="name"?narrow?110:Math.min(76,Math.max(34,sw*.055)):seen==="lyrics"?18:Math.max(18,side*.0545),by=seen==="name"?title*.4:seen==="lyrics"?14:Math.max(14,side*.038);
+    const title=seen==="name"?narrow?110:Math.min(76,Math.max(34,sw*.055)):aside?Math.min(30,Math.max(18,sw*.016)):seen==="lyrics"?18:Math.max(18,side*.0545),by=seen==="name"?title*.4:aside?Math.max(14,title*.7):seen==="lyrics"?14:Math.max(14,side*.038);
     set("--side",side);set("--bar",look.cover?side:narrow?900:Math.min(470,sw*.6));set("--title",title);set("--by",by);
-    const foot=Math.max(narrow?13:0,18*u)*1.2+Math.max(narrow?11:0,14*u)*1.3+17*u+low;  // name, artist and controls at the bottom, under the lyrics
+    stage.classList.toggle("aside",aside);set("--floor",(seen==="lyrics"&&(sw-Math.min(470,sw*.6))/2-68<160?128:32)*u+"px");  // little room beside the controls: over them
+    const foot=aside?low:Math.max(narrow?13:0,18*u)*1.2+Math.max(narrow?11:0,14*u)*1.3+17*u+low;  // name, artist and controls at the bottom, under the lyrics
     set("--sink",H/2-foot/2-(narrow?14:24*u)+"px");set("--clear",100-(foot+48*u)/H*100+"%");
     toL=Math.min(1,Math.max(.5,sw/1470))*look.size*u*(narrow?1.8:1);
   }
@@ -431,7 +434,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
     art.href=track.page;art.setAttribute("aria-label",`Open ${track.name} in Apple Music`);
     const quiet=first||still,fade=(el,to,ms,done)=>{if(quiet)return done();el.animate([{opacity:to?0:getComputedStyle(el).opacity},{opacity:to}],{duration:ms,easing:"ease-in-out",fill:"forwards"}).onfinish=done};
     const old=[...art.children],picture=make(`<b style="background-image:url(${track.cover})"></b>`,art);fade(picture,1,800,()=>old.forEach(o=>o.remove()));
-    if(track.video&&!still){const film=make(`<video src=${track.video} muted loop playsinline aria-hidden=true></video>`,picture);film.muted=true;film.addEventListener("playing",()=>film.classList.add("on"),{once:true})}
+    if(track.video&&!still){const film=make(`<video src=${track.video} muted loop playsinline preload=none aria-hidden=true></video>`,picture);film.muted=true;film.addEventListener("playing",()=>film.classList.add("on"),{once:true})}
     for(const key of["name","artist"]){
       const el=song.querySelector("."+key),was=[...el.children];if(was.at(-1)?.textContent===track[key])continue;
       for(const w of was){w.className="was";fade(w,0,350,()=>w.remove())}
