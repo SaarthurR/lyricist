@@ -219,7 +219,7 @@ function Lyricist(stage,{still,onSettings,onToggle,onSong}){
   for(const s of SONGS){
     s.list=make("<div inert></div>",song.querySelector(".words"));s.lines=[];
     s.ask=()=>fetch(s.words).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
-      const all=[...d.syncedLyrics.matchAll(/\[(\d+):([\d.]+)\] ?(.*)/g)].map(m=>[m[1]*60+ +m[2]-s.from,m[3].trim().replace(/\b(fuck|nigg)\w*/gi,"…")]).filter(l=>l[1]&&l[0]>-1&&l[0]<s.length-.8);
+      const all=[...d.syncedLyrics.matchAll(/\[(\d+):([\d.]+)\] ?(.*)/g)].map(m=>[m[1]*60+ +m[2]-s.from,m[3].trim().replace(/\b(?:(?:fuck|nigg|shit|bitch|sex|cummin|pussy|dick|percs?|wock|geeked)\w*|damn|ass|hell|suck|od)\b['’]?/gi,"…")]).filter(l=>l[1]&&l[0]>-1&&l[0]<s.length-.8);
       s.lines=all.map(([at,text],i)=>{
         const parts=text.split(/\s+/),own=s.times[i],from=own?own[0]:at;let n=0;
         const starts=own?.length===parts.length?own:parts.map(w=>{const at=from+n*.06;n+=w.length+1;return at});
