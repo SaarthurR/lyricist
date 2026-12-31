@@ -39,6 +39,25 @@ final class Offscreen: NSWindow {
     func settleClock() {}
 }
 
+@MainActor final class Idle: @preconcurrency Player {  // Spotify after a long rest: no song, and play does nothing
+    var song: Song?, isPlaying = false, volume = 1.0, isShuffling = false, opened = 0
+    var knows = true
+    var durationMS: Double { 1000 }
+    var positionMS: Double? { 0 }
+    func position() async -> (ms: Double, at: Date)? { nil }
+    func artwork() async -> NSImage? { nil }
+    func movingCover(for song: Song) async -> URL? { nil }
+    func album(of song: Song) async -> Album? { nil }
+    func play(_ entry: Album.Entry, in album: Album) { if knows { (song, isPlaying) = (Song(id: entry.id, title: "", artist: "", album: ""), true) } }
+    func togglePlayback() {}
+    func previous() {}
+    func next() {}
+    func seek(toMS ms: Double) {}
+    func open(_ song: Song?) { opened += 1 }
+    func open(_ album: Album) {}
+    func settleClock() {}
+}
+
 @main struct ClickOut {
     /// The real stage in a window outside every screen, clicked with made-up events. Run with -demo cover.png -glowAsked YES -glowOn NO.
     @MainActor static func main() {
@@ -252,6 +271,17 @@ final class Offscreen: NSWindow {
         expect(song.leaps == leaps, "the bar never leaves its place over a pause")
         song.togglePlayback(); settle(1.2); laggy.demo.seek(toMS: 40_000)
         expect(soon: { song.leaps == leaps + 1 && abs(song.fraction * song.durationMS - 40_000) < 60 }, "a seek made in Spotify while paused is noticed")
+        for (last, knows) in [("last", true), ("last", false), (nil, true)] {
+            saved.set(last, forKey: "lastSong")
+            let idle = Idle(), silent = NowPlaying(player: idle, isDemo: true)
+            idle.knows = knows
+            silent.togglePlayback(); silent.togglePlayback()
+            if last != nil, knows { expect(soon: { silent.song?.id == "last" && !silent.isStarting && idle.opened == 0 }, "play without a song in Spotify plays the last one") } else {
+                expect(soon: { silent.needsPick && !silent.isStarting && idle.opened == 1 }, "play that brings no song opens Spotify to pick one")
+                idle.song = Song(id: "picked", title: "", artist: "", album: ""); silent.refresh()
+                expect(soon: { silent.song != nil && !silent.needsPick }, "and the picked song shows")
+            }
+        }
         print("ok")
     }
 }

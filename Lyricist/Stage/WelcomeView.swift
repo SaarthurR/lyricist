@@ -178,6 +178,8 @@ struct NothingPlaying: View {  // after the first run: one line, one button, and
         case .checking, .notRunning: return ("Spotify is closed", "Open Spotify", now.openSpotify)
         case .unasked: return ("Connect to Spotify", "Allow access", now.connect)
         case .denied: return ("Connect to Spotify", "Turn on in System Settings", { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!) })
+        case .ready where now.isStarting: return ("Starting the music", nil, {})
+        case .ready where now.needsPick: return ("Pick a song in Spotify", "Open Spotify", now.pickInSpotify)
         case .ready: return ("Nothing is playing", "Play", now.togglePlayback)
         }
     }
@@ -186,7 +188,7 @@ struct NothingPlaying: View {  // after the first run: one line, one button, and
         let page = page
         VStack(spacing: 28) {
             Text(page.title).font(.system(size: min(48, max(30, size.width * 0.034)), weight: .bold))
-                .phaseAnimator(now.isOpening && !reduceMotion ? [1, 0.45] : [1]) { text, light in text.opacity(light) } animation: { _ in .easeInOut(duration: 1.1) }
+                .phaseAnimator(page.button == nil && !reduceMotion ? [1, 0.45] : [1]) { text, light in text.opacity(light) } animation: { _ in .easeInOut(duration: 1.1) }
             Button(action: page.action) {
                 Text(page.button ?? "Open Spotify").font(.system(size: 15, weight: .semibold)).foregroundStyle(.black)
                     .padding(.horizontal, 20).frame(height: 44).background(.white, in: .capsule)

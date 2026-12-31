@@ -59,7 +59,7 @@ final class SpotifyPlayer: Player {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID) else { return }
         let quietly = NSWorkspace.OpenConfiguration(), stage = NSApp.mainWindow
         (quietly.activates, quietly.hides) = (false, true)
-        NSWorkspace.shared.openApplication(at: url, configuration: quietly) { spotify, _ in
+        NSWorkspace.shared.openApplication(at: url, configuration: quietly) { [weak self] spotify, _ in
             Task { @MainActor [weak self] in
                 guard let self, let spotify, NSApp.isActive || spotify.isActive else { return }
                 before = (true, nil, stage)
@@ -202,8 +202,9 @@ final class SpotifyPlayer: Player {
     func open(_ song: Song?) {
         if let song, song.id.count == 22, let url = URL(string: "spotify:track:\(song.id)") {
             NSWorkspace.shared.open(url)
-        } else {
-            app?.activate()
+        } else if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID) {
+            stopGuarding()
+            NSWorkspace.shared.openApplication(at: url, configuration: .init())  // also brings back a window that was closed
         }
     }
 }

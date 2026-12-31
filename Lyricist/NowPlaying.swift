@@ -13,6 +13,8 @@ final class NowPlaying {
     let player: Player
     private(set) var link = Link.checking
     private(set) var isOpening = false  // Spotify starts, and needs a few seconds until it knows its song
+    private(set) var isStarting = false  // Play was pressed with no song in Spotify
+    private(set) var needsPick = false  // and nothing came of it
     private(set) var song: Song?
     private(set) var artwork: NSImage?
     private(set) var movingCover: URL?
@@ -122,7 +124,7 @@ final class NowPlaying {
         arriving?.cancel()
         guard found == .ready, link != .ready else {
             link = found
-            if found != .ready { clear() }
+            if found != .ready { clear(); needsPick = false }
             return
         }
         arriving = Task {  // ready once the song is known, or "Nothing is playing" would flash by
@@ -207,6 +209,8 @@ final class NowPlaying {
         if song?.album != next.album || song?.artist != next.artist { movingCover = nil }
         if song == nil, playingFrom == nil, !isDemo, let id = UserDefaults.standard.string(forKey: "playingFrom") { playingFrom = playlists.all.first { $0.id == id && $0.entry(of: next) != nil } }
         song = next
+        needsPick = false
+        if !isDemo, next.id.count == 22 { UserDefaults.standard.set(next.id, forKey: "lastSong") }
         if !lines.isEmpty { fadedAt = .now + Self.lyricsFade }
         (lines, lineIndex, timedLines) = ([], nil, nil)
         if album?.songs.contains(where: { $0.id == next.id }) == false { album = nil }
@@ -317,8 +321,9 @@ final class NowPlaying {
     // MARK: Controls
 
     func togglePlayback() {
+        guard link == .ready else { return }
+        guard song != nil else { return start() }
         player.togglePlayback()
-        guard link == .ready, song != nil else { return }
         toggledAt = .now
         isPlaying.toggle()  // at once: Spotify's own word comes a moment later, and wins
         confirming?.cancel()
@@ -327,6 +332,34 @@ final class NowPlaying {
             refresh()
         }
     }
+
+    private func start() {  // Spotify forgets its song after a long rest, and then takes play without a word and does nothing
+        guard !isStarting else { return }
+        isStarting = true
+        Task {
+            defer { isStarting = false }
+            player.togglePlayback()
+            if await songComes(within: 1) { return }
+            if let last = UserDefaults.standard.string(forKey: "lastSong") {
+                let from = playlists.all.first { $0.id == UserDefaults.standard.string(forKey: "playingFrom") && $0.songs.contains { $0.id == last } }
+                play(.init(id: last, title: "", durationMS: 0, isPlayable: true), in: from ?? Album(id: "", title: "", songs: [], source: .search))
+                if await songComes(within: 5) { return }
+            }
+            guard link == .ready else { return }
+            needsPick = true
+            pickInSpotify()
+        }
+    }
+
+    private func songComes(within seconds: Int) async -> Bool {
+        for _ in 0..<seconds * 4 where song == nil {
+            refresh()
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        return song != nil
+    }
+
+    func pickInSpotify() { player.open(nil) }
 
     /// Volume and shuffle can be changed in Spotify too, and it doesn't say so.
     func readSettings() {
